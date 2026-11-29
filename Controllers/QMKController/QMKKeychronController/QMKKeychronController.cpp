@@ -27,8 +27,8 @@
 #define KEYCHRON_PROBE_RECHECK_MS                   3000
 #define KEYCHRON_PROBE_MAX_FAILURE_LOGS             40
 #define KEYCHRON_PROBE_MAX_COMMAND_FAILURE_LOGS     10
-#define KEYCHRON_PROBE_MAX_LINES                    30
-#define KEYCHRON_PROBE_MAX_STATE_READS              6
+#define KEYCHRON_PROBE_MAX_LINES                    70
+#define KEYCHRON_PROBE_MAX_STATE_READS              10
 #define KEYCHRON_RESEND_DELAY_MS                    5000
 
 using namespace std::chrono_literals;
@@ -78,6 +78,9 @@ QMKKeychronController::QMKKeychronController(hid_device* dev_handle, const char 
     probe_state_reads           = 0;
     probe_context               = false;
     probe_type_disabled         = false;
+    probe_indicators_disabled   = false;
+    probe_colors_disabled       = false;
+    probe_mixed_logged          = false;
     probe_recheck_armed         = false;
     suppress_reply_warning      = false;
 
@@ -489,25 +492,9 @@ void QMKKeychronController::SendLEDs(unsigned short number_leds, RGBColor* color
 
     if(probing)
     {
-        if(probe_keys.empty())
-        {
-            const char key_chars[4]  = { 'W', 'A', 'S', 'D' };
-            const unsigned short key_codes[4] = { QMK_KC_W, QMK_KC_A, QMK_KC_S, QMK_KC_D };
+        ProbeFindKeys();
 
-            for(unsigned int key = 0; key < 4; key++)
-            {
-                for(unsigned short led_idx = 0; led_idx < keycodes.size(); led_idx++)
-                {
-                    if(keycodes[led_idx] == key_codes[key])
-                    {
-                        probe_keys.push_back(std::make_pair(key_chars[key], led_idx));
-                        break;
-                    }
-                }
-            }
-        }
-
-        char key_text[200] = { 0 };
+        char key_text[300] = { 0 };
         size_t key_len     = 0;
 
         for(size_t key = 0; key < probe_keys.size(); key++)
@@ -582,6 +569,11 @@ void QMKKeychronController::ApplyMode(unsigned short mode, unsigned char speed, 
         LOG_WARNING("%s SetMode enter: mode %u speed %u hue %u sat %u val %u, cached per-key effect %d, resend %s", KEYCHRON_PROBE_PREFIX,
                     (unsigned int)mode, (unsigned int)speed, (unsigned int)hue, (unsigned int)sat, (unsigned int)val, per_key_effect,
                     resend_active ? "pass" : "initial");
+    }
+
+    if((mode == 0xFFFF) && !resend_active)
+    {
+        ProbeReadState("SetMode enter, before any write");
     }
 
     if(mode == 0xFFFF)
@@ -805,6 +797,109 @@ void QMKKeychronController::ProbeReadState(const char* when)
 
     LOG_WARNING("%s state (%s): effect %d, brightness %d, per-key type reply %d [%02X %02X %02X %02X]", KEYCHRON_PROBE_PREFIX, when,
                 effect_now, brightness_now, type_result, type_reply[0], type_reply[1], type_reply[2], type_reply[3]);
+
+    ProbeReadFirmwareData(when);
+}
+
+void QMKKeychronController::ProbeFindKeys()
+{
+    if(!probe_keys.empty())
+    {
+        return;
+    }
+
+    const char key_chars[6]  = { 'W', 'A', 'S', 'D', 'Q', 'E' };
+    const unsigned short key_codes[6] = { QMK_KC_W, QMK_KC_A, QMK_KC_S, QMK_KC_D, QMK_KC_Q, QMK_KC_E };
+
+    for(unsigned int key = 0; key < 6; key++)
+    {
+        for(unsigned short led_idx = 0; led_idx < keycodes.size(); led_idx++)
+        {
+            if(keycodes[led_idx] == key_codes[key])
+            {
+                probe_keys.push_back(std::make_pair(key_chars[key], led_idx));
+                break;
+            }
+        }
+    }
+}
+
+void QMKKeychronController::ProbeReadFirmwareData(const char* when)
+{
+    /*-----------------------------------------------------*\
+    | Read only: the firmware indicator configuration, the  |
+    | per-key colors it holds for the probe keys (what the  |
+    | firmware itself would draw, not what was last sent),  |
+    | and the Mix RGB info once. Raw payload bytes are      |
+    | logged because the reply layouts are not confirmed.   |
+    | A command the firmware does not handle disables that  |
+    | read for the rest of the session.                     |
+    \*-----------------------------------------------------*/
+    unsigned char reply[16];
+
+    ProbeFindKeys();
+
+    probe_context          = true;
+    suppress_reply_warning = true;
+
+    if(!probe_indicators_disabled)
+    {
+        memset(reply, 0, sizeof(reply));
+
+        int result = ViaSendCommandSub(KC_KEYCHRON_RGB, KEYCHRON_RGB_GET_INDICATORS, NULL, 0, reply, sizeof(reply));
+
+        if(result < 0)
+        {
+            probe_indicators_disabled = true;
+        }
+
+        if(ProbeLineBudget())
+        {
+            LOG_WARNING("%s indicators (%s): result %d raw [%02X %02X %02X %02X %02X %02X %02X %02X %02X %02X %02X %02X]", KEYCHRON_PROBE_PREFIX, when, result,
+                        reply[0], reply[1], reply[2], reply[3], reply[4], reply[5], reply[6], reply[7], reply[8], reply[9], reply[10], reply[11]);
+        }
+    }
+
+    if(!probe_mixed_logged)
+    {
+        probe_mixed_logged = true;
+
+        memset(reply, 0, sizeof(reply));
+
+        int result = ViaSendCommandSub(KC_KEYCHRON_RGB, KEYCHRON_RGB_MIXED_GET_INFO, NULL, 0, reply, sizeof(reply));
+
+        if(ProbeLineBudget())
+        {
+            LOG_WARNING("%s mix rgb info (%s): result %d raw [%02X %02X %02X %02X %02X %02X %02X %02X]", KEYCHRON_PROBE_PREFIX, when, result,
+                        reply[0], reply[1], reply[2], reply[3], reply[4], reply[5], reply[6], reply[7]);
+        }
+    }
+
+    for(size_t key = 0; !probe_colors_disabled && (key < probe_keys.size()); key++)
+    {
+        unsigned char request[2];
+
+        request[0] = (unsigned char)probe_keys[key].second;
+        request[1] = 1;
+
+        memset(reply, 0, sizeof(reply));
+
+        int result = ViaSendCommandSub(KC_KEYCHRON_RGB, KEYCHRON_RGB_PER_KEY_GET_COLOR, request, sizeof(request), reply, 8);
+
+        if(result < 0)
+        {
+            probe_colors_disabled = true;
+        }
+
+        if(ProbeLineBudget())
+        {
+            LOG_WARNING("%s firmware per-key color (%s): %c(led %u) result %d raw [%02X %02X %02X %02X %02X %02X]", KEYCHRON_PROBE_PREFIX, when,
+                        probe_keys[key].first, (unsigned int)probe_keys[key].second, result, reply[0], reply[1], reply[2], reply[3], reply[4], reply[5]);
+        }
+    }
+
+    probe_context          = false;
+    suppress_reply_warning = false;
 }
 
 bool QMKKeychronController::ProbeLineBudget()

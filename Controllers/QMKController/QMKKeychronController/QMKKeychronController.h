@@ -195,12 +195,17 @@ private:
     unsigned int                            probe_state_reads;
     bool                                    probe_context;
     bool                                    probe_type_disabled;
+    bool                                    probe_indicators_disabled;
+    bool                                    probe_colors_disabled;
+    bool                                    probe_mixed_logged;
     bool                                    probe_recheck_armed;
     bool                                    suppress_reply_warning;
     std::vector<std::pair<char, unsigned short>> probe_keys;
 
     void                                    ApplyMode(unsigned short mode, unsigned char speed, unsigned char hue, unsigned char sat, unsigned char val);
     void                                    ProbeReadState(const char* when);
+    void                                    ProbeReadFirmwareData(const char* when);
+    void                                    ProbeFindKeys();
     bool                                    ProbeLineBudget();
     void                                    ProbeLogFailure(const char* what, unsigned char cmd, int subcmd);
     int                                     CmdGetBrightness();
