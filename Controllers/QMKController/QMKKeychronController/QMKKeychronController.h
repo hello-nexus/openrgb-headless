@@ -197,7 +197,6 @@ private:
     bool                                    probe_type_disabled;
     bool                                    probe_indicators_disabled;
     bool                                    probe_colors_disabled;
-    bool                                    probe_mixed_logged;
     bool                                    probe_recheck_armed;
     bool                                    suppress_reply_warning;
     std::vector<std::pair<char, unsigned short>> probe_keys;

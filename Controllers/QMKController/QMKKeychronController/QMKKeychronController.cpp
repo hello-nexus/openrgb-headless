@@ -28,7 +28,7 @@
 #define KEYCHRON_PROBE_MAX_FAILURE_LOGS             40
 #define KEYCHRON_PROBE_MAX_COMMAND_FAILURE_LOGS     10
 #define KEYCHRON_PROBE_MAX_LINES                    70
-#define KEYCHRON_PROBE_MAX_STATE_READS              10
+#define KEYCHRON_PROBE_MAX_STATE_READS              6
 #define KEYCHRON_RESEND_DELAY_MS                    5000
 
 using namespace std::chrono_literals;
@@ -80,7 +80,6 @@ QMKKeychronController::QMKKeychronController(hid_device* dev_handle, const char 
     probe_type_disabled         = false;
     probe_indicators_disabled   = false;
     probe_colors_disabled       = false;
-    probe_mixed_logged          = false;
     probe_recheck_armed         = false;
     suppress_reply_warning      = false;
 
@@ -571,9 +570,9 @@ void QMKKeychronController::ApplyMode(unsigned short mode, unsigned char speed, 
                     resend_active ? "pass" : "initial");
     }
 
-    if((mode == 0xFFFF) && !resend_active)
+    if(mode == 0xFFFF)
     {
-        ProbeReadState("SetMode enter, before any write");
+        ProbeReadState(resend_active ? "resend enter, before any write" : "SetMode enter, before any write");
     }
 
     if(mode == 0xFFFF)
@@ -829,9 +828,11 @@ void QMKKeychronController::ProbeReadFirmwareData(const char* when)
     /*-----------------------------------------------------*\
     | Read only: the firmware indicator configuration, the  |
     | per-key colors it holds for the probe keys (what the  |
-    | firmware itself would draw, not what was last sent),  |
-    | and the Mix RGB info once. Raw payload bytes are      |
-    | logged because the reply layouts are not confirmed.   |
+    | firmware itself would draw, not what was last sent).  |
+    | Request layouts match the firmware handlers: the      |
+    | indicator get takes no arguments and the color get   |
+    | takes a start index and a count of at most 9. Raw     |
+    | payload bytes are logged.                             |
     | A command the firmware does not handle disables that  |
     | read for the rest of the session.                     |
     \*-----------------------------------------------------*/
@@ -860,23 +861,13 @@ void QMKKeychronController::ProbeReadFirmwareData(const char* when)
         }
     }
 
-    if(!probe_mixed_logged)
-    {
-        probe_mixed_logged = true;
-
-        memset(reply, 0, sizeof(reply));
-
-        int result = ViaSendCommandSub(KC_KEYCHRON_RGB, KEYCHRON_RGB_MIXED_GET_INFO, NULL, 0, reply, sizeof(reply));
-
-        if(ProbeLineBudget())
-        {
-            LOG_WARNING("%s mix rgb info (%s): result %d raw [%02X %02X %02X %02X %02X %02X %02X %02X]", KEYCHRON_PROBE_PREFIX, when, result,
-                        reply[0], reply[1], reply[2], reply[3], reply[4], reply[5], reply[6], reply[7]);
-        }
-    }
-
     for(size_t key = 0; !probe_colors_disabled && (key < probe_keys.size()); key++)
     {
+        if((probe_keys[key].first != 'W') && (probe_keys[key].first != 'D') && (probe_keys[key].first != 'Q'))
+        {
+            continue;
+        }
+
         unsigned char request[2];
 
         request[0] = (unsigned char)probe_keys[key].second;
