@@ -96,7 +96,7 @@ typedef struct
 \*-----------------------------------------------------*/
 #define CORSAIR_DARK_CORE_RGB_PID                   0x1B4B
 #define CORSAIR_DARK_CORE_RGB_PRO_PID               0x1B7E
-#define CORSAIR_DARK_CORE_RGB_PRO_WIRED_PID        0x1B80
+#define CORSAIR_DARK_CORE_RGB_PRO_WIRED_PID         0x1B80
 #define CORSAIR_HARPOON_WIRELESS_PID                0x1B5E
 #define CORSAIR_IRONCLAW_WIRELESS_PID               0x1B4C
 #define CORSAIR_IRONCLAW_WIRELESS_SE_PID            0x2B32
