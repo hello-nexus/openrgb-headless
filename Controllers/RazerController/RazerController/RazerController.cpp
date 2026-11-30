@@ -9,6 +9,7 @@
 |   SPDX-License-Identifier: GPL-2.0-or-later               |
 \*---------------------------------------------------------*/
 
+#include <algorithm>
 #include <string.h>
 #include "RazerController.h"
 #include "RazerDevices.h"
@@ -16,6 +17,14 @@
 #include "RazerDeviceGuard.h"
 
 using namespace std::chrono_literals;
+
+/*---------------------------------------------------------*\
+| A feature report normally completes in a few ms. Slower   |
+| or failed transfers and guard waits are logged, at most   |
+| once per interval per device                              |
+\*---------------------------------------------------------*/
+static const long long                      RAZER_SLOW_TRANSFER_MS                      = 250;
+static const std::chrono::seconds           RAZER_TRANSFER_LOG_INTERVAL                 = 10s;
 
 /*---------------------------------------------------------*\
 | Wireless ARGB controller retry counts and intervals, from |
@@ -49,7 +58,8 @@ RazerController::RazerController(hid_device* dev_handle, hid_device* dev_argb_ha
     effect_list_valid = false;
     memset(supported_effects, 0, sizeof(supported_effects));
     wait_for_response = false;
-    guard_manager_ptr = new DeviceGuardManager(new RazerDeviceGuard());
+    guard             = new RazerDeviceGuard();
+    transfer_log_suppressed = 0;
     memset(argb_zone_sizes, 0, sizeof(argb_zone_sizes));
     memset(argb_device_zone_sizes, 0, sizeof(argb_device_zone_sizes));
     argb_last_frames_valid = false;
@@ -179,7 +189,7 @@ RazerController::~RazerController()
     }
 
     hid_close(dev);
-    delete guard_manager_ptr;
+    delete guard;
 }
 
 std::string RazerController::GetName()
@@ -2694,9 +2704,43 @@ void RazerController::razer_set_mode_wave(unsigned char direction)
 | USB transfer functions                                                            |
 \*---------------------------------------------------------------------------------*/
 
+static long long razer_elapsed_ms(std::chrono::steady_clock::time_point start)
+{
+    return(std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - start).count());
+}
+
+void RazerController::razer_usb_log_transfer(const char* operation, int ret, long long elapsed_ms)
+{
+    if(ret >= 0 && elapsed_ms <= RAZER_SLOW_TRANSFER_MS)
+    {
+        return;
+    }
+
+    std::lock_guard<std::mutex> log_lock(transfer_log_mutex);
+
+    std::chrono::steady_clock::time_point now = std::chrono::steady_clock::now();
+
+    if(transfer_log_time != std::chrono::steady_clock::time_point() && (now - transfer_log_time) < RAZER_TRANSFER_LOG_INTERVAL)
+    {
+        transfer_log_suppressed++;
+        return;
+    }
+
+    LOG_WARNING("[%s] 1532:%04X %s returned %d after %lld ms (%u more slow or failed since the last report)", name.c_str(), dev_pid, operation, ret, elapsed_ms, transfer_log_suppressed);
+
+    transfer_log_time       = now;
+    transfer_log_suppressed = 0;
+}
+
 int RazerController::razer_usb_receive(razer_report* report)
 {
-    return hid_get_feature_report(dev, (unsigned char*)report, sizeof(*report));
+    std::chrono::steady_clock::time_point start = std::chrono::steady_clock::now();
+
+    int ret = hid_get_feature_report(dev, (unsigned char*)report, sizeof(*report));
+
+    razer_usb_log_transfer("get feature report", ret, razer_elapsed_ms(start));
+
+    return(ret);
 }
 
 int RazerController::razer_usb_send(razer_report* report)
@@ -2715,8 +2759,26 @@ int RazerController::razer_usb_send(razer_report* report)
     }
 
     std::lock_guard<std::mutex> send_lock(send_mutex);
-    DeviceGuardLock _ = guard_manager_ptr->AwaitExclusiveAccess();
+
+    /*-----------------------------------------------------------------*\
+    | Timings are logged after the guard is released, since a log entry |
+    | can block on a client socket                                      |
+    \*-----------------------------------------------------------------*/
+    std::chrono::steady_clock::time_point start = std::chrono::steady_clock::now();
+
+    if(!guard->TryAcquire())
+    {
+        razer_usb_log_transfer("guard wait timed out, skipped send", -1, razer_elapsed_ms(start));
+        return(-1);
+    }
+
+    long long guard_ms      = razer_elapsed_ms(start);
+    long long poll_ms       = 0;
+    int       poll_ret      = 0;
+
+    start                   = std::chrono::steady_clock::now();
     int ret = hid_send_feature_report(dev, (unsigned char*)report, sizeof(*report));
+    long long send_ms       = razer_elapsed_ms(start);
 
     /*-----------------------------------------------------------------*\
     | Devices behind a receiver (e.g. a mouse on the Mouse Dock Pro)    |
@@ -2731,7 +2793,11 @@ int RazerController::razer_usb_send(razer_report* report)
 
             std::this_thread::sleep_for(2ms);
 
-            if(hid_get_feature_report(dev, (unsigned char*)&response, sizeof(response)) < 0)
+            start       = std::chrono::steady_clock::now();
+            poll_ret    = hid_get_feature_report(dev, (unsigned char*)&response, sizeof(response));
+            poll_ms     = std::max(poll_ms, razer_elapsed_ms(start));
+
+            if(poll_ret < 0)
             {
                 break;
             }
@@ -2747,11 +2813,35 @@ int RazerController::razer_usb_send(razer_report* report)
         }
     }
 
+    guard->Release();
+
+    razer_usb_log_transfer("guard wait", 0, guard_ms);
+    razer_usb_log_transfer("send feature report", ret, send_ms);
+    razer_usb_log_transfer("busy poll get feature report", poll_ret, poll_ms);
+
     return(ret);
 }
 
 int RazerController::razer_usb_send_argb(razer_argb_report* report)
 {
-    DeviceGuardLock _ = guard_manager_ptr->AwaitExclusiveAccess();
-    return hid_send_feature_report(dev_argb, (unsigned char*)report, argb_report_size);
+    std::chrono::steady_clock::time_point start = std::chrono::steady_clock::now();
+
+    if(!guard->TryAcquire())
+    {
+        razer_usb_log_transfer("guard wait timed out, skipped ARGB send", -1, razer_elapsed_ms(start));
+        return(-1);
+    }
+
+    long long guard_ms = razer_elapsed_ms(start);
+
+    start   = std::chrono::steady_clock::now();
+    int ret = hid_send_feature_report(dev_argb, (unsigned char*)report, argb_report_size);
+    long long send_ms  = razer_elapsed_ms(start);
+
+    guard->Release();
+
+    razer_usb_log_transfer("guard wait", 0, guard_ms);
+    razer_usb_log_transfer("ARGB send feature report", ret, send_ms);
+
+    return(ret);
 }

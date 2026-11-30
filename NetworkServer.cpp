@@ -1214,7 +1214,34 @@ void NetworkServer::ControllerListenThread(NetworkServerControllerThread* this_t
                 this_thread->queue.pop();
                 this_thread->queue_mutex.unlock();
 
+                /*-----------------------------------------*\
+                | Resolve this thread's controller and drop |
+                | the ID lock before the handler waits on   |
+                | its AccessMutex or device I/O: held       |
+                | across a hung device it stalls            |
+                | SetControllers, and with it every reader  |
+                | queued behind that writer. The pointer    |
+                | stays valid: SetControllers joins the     |
+                | thread of every removed ID before it      |
+                | returns, and a controller is deleted only |
+                | after that. Packets reach a thread by its |
+                | ID, or by its index at routing time below |
+                | protocol 6, so this is the addressed one. |
+                \*-----------------------------------------*/
+                RGBController* controller = nullptr;
+
                 controller_ids_mutex.lock_shared();
+
+                for(std::size_t controller_id_idx = 0; controller_id_idx < controller_ids.size(); controller_id_idx++)
+                {
+                    if(controller_ids[controller_id_idx].id == this_thread->id)
+                    {
+                        controller = controller_ids[controller_id_idx].controller;
+                        break;
+                    }
+                }
+
+                controller_ids_mutex.unlock_shared();
 
                 switch(queue_entry.header.pkt_id)
                 {
@@ -1239,36 +1266,34 @@ void NetworkServer::ControllerListenThread(NetworkServerControllerThread* this_t
                                 }
                             }
 
-                            SendReply_ControllerData(queue_entry.client_info, queue_entry.header.pkt_dev_id, protocol_version);
+                            SendReply_ControllerData(queue_entry.client_info, controller, queue_entry.header.pkt_dev_id, protocol_version);
                         }
                         break;
 
                     case NET_PACKET_ID_RGBCONTROLLER_UPDATELEDS:
-                        status = ProcessRequest_RGBController_UpdateLEDs(queue_entry.client_info, queue_entry.header.pkt_size, queue_entry.data, queue_entry.header.pkt_dev_id);
+                        status = ProcessRequest_RGBController_UpdateLEDs(queue_entry.client_info, queue_entry.header.pkt_size, queue_entry.data, controller);
                         break;
 
                     case NET_PACKET_ID_RGBCONTROLLER_UPDATEZONELEDS:
-                        status = ProcessRequest_RGBController_UpdateZoneLEDs(queue_entry.client_info, queue_entry.header.pkt_size, queue_entry.data, queue_entry.header.pkt_dev_id);
+                        status = ProcessRequest_RGBController_UpdateZoneLEDs(queue_entry.client_info, queue_entry.header.pkt_size, queue_entry.data, controller);
                         break;
 
                     case NET_PACKET_ID_RGBCONTROLLER_UPDATEMODE:
-                        status = ProcessRequest_RGBController_UpdateSaveMode(queue_entry.client_info, queue_entry.header.pkt_size, queue_entry.data, queue_entry.header.pkt_dev_id, false);
+                        status = ProcessRequest_RGBController_UpdateSaveMode(queue_entry.client_info, queue_entry.header.pkt_size, queue_entry.data, controller, false);
                         break;
 
                     case NET_PACKET_ID_RGBCONTROLLER_SAVEMODE:
-                        status = ProcessRequest_RGBController_UpdateSaveMode(queue_entry.client_info, queue_entry.header.pkt_size, queue_entry.data, queue_entry.header.pkt_dev_id, true);
+                        status = ProcessRequest_RGBController_UpdateSaveMode(queue_entry.client_info, queue_entry.header.pkt_size, queue_entry.data, controller, true);
                         break;
 
                     case NET_PACKET_ID_RGBCONTROLLER_UPDATEZONEMODE:
-                        status = ProcessRequest_RGBController_UpdateZoneMode(queue_entry.client_info, queue_entry.header.pkt_size, queue_entry.data, queue_entry.header.pkt_dev_id);
+                        status = ProcessRequest_RGBController_UpdateZoneMode(queue_entry.client_info, queue_entry.header.pkt_size, queue_entry.data, controller);
                         break;
 
                     default:
                         status = NET_PACKET_STATUS_ERROR_UNSUPPORTED;
                         break;
                 }
-
-                controller_ids_mutex.unlock_shared();
 
                 delete[] queue_entry.data;
 
@@ -3380,13 +3405,8 @@ NetPacketStatus NetworkServer::ProcessRequest_RGBController_SetHidden(NetworkCli
     return(NET_PACKET_STATUS_OK);
 }
 
-NetPacketStatus NetworkServer::ProcessRequest_RGBController_UpdateLEDs(NetworkClientInfo* client_info, unsigned int data_size, unsigned char* data_ptr, unsigned int controller_id)
+NetPacketStatus NetworkServer::ProcessRequest_RGBController_UpdateLEDs(NetworkClientInfo* client_info, unsigned int data_size, unsigned char* data_ptr, RGBController* controller)
 {
-    /*-----------------------------------------------------*\
-    | Convert ID to index                                   |
-    \*-----------------------------------------------------*/
-    bool            controller_idx_valid;
-    unsigned int    controller_idx          = index_from_id_locked(controller_id, client_info->client_protocol_version, &controller_idx_valid);
     unsigned int    data_size_pkt;
     unsigned char*  data_start              = data_ptr;
 
@@ -3401,7 +3421,7 @@ NetPacketStatus NetworkServer::ProcessRequest_RGBController_UpdateLEDs(NetworkCl
     /*-----------------------------------------------------*\
     | If controller ID is invalid, return                   |
     \*-----------------------------------------------------*/
-    if(!controller_idx_valid)
+    if(controller == nullptr)
     {
         return(NET_PACKET_STATUS_ERROR_INVALID_ID);
     }
@@ -3424,17 +3444,17 @@ NetPacketStatus NetworkServer::ProcessRequest_RGBController_UpdateLEDs(NetworkCl
     /*-----------------------------------------------------*\
     | Lock access mutex                                     |
     \*-----------------------------------------------------*/
-    controllers[controller_idx]->AccessMutex.lock();
+    controller->AccessMutex.lock();
 
     /*-----------------------------------------------------*\
     | Update colors                                         |
     \*-----------------------------------------------------*/
-    data_ptr = RGBController::SetColorDescription(data_ptr, data_size - (unsigned int)(data_ptr - data_start), controllers[controller_idx], client_info->client_protocol_version);
+    data_ptr = RGBController::SetColorDescription(data_ptr, data_size - (unsigned int)(data_ptr - data_start), controller, client_info->client_protocol_version);
 
     /*-----------------------------------------------------*\
     | Unlock access mutex                                   |
     \*-----------------------------------------------------*/
-    controllers[controller_idx]->AccessMutex.unlock();
+    controller->AccessMutex.unlock();
 
     if(data_ptr == NULL)
     {
@@ -3445,19 +3465,14 @@ NetPacketStatus NetworkServer::ProcessRequest_RGBController_UpdateLEDs(NetworkCl
     | Call UpdateLEDs on the given controller               |
     \*-----------------------------------------------------*/
     led_write_client = client_info;
-    controllers[controller_idx]->UpdateLEDs();
+    controller->UpdateLEDs();
     led_write_client = nullptr;
 
     return(NET_PACKET_STATUS_OK);
 }
 
-NetPacketStatus NetworkServer::ProcessRequest_RGBController_UpdateSaveMode(NetworkClientInfo* client_info, unsigned int data_size, unsigned char* data_ptr, unsigned int controller_id, bool save_mode)
+NetPacketStatus NetworkServer::ProcessRequest_RGBController_UpdateSaveMode(NetworkClientInfo* client_info, unsigned int data_size, unsigned char* data_ptr, RGBController* controller, bool save_mode)
 {
-    /*-----------------------------------------------------*\
-    | Convert ID to index                                   |
-    \*-----------------------------------------------------*/
-    bool            controller_idx_valid;
-    unsigned int    controller_idx          = index_from_id_locked(controller_id, client_info->client_protocol_version, &controller_idx_valid);
     unsigned int    data_size_pkt;
     unsigned char*  data_start              = data_ptr;
     int             mode_idx;
@@ -3474,7 +3489,7 @@ NetPacketStatus NetworkServer::ProcessRequest_RGBController_UpdateSaveMode(Netwo
     /*-----------------------------------------------------*\
     | If controller ID is invalid, return                   |
     \*-----------------------------------------------------*/
-    if(!controller_idx_valid)
+    if(controller == nullptr)
     {
         return(NET_PACKET_STATUS_ERROR_INVALID_ID);
     }
@@ -3502,17 +3517,17 @@ NetPacketStatus NetworkServer::ProcessRequest_RGBController_UpdateSaveMode(Netwo
     /*-----------------------------------------------------*\
     | Lock access mutex                                     |
     \*-----------------------------------------------------*/
-    controllers[controller_idx]->AccessMutex.lock();
+    controller->AccessMutex.lock();
 
     /*-----------------------------------------------------*\
     | Check if we aren't reading beyond the list of modes.  |
     \*-----------------------------------------------------*/
-    if(((std::size_t)mode_idx) >= controllers[controller_idx]->modes.size())
+    if(((std::size_t)mode_idx) >= controller->modes.size())
     {
         /*-------------------------------------------------*\
         | Unlock access mutex                               |
         \*-------------------------------------------------*/
-        controllers[controller_idx]->AccessMutex.unlock();
+        controller->AccessMutex.unlock();
         return(NET_PACKET_STATUS_ERROR_INVALID_DATA);
     }
 
@@ -3524,18 +3539,18 @@ NetPacketStatus NetworkServer::ProcessRequest_RGBController_UpdateSaveMode(Netwo
     /*-----------------------------------------------------*\
     | Set mode values and active mode                       |
     \*-----------------------------------------------------*/
-    if((mode_idx >= 0) && ((std::size_t)mode_idx < controllers[controller_idx]->modes.size()))
+    if((mode_idx >= 0) && ((std::size_t)mode_idx < controller->modes.size()))
     {
-        if(RGBController::SetModeValuesFromMode(controllers[controller_idx]->modes[mode_idx], temp_mode))
+        if(RGBController::SetModeValuesFromMode(controller->modes[mode_idx], temp_mode))
         {
-            controllers[controller_idx]->active_mode = mode_idx;
+            controller->active_mode = mode_idx;
         }
     }
 
     /*-----------------------------------------------------*\
     | Unlock access mutex                                   |
     \*-----------------------------------------------------*/
-    controllers[controller_idx]->AccessMutex.unlock();
+    controller->AccessMutex.unlock();
 
     if(data_ptr == NULL)
     {
@@ -3548,11 +3563,11 @@ NetPacketStatus NetworkServer::ProcessRequest_RGBController_UpdateSaveMode(Netwo
     \*-----------------------------------------------------*/
     if(save_mode)
     {
-        controllers[controller_idx]->SaveMode();
+        controller->SaveMode();
     }
     else
     {
-        controllers[controller_idx]->UpdateMode();
+        controller->UpdateMode();
     }
 
     return(NET_PACKET_STATUS_OK);
@@ -3640,13 +3655,8 @@ NetPacketStatus NetworkServer::ProcessRequest_RGBController_UpdateSingleLED(Netw
     return(NET_PACKET_STATUS_OK);
 }
 
-NetPacketStatus NetworkServer::ProcessRequest_RGBController_UpdateZoneLEDs(NetworkClientInfo* client_info, unsigned int data_size, unsigned char* data_ptr, unsigned int controller_id)
+NetPacketStatus NetworkServer::ProcessRequest_RGBController_UpdateZoneLEDs(NetworkClientInfo* client_info, unsigned int data_size, unsigned char* data_ptr, RGBController* controller)
 {
-    /*-----------------------------------------------------*\
-    | Convert ID to index                                   |
-    \*-----------------------------------------------------*/
-    bool            controller_idx_valid;
-    unsigned int    controller_idx          = index_from_id_locked(controller_id, client_info->client_protocol_version, &controller_idx_valid);
     unsigned int    data_size_pkt;
     unsigned char*  data_start              = data_ptr;
     unsigned short  num_colors;
@@ -3663,7 +3673,7 @@ NetPacketStatus NetworkServer::ProcessRequest_RGBController_UpdateZoneLEDs(Netwo
     /*-----------------------------------------------------*\
     | If controller ID is invalid, return                   |
     \*-----------------------------------------------------*/
-    if(!controller_idx_valid)
+    if(controller == nullptr)
     {
         return(NET_PACKET_STATUS_ERROR_INVALID_ID);
     }
@@ -3686,69 +3696,64 @@ NetPacketStatus NetworkServer::ProcessRequest_RGBController_UpdateZoneLEDs(Netwo
     /*-----------------------------------------------------*\
     | Lock access mutex                                     |
     \*-----------------------------------------------------*/
-    controllers[controller_idx]->AccessMutex.lock();
+    controller->AccessMutex.lock();
 
     /*-----------------------------------------------------*\
     | Copy in zone index                                    |
     \*-----------------------------------------------------*/
-    COPY_DATA_FIELD_UNLOCK(data_ptr, data_start, zone_idx, controllers[controller_idx]);
+    COPY_DATA_FIELD_UNLOCK(data_ptr, data_start, zone_idx, controller);
 
     /*-----------------------------------------------------*\
     | Check if we aren't reading beyond the list of zones.  |
     \*-----------------------------------------------------*/
-    if(((std::size_t)zone_idx) >= controllers[controller_idx]->zones.size())
+    if(((std::size_t)zone_idx) >= controller->zones.size())
     {
         /*-------------------------------------------------*\
         | Unlock access mutex                               |
         \*-------------------------------------------------*/
-        controllers[controller_idx]->AccessMutex.unlock();
+        controller->AccessMutex.unlock();
         return(NET_PACKET_STATUS_ERROR_INVALID_DATA);
     }
 
     /*-----------------------------------------------------*\
     | Copy in number of colors                              |
     \*-----------------------------------------------------*/
-    COPY_DATA_FIELD_UNLOCK(data_ptr, data_start, num_colors, controllers[controller_idx]);
+    COPY_DATA_FIELD_UNLOCK(data_ptr, data_start, num_colors, controller);
 
     /*-----------------------------------------------------*\
     | Copy in colors                                        |
     \*-----------------------------------------------------*/
-    if(((std::size_t)num_colors) > controllers[controller_idx]->zones[zone_idx].leds_count)
+    if(((std::size_t)num_colors) > controller->zones[zone_idx].leds_count)
     {
         /*-------------------------------------------------*\
         | Unlock access mutex                               |
         \*-------------------------------------------------*/
-        controllers[controller_idx]->AccessMutex.unlock();
+        controller->AccessMutex.unlock();
         return(NET_PACKET_STATUS_ERROR_INVALID_DATA);
     }
 
     for(unsigned short color_idx = 0; color_idx < num_colors; color_idx++)
     {
-        COPY_DATA_FIELD_UNLOCK(data_ptr, data_start, controllers[controller_idx]->zones[zone_idx].colors[color_idx], controllers[controller_idx]);
+        COPY_DATA_FIELD_UNLOCK(data_ptr, data_start, controller->zones[zone_idx].colors[color_idx], controller);
     }
 
     /*-----------------------------------------------------*\
     | Unlock access mutex                                   |
     \*-----------------------------------------------------*/
-    controllers[controller_idx]->AccessMutex.unlock();
+    controller->AccessMutex.unlock();
 
     /*-----------------------------------------------------*\
     | Call UpdateZoneLEDs                                   |
     \*-----------------------------------------------------*/
     led_write_client = client_info;
-    controllers[controller_idx]->UpdateZoneLEDs(zone_idx);
+    controller->UpdateZoneLEDs(zone_idx);
     led_write_client = nullptr;
 
     return(NET_PACKET_STATUS_OK);
 }
 
-NetPacketStatus NetworkServer::ProcessRequest_RGBController_UpdateZoneMode(NetworkClientInfo* client_info, unsigned int data_size, unsigned char* data_ptr, unsigned int controller_id)
+NetPacketStatus NetworkServer::ProcessRequest_RGBController_UpdateZoneMode(NetworkClientInfo* client_info, unsigned int data_size, unsigned char* data_ptr, RGBController* controller)
 {
-    /*-----------------------------------------------------*\
-    | Convert ID to index                                   |
-    \*-----------------------------------------------------*/
-    bool            controller_idx_valid;
-    unsigned int    controller_idx          = index_from_id_locked(controller_id, client_info->client_protocol_version, &controller_idx_valid);
     unsigned int    data_size_pkt;
     unsigned char*  data_start              = data_ptr;
     int             mode_idx;
@@ -3766,7 +3771,7 @@ NetPacketStatus NetworkServer::ProcessRequest_RGBController_UpdateZoneMode(Netwo
     /*-----------------------------------------------------*\
     | If controller ID is invalid, return                   |
     \*-----------------------------------------------------*/
-    if(!controller_idx_valid)
+    if(controller == nullptr)
     {
         return(NET_PACKET_STATUS_ERROR_INVALID_ID);
     }
@@ -3789,27 +3794,27 @@ NetPacketStatus NetworkServer::ProcessRequest_RGBController_UpdateZoneMode(Netwo
     /*-----------------------------------------------------*\
     | Lock access mutex                                     |
     \*-----------------------------------------------------*/
-    controllers[controller_idx]->AccessMutex.lock();
+    controller->AccessMutex.lock();
 
     /*-----------------------------------------------------*\
     | Copy in zone index                                    |
     \*-----------------------------------------------------*/
-    COPY_DATA_FIELD_UNLOCK(data_ptr, data_start, zone_idx, controllers[controller_idx]);
+    COPY_DATA_FIELD_UNLOCK(data_ptr, data_start, zone_idx, controller);
 
     /*-----------------------------------------------------*\
     | Copy in mode index                                    |
     \*-----------------------------------------------------*/
-    COPY_DATA_FIELD_UNLOCK(data_ptr, data_start, mode_idx, controllers[controller_idx]);
+    COPY_DATA_FIELD_UNLOCK(data_ptr, data_start, mode_idx, controller);
 
     /*-----------------------------------------------------*\
     | Check if we aren't reading beyond the list of modes.  |
     \*-----------------------------------------------------*/
-    if((((std::size_t)zone_idx) >= controllers[controller_idx]->zones.size()) || (mode_idx > (int)controllers[controller_idx]->zones[zone_idx].modes.size()))
+    if((((std::size_t)zone_idx) >= controller->zones.size()) || (mode_idx > (int)controller->zones[zone_idx].modes.size()))
     {
         /*-------------------------------------------------*\
         | Unlock access mutex                               |
         \*-------------------------------------------------*/
-        controllers[controller_idx]->AccessMutex.unlock();
+        controller->AccessMutex.unlock();
         return(NET_PACKET_STATUS_ERROR_INVALID_DATA);
     }
 
@@ -3824,22 +3829,22 @@ NetPacketStatus NetworkServer::ProcessRequest_RGBController_UpdateZoneMode(Netwo
     /*-----------------------------------------------------*\
     | Set mode values and active mode                       |
     \*-----------------------------------------------------*/
-    if((mode_idx >= 0) && ((std::size_t)mode_idx < controllers[controller_idx]->zones[zone_idx].modes.size()))
+    if((mode_idx >= 0) && ((std::size_t)mode_idx < controller->zones[zone_idx].modes.size()))
     {
-        if(RGBController::SetModeValuesFromMode(controllers[controller_idx]->zones[zone_idx].modes[mode_idx], temp_mode))
+        if(RGBController::SetModeValuesFromMode(controller->zones[zone_idx].modes[mode_idx], temp_mode))
         {
-            controllers[controller_idx]->zones[zone_idx].active_mode = mode_idx;
+            controller->zones[zone_idx].active_mode = mode_idx;
         }
     }
     else if(mode_idx == -1)
     {
-        controllers[controller_idx]->zones[zone_idx].active_mode = mode_idx;
+        controller->zones[zone_idx].active_mode = mode_idx;
     }
 
     /*-----------------------------------------------------*\
     | Unlock access mutex                                   |
     \*-----------------------------------------------------*/
-    controllers[controller_idx]->AccessMutex.unlock();
+    controller->AccessMutex.unlock();
 
     if(data_ptr == NULL)
     {
@@ -3849,7 +3854,7 @@ NetPacketStatus NetworkServer::ProcessRequest_RGBController_UpdateZoneMode(Netwo
     /*-----------------------------------------------------*\
     | Update zone mode                                      |
     \*-----------------------------------------------------*/
-    controllers[controller_idx]->UpdateZoneMode(zone_idx);
+    controller->UpdateZoneMode(zone_idx);
 
     return(NET_PACKET_STATUS_OK);
 }
@@ -3929,15 +3934,9 @@ void NetworkServer::SendReply_ControllerCount(NetworkClientInfo* client_info)
     delete[] data_buf;
 }
 
-void NetworkServer::SendReply_ControllerData(NetworkClientInfo* client_info, unsigned int dev_id, unsigned int protocol_version)
+void NetworkServer::SendReply_ControllerData(NetworkClientInfo* client_info, RGBController* controller, unsigned int dev_id, unsigned int protocol_version)
 {
-    /*---------------------------------------------------------*\
-    | Convert ID to index                                       |
-    \*---------------------------------------------------------*/
-    bool            idx_valid;
-    unsigned int    dev_idx = index_from_id_locked(dev_id, protocol_version, &idx_valid);
-
-    if(idx_valid && (dev_idx < controller_ids.size()))
+    if(controller != nullptr)
     {
         NetPacketHeader reply_hdr;
         unsigned char*  reply_data;
@@ -3946,13 +3945,13 @@ void NetworkServer::SendReply_ControllerData(NetworkClientInfo* client_info, uns
         /*-----------------------------------------------------*\
         | Lock controller's access mutex                        |
         \*-----------------------------------------------------*/
-        controllers[dev_idx]->AccessMutex.lock_shared();
+        controller->AccessMutex.lock_shared();
 
         /*-----------------------------------------------------*\
         | Get data size                                         |
         \*-----------------------------------------------------*/
         reply_size                  = sizeof(reply_size);
-        reply_size                 += RGBController::GetDeviceDescriptionSize(controllers[dev_idx], protocol_version);
+        reply_size                 += RGBController::GetDeviceDescriptionSize(controller, protocol_version);
 
         /*-----------------------------------------------------*\
         | Create data buffer                                    |
@@ -3969,12 +3968,12 @@ void NetworkServer::SendReply_ControllerData(NetworkClientInfo* client_info, uns
         /*-----------------------------------------------------*\
         | Copy in data                                          |
         \*-----------------------------------------------------*/
-        data_ptr                    = RGBController::GetDeviceDescriptionData(data_ptr, controllers[dev_idx], protocol_version);
+        data_ptr                    = RGBController::GetDeviceDescriptionData(data_ptr, controller, protocol_version);
 
         /*-----------------------------------------------------*\
         | Unlock controller's access mutex                      |
         \*-----------------------------------------------------*/
-        controllers[dev_idx]->AccessMutex.unlock_shared();
+        controller->AccessMutex.unlock_shared();
 
         /*-----------------------------------------------------*\
         | Initialize packet header                              |
@@ -4477,7 +4476,13 @@ void NetworkServer::SendRequest_RGBController_SignalUpdate(RGBController * contr
     bool                        found               = false;
     unsigned int                controller_id;
 
-    for(; controller_idx < controllers.size(); controller_idx++)
+    /*-----------------------------------------------------*\
+    | Controller queue threads call this without the ID     |
+    | lock, and none of its callers hold it                 |
+    \*-----------------------------------------------------*/
+    std::shared_lock<std::shared_mutex> ids_lock(controller_ids_mutex);
+
+    for(; controller_idx < controller_ids.size(); controller_idx++)
     {
         if(controller_ids[controller_idx].controller == controller_ptr)
         {
@@ -4486,6 +4491,8 @@ void NetworkServer::SendRequest_RGBController_SignalUpdate(RGBController * contr
             break;
         }
     }
+
+    ids_lock.unlock();
 
     /*-----------------------------------------------------*\
     | Only send SignalUpdate requests if the controller is  |

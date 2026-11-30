@@ -22,6 +22,14 @@
 #define DEVICE_UPDATE_WAIT_TIMEOUT_MS   60000
 
 /*---------------------------------------------------------*\
+| A device thread write slower than this is logged, at most |
+| once per interval per controller. It tells a device that  |
+| is slow itself apart from one whose frames arrive late    |
+\*---------------------------------------------------------*/
+#define SLOW_DEVICE_UPDATE_MS           250
+#define SLOW_DEVICE_UPDATE_LOG_INTERVAL std::chrono::seconds(10)
+
+/*---------------------------------------------------------*\
 | Macros for copying data fields from set descriptor buffer |
 | while ensuring we don't access out of bounds              |
 \*---------------------------------------------------------*/
@@ -2076,6 +2084,28 @@ void RGBController::Shutdown()
     SignalCallsDone.wait(wait_lock, [this]{ return SignalCalls == 0; });
 }
 
+void RGBController::LogSlowDeviceUpdate(const char* call, std::chrono::steady_clock::time_point start)
+{
+    std::chrono::steady_clock::time_point now = std::chrono::steady_clock::now();
+    long long elapsed_ms = std::chrono::duration_cast<std::chrono::milliseconds>(now - start).count();
+
+    if(elapsed_ms <= SLOW_DEVICE_UPDATE_MS)
+    {
+        return;
+    }
+
+    if(slow_update_log_time != std::chrono::steady_clock::time_point() && (now - slow_update_log_time) < SLOW_DEVICE_UPDATE_LOG_INTERVAL)
+    {
+        slow_update_suppressed++;
+        return;
+    }
+
+    LOG_WARNING("[RGBController] %s: %s took %lld ms (%u more slow writes since the last report)", name.c_str(), call, elapsed_ms, slow_update_suppressed);
+
+    slow_update_log_time    = now;
+    slow_update_suppressed  = 0;
+}
+
 void RGBController::WaitForDeviceUpdate()
 {
     /*-----------------------------------------------------*\
@@ -2210,18 +2240,24 @@ void RGBController::DeviceCallThreadFunction()
                 AccessMutex.lock_shared();
                 CallFlag_UpdateMode = false;
                 DeviceMutex.lock();
+                std::chrono::steady_clock::time_point update_start = std::chrono::steady_clock::now();
                 DeviceUpdateMode();
                 DeviceMutex.unlock();
                 AccessMutex.unlock_shared();
+
+                LogSlowDeviceUpdate("DeviceUpdateMode", update_start);
             }
             else
             {
                 AccessMutex.lock_shared();
                 DeviceMutex.lock();
+                std::chrono::steady_clock::time_point update_start = std::chrono::steady_clock::now();
                 DeviceUpdateMode();
                 DeviceMutex.unlock();
                 CallFlag_UpdateMode = false;
                 AccessMutex.unlock_shared();
+
+                LogSlowDeviceUpdate("DeviceUpdateMode", update_start);
             }
         }
         if(update_leds == true)
@@ -2231,18 +2267,24 @@ void RGBController::DeviceCallThreadFunction()
                 AccessMutex.lock_shared();
                 CallFlag_UpdateLEDs = false;
                 DeviceMutex.lock();
+                std::chrono::steady_clock::time_point update_start = std::chrono::steady_clock::now();
                 DeviceUpdateLEDs();
                 DeviceMutex.unlock();
                 AccessMutex.unlock_shared();
+
+                LogSlowDeviceUpdate("DeviceUpdateLEDs", update_start);
             }
             else
             {
                 AccessMutex.lock_shared();
                 DeviceMutex.lock();
+                std::chrono::steady_clock::time_point update_start = std::chrono::steady_clock::now();
                 DeviceUpdateLEDs();
                 DeviceMutex.unlock();
                 CallFlag_UpdateLEDs = false;
                 AccessMutex.unlock_shared();
+
+                LogSlowDeviceUpdate("DeviceUpdateLEDs", update_start);
             }
         }
 

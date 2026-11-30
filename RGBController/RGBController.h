@@ -362,6 +362,14 @@ private:
     bool                    DeviceCallActive;
 
     /*-----------------------------------------------------*\
+    | Slow device write warnings, device thread only        |
+    \*-----------------------------------------------------*/
+    std::chrono::steady_clock::time_point   slow_update_log_time;
+    unsigned int                            slow_update_suppressed = 0;
+
+    void                    LogSlowDeviceUpdate(const char* call, std::chrono::steady_clock::time_point start);
+
+    /*-----------------------------------------------------*\
     | Update callback variables                             |
     \*-----------------------------------------------------*/
     std::mutex                          UpdateMutex;

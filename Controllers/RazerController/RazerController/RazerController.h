@@ -18,7 +18,8 @@
 #include <thread>
 #include <hidapi.h>
 #include "RGBController.h"
-#include "DeviceGuardManager.h"
+
+class RazerDeviceGuard;
 
 /*---------------------------------------------------------*\
 | Struct packing macro for GCC and MSVC                     |
@@ -366,7 +367,14 @@ private:
     /*---------------------------------------------------------*\
     | Mutex lock to sync with other softwares                   |
     \*---------------------------------------------------------*/
-    DeviceGuardManager*     guard_manager_ptr;
+    RazerDeviceGuard*       guard;
+
+    /*---------------------------------------------------------*\
+    | Rate limit for slow or failed transfer warnings           |
+    \*---------------------------------------------------------*/
+    std::mutex                                          transfer_log_mutex;
+    std::chrono::steady_clock::time_point               transfer_log_time;
+    unsigned int                                        transfer_log_suppressed;
 
     /*---------------------------------------------------------*\
     | Wireless ARGB controller channel sizes, as reported by    |
@@ -462,6 +470,7 @@ private:
     int                     razer_usb_receive(razer_report* report);
     int                     razer_usb_send(razer_report* report);
     int                     razer_usb_send_argb(razer_argb_report* report);
+    void                    razer_usb_log_transfer(const char* operation, int ret, long long elapsed_ms);
 
     std::chrono::time_point<std::chrono::steady_clock>  last_update_time;
     std::atomic<bool>                                   keepalive_thread_run;

@@ -11,6 +11,7 @@
 
 #pragma once
 
+#include <atomic>
 #include "DeviceGuard.h"
 
 #ifdef _WIN32
@@ -25,7 +26,11 @@ public:
     void Acquire() override;
     void Release() override;
 
+    bool TryAcquire();
+
 private:
+    std::atomic<bool> last_wait_timed_out;
+
 #ifdef _WIN32
     HANDLE mutex_handle;
 
