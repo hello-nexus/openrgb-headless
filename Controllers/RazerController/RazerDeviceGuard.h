@@ -26,7 +26,7 @@ public:
     void Acquire() override;
     void Release() override;
 
-    bool TryAcquire();
+    bool TryAcquire(bool frame, unsigned long* wait_error);
 
 private:
     std::atomic<bool> last_wait_timed_out;

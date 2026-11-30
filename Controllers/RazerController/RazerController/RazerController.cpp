@@ -10,6 +10,7 @@
 \*---------------------------------------------------------*/
 
 #include <algorithm>
+#include <cstdio>
 #include <string.h>
 #include "RazerController.h"
 #include "RazerDevices.h"
@@ -25,6 +26,21 @@ using namespace std::chrono_literals;
 \*---------------------------------------------------------*/
 static const long long                      RAZER_SLOW_TRANSFER_MS                      = 250;
 static const std::chrono::seconds           RAZER_TRANSFER_LOG_INTERVAL                 = 10s;
+
+/*---------------------------------------------------------*\
+| Set while this thread writes an LED frame. A frame report |
+| skipped on a guard timeout is replaced by the next frame; |
+| any other write is sent once, so its guard wait is        |
+| retried                                                   |
+\*---------------------------------------------------------*/
+static const unsigned int                   RAZER_GUARD_ONE_SHOT_ATTEMPTS               = 3;
+static thread_local bool                    razer_frame_write                           = false;
+
+struct RazerFrameWriteScope
+{
+    RazerFrameWriteScope()  { razer_frame_write = true;  }
+    ~RazerFrameWriteScope() { razer_frame_write = false; }
+};
 
 /*---------------------------------------------------------*\
 | Wireless ARGB controller retry counts and intervals, from |
@@ -773,6 +789,8 @@ void RazerController::razer_wireless_argb_init()
 
 void RazerController::SetLEDs(RGBColor* colors)
 {
+    RazerFrameWriteScope frame_scope;
+
     if(dev_pid == RAZER_HUNTSMAN_V2_ANALOG_PID)
     {
         SetLEDsHuntsmanV2Analog(colors);
@@ -1697,9 +1715,16 @@ unsigned char RazerController::razer_get_device_mode()
     struct razer_report response_report         = razer_create_response();
 
     std::this_thread::sleep_for(2ms);
-    razer_usb_send(&report);
-    std::this_thread::sleep_for(5ms);
-    razer_usb_receive(&response_report);
+
+    /*---------------------------------------------------------*\
+    | A skipped send would read another program's reply that    |
+    | is still buffered in the device                           |
+    \*---------------------------------------------------------*/
+    if(razer_usb_send(&report) >= 0)
+    {
+        std::this_thread::sleep_for(5ms);
+        razer_usb_receive(&response_report);
+    }
 
     return(response_report.arguments[0]);
 }
@@ -1724,9 +1749,12 @@ std::string RazerController::razer_get_firmware()
     else
     {
         std::this_thread::sleep_for(2ms);
-        razer_usb_send(&report);
-        std::this_thread::sleep_for(5ms);
-        razer_usb_receive(&response_report);
+
+        if(razer_usb_send(&report) >= 0)
+        {
+            std::this_thread::sleep_for(5ms);
+            razer_usb_receive(&response_report);
+        }
     }
 
     firmware_string = "v" + std::to_string(response_report.arguments[0]) + "." + std::to_string(response_report.arguments[1]);
@@ -1767,9 +1795,12 @@ std::string RazerController::razer_get_serial(bool* replied)
     else
     {
         std::this_thread::sleep_for(2ms);
-        razer_usb_send(&report);
-        std::this_thread::sleep_for(5ms);
-        razer_usb_receive(&response_report);
+
+        if(razer_usb_send(&report) >= 0)
+        {
+            std::this_thread::sleep_for(5ms);
+            razer_usb_receive(&response_report);
+        }
     }
 
     memcpy(&serial_string[0], &response_report.arguments[0], 22);
@@ -1796,7 +1827,11 @@ bool RazerController::razer_usb_query(razer_report* report, razer_report* respon
     for(unsigned int send_attempt = 0; send_attempt < 3; send_attempt++)
     {
         std::this_thread::sleep_for(2ms);
-        razer_usb_send(report);
+
+        if(razer_usb_send(report) < 0)
+        {
+            continue;
+        }
 
         for(unsigned int read_attempt = 0; read_attempt < 25; read_attempt++)
         {
@@ -1936,9 +1971,12 @@ void RazerController::razer_get_keyboard_info(unsigned char* layout, unsigned ch
     struct razer_report response_report     = razer_create_response();
 
     std::this_thread::sleep_for(1ms);
-    razer_usb_send(&report);
-    std::this_thread::sleep_for(1ms);
-    razer_usb_receive(&response_report);
+
+    if(razer_usb_send(&report) >= 0)
+    {
+        std::this_thread::sleep_for(1ms);
+        razer_usb_receive(&response_report);
+    }
 
     *layout = response_report.arguments[0];
     *variant = response_report.arguments[1];
@@ -2709,6 +2747,20 @@ static long long razer_elapsed_ms(std::chrono::steady_clock::time_point start)
     return(std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - start).count());
 }
 
+static const char* razer_guard_skip_text(char* text, size_t size, const char* transfer, unsigned long wait_error)
+{
+    if(wait_error != 0)
+    {
+        snprintf(text, size, "guard mutex wait failed (Windows error %lu, 6 = mutex never opened), skipped %s", wait_error, transfer);
+    }
+    else
+    {
+        snprintf(text, size, "guard wait timed out, skipped %s", transfer);
+    }
+
+    return(text);
+}
+
 void RazerController::razer_usb_log_transfer(const char* operation, int ret, long long elapsed_ms)
 {
     if(ret >= 0 && elapsed_ms <= RAZER_SLOW_TRANSFER_MS)
@@ -2760,15 +2812,21 @@ int RazerController::razer_usb_send(razer_report* report)
 
     std::lock_guard<std::mutex> send_lock(send_mutex);
 
-    /*-----------------------------------------------------------------*\
-    | Timings are logged after the guard is released, since a log entry |
-    | can block on a client socket                                      |
-    \*-----------------------------------------------------------------*/
     std::chrono::steady_clock::time_point start = std::chrono::steady_clock::now();
 
-    if(!guard->TryAcquire())
+    unsigned long   wait_error  = 0;
+    unsigned int    attempts    = razer_frame_write ? 1 : RAZER_GUARD_ONE_SHOT_ATTEMPTS;
+    bool            acquired    = false;
+
+    for(unsigned int attempt = 0; (attempt < attempts) && !acquired && (wait_error == 0); attempt++)
     {
-        razer_usb_log_transfer("guard wait timed out, skipped send", -1, razer_elapsed_ms(start));
+        acquired = guard->TryAcquire(razer_frame_write, &wait_error);
+    }
+
+    if(!acquired)
+    {
+        char text[128];
+        razer_usb_log_transfer(razer_guard_skip_text(text, sizeof(text), "send", wait_error), -1, razer_elapsed_ms(start));
         return(-1);
     }
 
@@ -2795,7 +2853,7 @@ int RazerController::razer_usb_send(razer_report* report)
 
             start       = std::chrono::steady_clock::now();
             poll_ret    = hid_get_feature_report(dev, (unsigned char*)&response, sizeof(response));
-            poll_ms     = std::max(poll_ms, razer_elapsed_ms(start));
+            poll_ms     = (std::max)(poll_ms, razer_elapsed_ms(start));
 
             if(poll_ret < 0)
             {
@@ -2826,9 +2884,12 @@ int RazerController::razer_usb_send_argb(razer_argb_report* report)
 {
     std::chrono::steady_clock::time_point start = std::chrono::steady_clock::now();
 
-    if(!guard->TryAcquire())
+    unsigned long wait_error = 0;
+
+    if(!guard->TryAcquire(true, &wait_error))
     {
-        razer_usb_log_transfer("guard wait timed out, skipped ARGB send", -1, razer_elapsed_ms(start));
+        char text[128];
+        razer_usb_log_transfer(razer_guard_skip_text(text, sizeof(text), "ARGB send", wait_error), -1, razer_elapsed_ms(start));
         return(-1);
     }
 

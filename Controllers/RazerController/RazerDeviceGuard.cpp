@@ -50,19 +50,28 @@ void RazerDeviceGuard::Release()
 /*---------------------------------------------------------*\
 | Bounded Acquire(). The mutex is shared with Razer's own   |
 | software, so a process that holds it and never lets go    |
-| (hung, or holding it across a long operation) would block |
-| an INFINITE wait forever, with the controller's lock held |
-| across it. A false return means the caller must skip that |
-| transfer, so the device is still never touched without    |
-| the mutex. After one timeout the waits stay short until   |
-| an acquire succeeds again, so a mutex that stays held     |
-| costs each frame a few short waits instead of a second    |
-| per report.                                               |
+| would block an INFINITE wait forever, with the            |
+| controller's locks held across it. On a false return the  |
+| caller skips its write, so no report is sent without the  |
+| mutex (reads outside a send never took it). After a       |
+| timeout, frame writes wait only briefly until an acquire  |
+| succeeds again, so a mutex that stays held costs a frame  |
+| a few short waits instead of a full wait per report. Any  |
+| other write always gets the full wait.                    |
+| wait_error receives the Windows error of a failed wait,   |
+| e.g. ERROR_INVALID_HANDLE when the mutex never opened.    |
 \*---------------------------------------------------------*/
-bool RazerDeviceGuard::TryAcquire()
-{
 #ifdef _WIN32
-    DWORD result = WaitForSingleObject(mutex_handle, last_wait_timed_out ? 50 : 1000);
+static const DWORD RAZER_GUARD_WAIT_MS          = 1000;
+static const DWORD RAZER_GUARD_FRAME_RETRY_MS   = 50;
+#endif
+
+bool RazerDeviceGuard::TryAcquire(bool frame, unsigned long* wait_error)
+{
+    *wait_error = 0;
+
+#ifdef _WIN32
+    DWORD result = WaitForSingleObject(mutex_handle, (frame && last_wait_timed_out) ? RAZER_GUARD_FRAME_RETRY_MS : RAZER_GUARD_WAIT_MS);
 
     /*-----------------------------------------------------*\
     | An abandoned mutex is still owned by this thread      |
@@ -73,9 +82,15 @@ bool RazerDeviceGuard::TryAcquire()
         return(true);
     }
 
+    if(result == WAIT_FAILED)
+    {
+        *wait_error = GetLastError();
+    }
+
     last_wait_timed_out = (result == WAIT_TIMEOUT);
     return(false);
 #else
+    (void)frame;
     return(true);
 #endif
 }
