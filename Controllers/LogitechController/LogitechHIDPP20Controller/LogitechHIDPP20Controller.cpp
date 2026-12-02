@@ -6963,6 +6963,19 @@ void LogitechHIDPP20Controller::ReaderThreadFunc()
             {
                 continue;
             }
+            /*---------------------------------------------*\
+            | An answer to one of our commands while marked |
+            | offline: timeout-driven offline has no        |
+            | WirelessStatus event to recover through.      |
+            | Hand it to the power thread as a reconnect,   |
+            | which reclaims SW control and re-applies the  |
+            | active mode and colors skipped while offline. |
+            \*---------------------------------------------*/
+            if(!device_online.load())
+            {
+                pending_connection.store(1);
+            }
+
             {
                 std::lock_guard<std::mutex> lock(response_mutex);
                 HIDPP20RawMessage msg;
