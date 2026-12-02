@@ -570,6 +570,96 @@ static const corsair_v2_device dark_core_pro_se_device =
 };
 
 /*-------------------------------------------------------------*\
+|  Corsair Dark Core Pro 1B1C:1B80                              |
+|                                                               |
+|  Zone "Scroll Wheel"                                          |
+|       Single                                                  |
+|                                                               |
+|  Zone "Side Buttons"                                          |
+|       Linear                                                  |
+|       1 Row, 4 Columns                                        |
+|                                                               |
+|  Zone "Rear Left"                                             |
+|       Single                                                  |
+|                                                               |
+|  Zone "Logo"                                                  |
+|       Single                                                  |
+|                                                               |
+|  Zone "Rear Right"                                            |
+|       Single                                                  |
+|                                                               |
+|  Zone "DPI & Indicator"                                       |
+|       Linear                                                  |
+|       1 Row, 4 Columns                                        |
+\*-------------------------------------------------------------*/
+static const corsair_v2_zone dark_core_pro_scroll_zone =
+{
+    "Scroll Wheel",
+    ZONE_TYPE_SINGLE,
+    1,
+    1
+};
+
+static const corsair_v2_zone dark_core_pro_button_zone =
+{
+    "Side Buttons",
+    ZONE_TYPE_LINEAR,
+    1,
+    4
+};
+
+static const corsair_v2_zone dark_core_pro_left_zone =
+{
+    "Rear Left",
+    ZONE_TYPE_SINGLE,
+    1,
+    1
+};
+
+static const corsair_v2_zone dark_core_pro_logo_zone =
+{
+    "Logo",
+    ZONE_TYPE_SINGLE,
+    1,
+    1
+};
+
+static const corsair_v2_zone dark_core_pro_right_zone =
+{
+    "Rear Right",
+    ZONE_TYPE_SINGLE,
+    1,
+    1
+};
+
+static const corsair_v2_zone dark_core_pro_dpi_zone =
+{
+    "DPI & Indicator Zone",
+    ZONE_TYPE_LINEAR,
+    1,
+    4
+};
+
+static const corsair_v2_device dark_core_pro_device =
+{
+    CORSAIR_DARK_CORE_RGB_PRO_WIRED_PID,
+    DEVICE_TYPE_MOUSE,
+    1,
+    12,
+    {
+        &dark_core_pro_scroll_zone,
+        &dark_core_pro_button_zone,
+        &dark_core_pro_left_zone,
+        &dark_core_pro_logo_zone,
+        &dark_core_pro_right_zone,
+        &dark_core_pro_dpi_zone
+    },
+    nullptr,
+    0x5F,
+    65
+};
+
+/*-------------------------------------------------------------*\
 |  Corsair Harpoon Wireless 1B1C:1B5E                          |
 |                                                               |
 |  Zone "Logo"                                                  |
@@ -1932,6 +2022,7 @@ const corsair_v2_device* corsair_v2_device_list_data[] =
 \*-----------------------------------------------------------------*/
     &dark_core_se_device,
     &dark_core_pro_se_device,
+    &dark_core_pro_device,
     &harpoon_wireless_device,
     &ironclaw_wireless_device,
     &ironclaw_wireless_se_device,
