@@ -115,7 +115,7 @@ DetectedControllers DetectMSIMotherboardControllers(hid_device_info* info, const
                     }
                     else
                     {
-                        LOG_INFO("Found Board %s but does not have valid config", dmi_name.c_str());
+                        LOG_WARNING("Found Board %s but does not have valid config", dmi_name.c_str());
                     }
                 }
             }
