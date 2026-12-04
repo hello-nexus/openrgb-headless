@@ -226,6 +226,8 @@ public:
     \*-----------------------------------------------------*/
     void                                RegisterRGBController(RGBController *rgb_controller, const std::string& detection_path = "");
     void                                UnregisterRGBController(RGBController *rgb_controller);
+    bool                                TakeRGBController(RGBController *rgb_controller);
+    void                                AnnounceRGBControllerRemoved(RGBController *rgb_controller);
 
     /*-----------------------------------------------------*\
     | Detection state functions                             |

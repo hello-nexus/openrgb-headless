@@ -550,6 +550,45 @@ void DetectionManager::UnregisterRGBController(RGBController* rgb_controller)
 }
 
 /*---------------------------------------------------------*\
+| Remove a controller from the list without deleting it.    |
+| Returns whether this call removed it: the caller that     |
+| gets true is the only one that may delete it, so          |
+| concurrent removals (unplug, rescan, takeover) cannot     |
+| delete one controller twice.                              |
+\*---------------------------------------------------------*/
+bool DetectionManager::TakeRGBController(RGBController* rgb_controller)
+{
+    bool found = false;
+
+    RGBControllersMutex.lock();
+
+    std::vector<RGBController*>::iterator rgb_it = std::find(rgb_controllers.begin(), rgb_controllers.end(), rgb_controller);
+
+    if(rgb_it != rgb_controllers.end())
+    {
+        rgb_controllers.erase(rgb_it);
+        found = true;
+    }
+
+    RGBControllersMutex.unlock();
+
+    return found;
+}
+
+/*---------------------------------------------------------*\
+| What UnregisterRGBController does after the removal, for  |
+| a controller TakeRGBController removed                    |
+\*---------------------------------------------------------*/
+void DetectionManager::AnnounceRGBControllerRemoved(RGBController* rgb_controller)
+{
+    LOG_INFO("[%s] Unregistering RGB controller %s", DETECTIONMANAGER, rgb_controller->GetName().c_str());
+
+    rgb_controller->ClearCallbacks();
+
+    SignalUpdate(DETECTIONMANAGER_UPDATE_REASON_RGBCONTROLLER_UNREGISTERED);
+}
+
+/*---------------------------------------------------------*\
 | Detection state functions                                 |
 \*---------------------------------------------------------*/
 void DetectionManager::AbortDetection()
@@ -2247,8 +2286,11 @@ int DetectionManager::UnplugCallbackFunction(hid_hotplug_callback_handle /*callb
 
         for(RGBController* controller : on_path)
         {
-            dm->UnregisterRGBController(controller);
-            delete controller;
+            if(dm->TakeRGBController(controller))
+            {
+                dm->AnnounceRGBControllerRemoved(controller);
+                delete controller;
+            }
         }
     }
     return 0;
