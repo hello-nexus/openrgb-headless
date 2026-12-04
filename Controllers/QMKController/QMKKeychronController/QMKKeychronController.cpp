@@ -13,6 +13,7 @@
 #include <chrono>
 #include <stdarg.h>
 #include <stdio.h>
+#include <thread>
 #include <string.h>
 #include "hsv.h"
 #include "QMKKeychronController.h"
@@ -20,6 +21,8 @@
 #include "QMKViaCommands.h"
 #include "StringUtils.h"
 #include "LogManager.h"
+
+#define KEYCHRON_PROBE_RENDER_SETTLE_MS             100
 
 using namespace std::chrono_literals;
 
@@ -452,14 +455,28 @@ unsigned char QMKKeychronController::GetPerKeyEffect()
         \*-------------------------------------------------*/
         int prior_effect = CmdGetRGBMatrixMode();
 
+        /*-------------------------------------------------*\
+        | Mix RGB copies its LED region table into the      |
+        | firmware on its first render, and only the next   |
+        | effect change clears it again, which Per Key RGB  |
+        | needs to draw every key. The firmware notes the   |
+        | effect change only after a complete render, and   |
+        | a mode write aborts a render in progress, so let  |
+        | each probe step finish rendering before the next. |
+        | Entering Per Key RGB while it was already active  |
+        | otherwise leaves the stale regions in place.      |
+        \*-------------------------------------------------*/
         CmdSetRGBMatrixMode(0xFF);
+        std::this_thread::sleep_for(KEYCHRON_PROBE_RENDER_SETTLE_MS * 1ms);
 
         int last_effect = CmdGetRGBMatrixMode();
 
         if((prior_effect < 0) || (last_effect == prior_effect))
         {
             CmdSetRGBMatrixMode(1);
+            std::this_thread::sleep_for(KEYCHRON_PROBE_RENDER_SETTLE_MS * 1ms);
             CmdSetRGBMatrixMode(0xFF);
+            std::this_thread::sleep_for(KEYCHRON_PROBE_RENDER_SETTLE_MS * 1ms);
 
             last_effect = CmdGetRGBMatrixMode();
 
@@ -475,6 +492,13 @@ unsigned char QMKKeychronController::GetPerKeyEffect()
         }
         else
         {
+            /*---------------------------------------------*\
+            | Leave a rendered effect behind so the switch  |
+            | to the fallback id is an effect change        |
+            \*---------------------------------------------*/
+            CmdSetRGBMatrixMode(1);
+            std::this_thread::sleep_for(KEYCHRON_PROBE_RENDER_SETTLE_MS * 1ms);
+
             return(KEYCHRON_QHE_PER_KEY_RGB_EFFECT);
         }
     }
