@@ -105,7 +105,7 @@ typedef struct
     std::condition_variable                             start_cv;
     std::thread*                                        thread;
     std::atomic<bool>                                   online;
-    bool                                                busy = false;   /* a popped packet is still being handled, guarded by queue_mutex */
+    bool                                                busy;           /* a popped packet is still being handled, guarded by queue_mutex */
 } NetworkServerControllerThread;
 
 class NetworkServer

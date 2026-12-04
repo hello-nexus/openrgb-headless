@@ -723,6 +723,7 @@ void NetworkServer::StartServer()
     profilemanager_thread->id                       = 0;
     profilemanager_thread->index                    = 0;
     profilemanager_thread->online                   = true;
+    profilemanager_thread->busy                     = false;
     profilemanager_thread->thread                   = new std::thread(&NetworkServer::ProfileManagerListenThread, this, profilemanager_thread);
 
     /*-----------------------------------------------------*\
@@ -921,6 +922,7 @@ void NetworkServer::SetControllers(std::vector<RGBController *> new_controllers)
             new_controller_thread->id                       = controller_ids[controller_id_idx].id;
             new_controller_thread->index                    = (unsigned int)controller_id_idx;
             new_controller_thread->online                   = true;
+            new_controller_thread->busy                     = false;
             new_controller_thread->thread                   = new std::thread(&NetworkServer::ControllerListenThread, this, new_controller_thread);
 
             controller_threads[controller_id_idx] = new_controller_thread;
