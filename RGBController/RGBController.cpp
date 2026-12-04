@@ -2108,6 +2108,11 @@ void RGBController::LogSlowDeviceUpdate(const char* call, std::chrono::steady_cl
 
 void RGBController::WaitForDeviceUpdate()
 {
+    WaitForDeviceUpdate(DEVICE_UPDATE_WAIT_TIMEOUT_MS);
+}
+
+bool RGBController::WaitForDeviceUpdate(unsigned int timeout_ms)
+{
     /*-----------------------------------------------------*\
     | Wait until the device thread has no queued updates    |
     | left to write and is not writing to the device.       |
@@ -2116,7 +2121,7 @@ void RGBController::WaitForDeviceUpdate()
     \*-----------------------------------------------------*/
     std::unique_lock<std::mutex> wait_lock(DeviceCallMutex);
 
-    bool update_complete = DeviceCallDone.wait_for(wait_lock, std::chrono::milliseconds(DEVICE_UPDATE_WAIT_TIMEOUT_MS), [this]
+    bool update_complete = DeviceCallDone.wait_for(wait_lock, std::chrono::milliseconds(timeout_ms), [this]
     {
         return(!CallFlag_UpdateLEDs.load() && !CallFlag_UpdateMode.load() && !DeviceCallActive);
     });
@@ -2125,6 +2130,8 @@ void RGBController::WaitForDeviceUpdate()
     {
         LOG_WARNING("[RGBController] %s: Timed out waiting for pending device updates", name.c_str());
     }
+
+    return(update_complete);
 }
 
 void RGBController::UpdateLEDs()

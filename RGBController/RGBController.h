@@ -195,6 +195,7 @@ public:
     void                    Shutdown();
 
     void                    WaitForDeviceUpdate();
+    bool                    WaitForDeviceUpdate(unsigned int timeout_ms);
 
     void                    UpdateLEDs();
     void                    UpdateZoneLEDs(int zone);

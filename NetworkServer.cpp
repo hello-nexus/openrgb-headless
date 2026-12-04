@@ -10,6 +10,7 @@
 \*---------------------------------------------------------*/
 
 #include <algorithm>
+#include <cstdlib>
 #include <cstring>
 #include <queue>
 #include "i2c_smbus.h"
@@ -147,6 +148,41 @@ NetworkClientInfo::~NetworkClientInfo()
 }
 
 /*---------------------------------------------------------*\
+| Graceful exit budget, in milliseconds, used when the      |
+| request does not carry one, and the range a requested one |
+| is held to                                                |
+\*---------------------------------------------------------*/
+#define NEXUS_GRACEFUL_EXIT_DEFAULT_BUDGET_MS   1000
+#define NEXUS_GRACEFUL_EXIT_MIN_BUDGET_MS       50
+#define NEXUS_GRACEFUL_EXIT_MAX_BUDGET_MS       10000
+
+/*---------------------------------------------------------*\
+| Packets that write to a device, refused while a graceful  |
+| exit drains                                               |
+\*---------------------------------------------------------*/
+static bool IsDeviceWritePacket(unsigned int pkt_id)
+{
+    switch(pkt_id)
+    {
+        case NET_PACKET_ID_RGBCONTROLLER_UPDATELEDS:
+        case NET_PACKET_ID_RGBCONTROLLER_UPDATEZONELEDS:
+        case NET_PACKET_ID_RGBCONTROLLER_UPDATESINGLELED:
+        case NET_PACKET_ID_RGBCONTROLLER_SETCUSTOMMODE:
+        case NET_PACKET_ID_RGBCONTROLLER_UPDATEMODE:
+        case NET_PACKET_ID_RGBCONTROLLER_SAVEMODE:
+        case NET_PACKET_ID_RGBCONTROLLER_UPDATEZONEMODE:
+        case NET_PACKET_ID_RGBCONTROLLER_RESIZEZONE:
+        case NET_PACKET_ID_NEXUS_COOLING_SET_DUTIES:
+        case NET_PACKET_ID_REQUEST_RESCAN_DEVICES:
+        case NET_PACKET_ID_PROFILEMANAGER_LOAD_PROFILE:
+            return(true);
+
+        default:
+            return(false);
+    }
+}
+
+/*---------------------------------------------------------*\
 | A listen thread has work when its queue holds a packet or |
 | it has been told to stop.                                 |
 \*---------------------------------------------------------*/
@@ -267,6 +303,7 @@ NetworkServer::NetworkServer()
     server_hostname             = GetHostname();
     server_online               = false;
     server_listening            = false;
+    graceful_exit_requested     = false;
     legacy_workaround_enabled   = false;
     controller_next_idx         = 0;
     controller_updating         = false;
@@ -1212,6 +1249,7 @@ void NetworkServer::ControllerListenThread(NetworkServerControllerThread* this_t
                 this_thread->queue_mutex.lock();
                 queue_entry = this_thread->queue.front();
                 this_thread->queue.pop();
+                this_thread->busy = true;
                 this_thread->queue_mutex.unlock();
 
                 /*-----------------------------------------*\
@@ -1307,6 +1345,14 @@ void NetworkServer::ControllerListenThread(NetworkServerControllerThread* this_t
                 }
 
                 SendAck(queue_entry.client_info, queue_entry.header.pkt_dev_id, queue_entry.header.pkt_id, status);
+
+                /*-----------------------------------------*\
+                | The packet is handled and acknowledged,   |
+                | a graceful exit may proceed past it       |
+                \*-----------------------------------------*/
+                this_thread->queue_mutex.lock();
+                this_thread->busy = false;
+                this_thread->queue_mutex.unlock();
             }
         }
         else
@@ -1468,6 +1514,17 @@ void NetworkServer::ListenThreadFunction(NetworkClientInfo* client_info)
                 bytes_read += tmp_bytes_read;
 
             } while ((unsigned int)bytes_read < header.pkt_size);
+        }
+
+        /*-------------------------------------------------*\
+        | Once a graceful exit began, nothing may queue a   |
+        | new device write behind the drain                 |
+        \*-------------------------------------------------*/
+        if(graceful_exit_requested && IsDeviceWritePacket(header.pkt_id))
+        {
+            delete[] data;
+            SendAck(client_info, header.pkt_dev_id, header.pkt_id, NET_PACKET_STATUS_ERROR_NOT_ALLOWED);
+            continue;
         }
 
         /*-------------------------------------------------*\
@@ -1762,6 +1819,10 @@ void NetworkServer::ListenThreadFunction(NetworkClientInfo* client_info)
 
             case NET_PACKET_ID_NEXUS_WRITE_HEALTH:
                 status = ProcessRequest_NexusWriteHealth(client_info, header.pkt_dev_id);
+                break;
+
+            case NET_PACKET_ID_NEXUS_GRACEFUL_EXIT:
+                status = ProcessRequest_NexusGracefulExit(client_info, header.pkt_dev_id, header.pkt_size, data);
                 break;
 
             default:
@@ -3135,6 +3196,107 @@ NetPacketStatus NetworkServer::ProcessRequest_NexusWriteHealth(NetworkClientInfo
     send_in_progress.unlock();
 
     return(NET_PACKET_STATUS_OK);
+}
+
+bool NetworkServer::WaitForControllerQueues(std::chrono::steady_clock::time_point deadline)
+{
+    while(true)
+    {
+        bool idle = true;
+
+        controller_threads_mutex.lock_shared();
+
+        for(std::size_t thread_idx = 0; thread_idx < controller_threads.size(); thread_idx++)
+        {
+            std::lock_guard<std::mutex> queue_lock(controller_threads[thread_idx]->queue_mutex);
+
+            if(!controller_threads[thread_idx]->queue.empty() || controller_threads[thread_idx]->busy)
+            {
+                idle = false;
+                break;
+            }
+        }
+
+        controller_threads_mutex.unlock_shared();
+
+        if(idle)
+        {
+            return(true);
+        }
+
+        if(std::chrono::steady_clock::now() >= deadline)
+        {
+            return(false);
+        }
+
+        std::this_thread::sleep_for(1ms);
+    }
+}
+
+NetPacketStatus NetworkServer::ProcessRequest_NexusGracefulExit(NetworkClientInfo* client_info, unsigned int dev_id, unsigned int data_size, unsigned char* data_ptr)
+{
+    /*-----------------------------------------------------*\
+    | Replies are ACKs, which older protocols do not have   |
+    \*-----------------------------------------------------*/
+    if(client_info->client_protocol_version < 6)
+    {
+        return(NET_PACKET_STATUS_ERROR_UNSUPPORTED);
+    }
+
+    /*-----------------------------------------------------*\
+    | The body optionally carries the budget in             |
+    | milliseconds, little-endian uint32. The caller picks  |
+    | it below its own deadline, so this side always       |
+    | exits first.                                          |
+    \*-----------------------------------------------------*/
+    unsigned int budget_ms = NEXUS_GRACEFUL_EXIT_DEFAULT_BUDGET_MS;
+
+    if(data_size >= sizeof(uint32_t))
+    {
+        budget_ms = (unsigned int)data_ptr[0] | ((unsigned int)data_ptr[1] << 8) | ((unsigned int)data_ptr[2] << 16) | ((unsigned int)data_ptr[3] << 24);
+        budget_ms = std::min<unsigned int>(std::max<unsigned int>(budget_ms, NEXUS_GRACEFUL_EXIT_MIN_BUDGET_MS), NEXUS_GRACEFUL_EXIT_MAX_BUDGET_MS);
+    }
+
+    std::chrono::steady_clock::time_point deadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(budget_ms);
+
+    LOG_INFO("[%s] Graceful exit requested, draining pending device writes for up to %u ms", NETWORKSERVER, budget_ms);
+
+    /*-----------------------------------------------------*\
+    | Stop taking device writes, then let every queued      |
+    | packet reach its controller, then wait for each       |
+    | controller's device thread to finish writing.         |
+    \*-----------------------------------------------------*/
+    graceful_exit_requested = true;
+
+    bool drained = WaitForControllerQueues(deadline);
+
+    controller_ids_mutex.lock_shared();
+    std::vector<RGBController*> drain_controllers = controllers;
+    controller_ids_mutex.unlock_shared();
+
+    for(std::size_t controller_idx = 0; controller_idx < drain_controllers.size(); controller_idx++)
+    {
+        long long remaining_ms = std::chrono::duration_cast<std::chrono::milliseconds>(deadline - std::chrono::steady_clock::now()).count();
+
+        if(!drain_controllers[controller_idx]->WaitForDeviceUpdate((unsigned int)std::max<long long>(remaining_ms, 0)))
+        {
+            drained = false;
+        }
+    }
+
+    LOG_INFO("[%s] Graceful exit %s, exiting", NETWORKSERVER, drained ? "drained every pending device write" : "ran out of time with writes pending");
+
+    /*-----------------------------------------------------*\
+    | Answer before exiting. The exit skips the controller  |
+    | destructors and the exit profile on purpose: after    |
+    | the drain nothing may write to a device again, and a  |
+    | forced stop never ran them either. Exit code 0 means  |
+    | every write finished.                                 |
+    \*-----------------------------------------------------*/
+    SendAck(client_info, dev_id, NET_PACKET_ID_NEXUS_GRACEFUL_EXIT, drained ? NET_PACKET_STATUS_OK : NET_PACKET_STATUS_ERROR_GENERIC);
+
+    fflush(NULL);
+    std::_Exit(drained ? 0 : 3);
 }
 
 NetPacketStatus NetworkServer::ProcessRequest_RGBController_ResizeZone(NetworkClientInfo* client_info, unsigned int data_size, unsigned char* data_ptr, unsigned int controller_id)
