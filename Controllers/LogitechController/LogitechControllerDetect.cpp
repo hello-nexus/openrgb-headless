@@ -1574,14 +1574,27 @@ static bool HIDPP20RegisterOwned(const std::string& device_id, uint64_t token, R
 
         if(it == hidpp20_owners.end())
         {
-            HIDPP20Owner owner;
+            /*-------------------------------------------------*\
+            | Adopt only a controller that still exists: the    |
+            | destructor erases its token entry under this lock |
+            | before it releases, so a missing entry means a    |
+            | rescan's cleanup already deleted it.              |
+            \*-------------------------------------------------*/
+            if(hidpp20_controllers_by_token.count(token) != 0)
+            {
+                HIDPP20Owner owner;
 
-            owner.token      = token;
-            owner.receiver   = receiver;
-            owner.state      = HIDPP20_OWNER_LIVE;
-            owner.controller = controller;
+                owner.token      = token;
+                owner.receiver   = receiver;
+                owner.state      = HIDPP20_OWNER_LIVE;
+                owner.controller = controller;
 
-            hidpp20_owners[device_id] = owner;
+                hidpp20_owners[device_id] = owner;
+            }
+            else
+            {
+                keep = false;
+            }
         }
         else if(it->second.token != token)
         {
@@ -1622,7 +1635,7 @@ static bool HIDPP20SettleReceiverBuild(const std::string& device_id, uint64_t to
             | also what a pass that skipped it leaves. Keep the |
             | controller and adopt the claim.                   |
             \*-------------------------------------------------*/
-            if(receiver_controller == nullptr)
+            if(receiver_controller == nullptr || hidpp20_controllers_by_token.count(token) == 0)
             {
                 return false;
             }
