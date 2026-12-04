@@ -576,6 +576,35 @@ bool DetectionManager::TakeRGBController(RGBController* rgb_controller)
 }
 
 /*---------------------------------------------------------*\
+| Remove every controller registered from this node in one  |
+| critical section and return them, so no pointer outlives  |
+| the lock that found it.                                   |
+\*---------------------------------------------------------*/
+std::vector<RGBController*> DetectionManager::TakeRGBControllersByPath(const std::string& detection_path)
+{
+    std::vector<RGBController*> taken;
+
+    RGBControllersMutex.lock();
+
+    for(std::vector<RGBController*>::iterator it = rgb_controllers.begin(); it != rgb_controllers.end();)
+    {
+        if((*it)->detection_path == detection_path)
+        {
+            taken.push_back(*it);
+            it = rgb_controllers.erase(it);
+        }
+        else
+        {
+            ++it;
+        }
+    }
+
+    RGBControllersMutex.unlock();
+
+    return taken;
+}
+
+/*---------------------------------------------------------*\
 | What UnregisterRGBController does after the removal, for  |
 | a controller TakeRGBController removed                    |
 \*---------------------------------------------------------*/
@@ -2267,30 +2296,16 @@ int DetectionManager::UnplugCallbackFunction(hid_hotplug_callback_handle /*callb
         std::string path = std::string(device->path);
 
         /*-------------------------------------------------*\
-        | Resolve controllers on this node now; no pointer  |
-        | was stored, so a rescan cannot invalidate one.    |
+        | Remove them from the list in one critical         |
+        | section; whoever removes a controller is the only |
+        | one that deletes it.                              |
         \*-------------------------------------------------*/
-        std::vector<RGBController*> on_path;
-
-        dm->RGBControllersMutex.lock();
-
-        for(RGBController* controller : dm->rgb_controllers)
-        {
-            if(controller->detection_path == path)
-            {
-                on_path.push_back(controller);
-            }
-        }
-
-        dm->RGBControllersMutex.unlock();
+        std::vector<RGBController*> on_path = dm->TakeRGBControllersByPath(path);
 
         for(RGBController* controller : on_path)
         {
-            if(dm->TakeRGBController(controller))
-            {
-                dm->AnnounceRGBControllerRemoved(controller);
-                delete controller;
-            }
+            dm->AnnounceRGBControllerRemoved(controller);
+            delete controller;
         }
     }
     return 0;
