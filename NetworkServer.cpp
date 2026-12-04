@@ -155,6 +155,7 @@ NetworkClientInfo::~NetworkClientInfo()
 #define NEXUS_GRACEFUL_EXIT_DEFAULT_BUDGET_MS   1000
 #define NEXUS_GRACEFUL_EXIT_MIN_BUDGET_MS       50
 #define NEXUS_GRACEFUL_EXIT_MAX_BUDGET_MS       10000
+#define NEXUS_GRACEFUL_EXIT_SLOW_DRAIN_MS       100
 
 /*---------------------------------------------------------*\
 | Packets that write to a device, refused while a graceful  |
@@ -3238,14 +3239,6 @@ bool NetworkServer::WaitForControllerQueues(std::chrono::steady_clock::time_poin
 NetPacketStatus NetworkServer::ProcessRequest_NexusGracefulExit(NetworkClientInfo* client_info, unsigned int dev_id, unsigned int data_size, unsigned char* data_ptr)
 {
     /*-----------------------------------------------------*\
-    | Replies are ACKs, which older protocols do not have   |
-    \*-----------------------------------------------------*/
-    if(client_info->client_protocol_version < 6)
-    {
-        return(NET_PACKET_STATUS_ERROR_UNSUPPORTED);
-    }
-
-    /*-----------------------------------------------------*\
     | The body optionally carries the budget in             |
     | milliseconds, little-endian uint32. The caller picks  |
     | it below its own deadline, so this side always       |
@@ -3275,19 +3268,21 @@ NetPacketStatus NetworkServer::ProcessRequest_NexusGracefulExit(NetworkClientInf
     long long queue_ms = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - drain_start).count();
 
     /*-----------------------------------------------------*\
-    | One warning-level line per stage, so a slow drain can |
-    | be attributed to a controller at the default log      |
-    | level                                                 |
+    | The controller list stays locked for the whole wait:  |
+    | a rescan or hotplug removal frees controllers under   |
+    | the exclusive lock, so none can disappear under a     |
+    | wait. That holds those writers back for at most the   |
+    | budget, and the process is about to exit anyway.      |
     \*-----------------------------------------------------*/
-    LOG_WARNING("[%s] Graceful exit: packet queues %s after %lld ms", NETWORKSERVER, drained ? "idle" : "NOT idle", queue_ms);
-
     controller_ids_mutex.lock_shared();
-    std::vector<RGBController*> drain_controllers = controllers;
-    controller_ids_mutex.unlock_shared();
 
-    for(std::size_t controller_idx = 0; controller_idx < drain_controllers.size(); controller_idx++)
+    std::string slowest_name;
+    long long   slowest_ms      = 0;
+    std::size_t timed_out       = 0;
+
+    for(std::size_t controller_idx = 0; controller_idx < controllers.size(); controller_idx++)
     {
-        RGBController*  controller      = drain_controllers[controller_idx];
+        RGBController*  controller      = controllers[controller_idx];
         bool            pending         = controller->HasPendingDeviceUpdate();
         uint32_t        writes_before   = controller->GetWriteSuccesses() + controller->GetWriteFailures();
         long long       remaining_ms    = std::chrono::duration_cast<std::chrono::milliseconds>(deadline - std::chrono::steady_clock::now()).count();
@@ -3297,15 +3292,32 @@ NetPacketStatus NetworkServer::ProcessRequest_NexusGracefulExit(NetworkClientInf
         long long       waited_ms       = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - wait_start).count();
         uint32_t        writes_after    = controller->GetWriteSuccesses() + controller->GetWriteFailures();
 
-        LOG_WARNING("[%s] Graceful exit: %s pending=%d waited=%lld ms bus_writes_during=%u last_update=%u ms %s", NETWORKSERVER, controller->name.c_str(), pending ? 1 : 0, waited_ms, (unsigned int)(writes_after - writes_before), controller->GetLastDeviceUpdateMs(), idle ? "idle" : "TIMED OUT");
+        if(waited_ms >= slowest_ms)
+        {
+            slowest_ms      = waited_ms;
+            slowest_name    = controller->name;
+        }
+
+        /*-------------------------------------------------*\
+        | A controller that held the exit up, or ran out of |
+        | time, is named at warning level so a bundle shows |
+        | which device it was                               |
+        \*-------------------------------------------------*/
+        if(!idle || waited_ms >= NEXUS_GRACEFUL_EXIT_SLOW_DRAIN_MS)
+        {
+            LOG_WARNING("[%s] Graceful exit: %s pending=%d waited=%lld ms bus_writes_during=%u last_update=%u ms %s", NETWORKSERVER, controller->name.c_str(), pending ? 1 : 0, waited_ms, (unsigned int)(writes_after - writes_before), controller->GetLastDeviceUpdateMs(), idle ? "idle" : "TIMED OUT");
+        }
 
         if(!idle)
         {
             drained = false;
+            timed_out++;
         }
     }
 
-    LOG_INFO("[%s] Graceful exit %s, exiting", NETWORKSERVER, drained ? "drained every pending device write" : "ran out of time with writes pending");
+    LOG_INFO("[%s] Graceful exit: %s, packet queues idle after %lld ms, %u controllers, slowest %s %lld ms, %u timed out", NETWORKSERVER, drained ? "drained" : "NOT drained", queue_ms, (unsigned int)controllers.size(), slowest_name.c_str(), slowest_ms, (unsigned int)timed_out);
+
+    controller_ids_mutex.unlock_shared();
 
     /*-----------------------------------------------------*\
     | Answer before exiting. The exit skips the controller  |

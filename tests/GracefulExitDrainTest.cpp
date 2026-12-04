@@ -5,7 +5,8 @@
 |   the wait the graceful-exit packet is built on: it       |
 |   returns only after every queued write has run through   |
 |   the device thread, and gives up at its timeout while a  |
-|   write is still running.                                 |
+|   write is still running. The device writes block on a    |
+|   gate the test opens, so nothing depends on timing.      |
 |                                                           |
 |   Build from the repository root after a normal build:    |
 |     c++ -std=c++17 $(INCPATH of the generated Makefile)  |
@@ -19,7 +20,9 @@
 
 #include <atomic>
 #include <chrono>
+#include <condition_variable>
 #include <cstdio>
+#include <mutex>
 #include <thread>
 #include "RGBController.h"
 
@@ -35,12 +38,15 @@ static int failures = 0;
         }                                                                           \
     } while(0)
 
-class SlowDevice : public RGBController
+/*---------------------------------------------------------*\
+| A device whose writes block until the test lets them go   |
+\*---------------------------------------------------------*/
+class GatedDevice : public RGBController
 {
 public:
-    SlowDevice(unsigned int write_ms) : write_ms(write_ms), writes(0)
+    GatedDevice() : started(0), writes(0), permits(0)
     {
-        name = "slow test device";
+        name = "gated test device";
 
         /*-------------------------------------------------*\
         | With this flag the call flag is cleared before    |
@@ -49,99 +55,113 @@ public:
         | folded into the write in progress                 |
         \*-------------------------------------------------*/
         flags |= CONTROLLER_FLAG_RESET_BEFORE_UPDATE;
-
-        /*-------------------------------------------------*\
-        | The device thread clears the call flags as it     |
-        | starts, so an update raised before it ran is      |
-        | lost. A real controller is never asked for one    |
-        | this early.                                       |
-        \*-------------------------------------------------*/
-        std::this_thread::sleep_for(std::chrono::milliseconds(100));
     }
 
-    ~SlowDevice()
+    ~GatedDevice()
     {
+        Release(1000);
         Shutdown();
     }
 
     void SetupZones() {}
     void DeviceUpdateLEDs()
     {
-        std::this_thread::sleep_for(std::chrono::milliseconds(write_ms));
+        std::unique_lock<std::mutex> lock(gate_mutex);
+        started++;
+        gate_cv.notify_all();
+        gate_cv.wait(lock, [this]{ return(permits > 0); });
+        permits--;
         writes++;
     }
     void DeviceUpdateZoneLEDs(int) {}
     void DeviceUpdateSingleLED(int) {}
     void DeviceUpdateMode() {}
 
-    unsigned int        write_ms;
-    std::atomic<int>    writes;
-};
+    /*-----------------------------------------------------*\
+    | The device thread clears the call flags as it starts, |
+    | so an update raised before it ran is lost. Raise the  |
+    | update until a write is seen to begin.                |
+    \*-----------------------------------------------------*/
+    void UpdateUntilStarted(int writes_started)
+    {
+        std::unique_lock<std::mutex> lock(gate_mutex);
 
-static long long ElapsedMs(std::chrono::steady_clock::time_point start)
-{
-    return std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - start).count();
-}
+        while(started < writes_started)
+        {
+            lock.unlock();
+            UpdateLEDs();
+            lock.lock();
+            gate_cv.wait_for(lock, std::chrono::seconds(1), [this, writes_started]{ return(started >= writes_started); });
+        }
+    }
+
+    void Release(int count)
+    {
+        std::lock_guard<std::mutex> lock(gate_mutex);
+        permits += count;
+        gate_cv.notify_all();
+    }
+
+    int                     started;
+    std::atomic<int>        writes;
+
+private:
+    int                     permits;
+    std::mutex              gate_mutex;
+    std::condition_variable gate_cv;
+};
 
 int main()
 {
     /*-----------------------------------------------------*\
-    | Nothing queued: returns at once, true                 |
+    | Nothing queued: true at once                          |
     \*-----------------------------------------------------*/
     {
-        SlowDevice device(100);
-        std::chrono::steady_clock::time_point start = std::chrono::steady_clock::now();
+        GatedDevice device;
 
-        CHECK(device.WaitForDeviceUpdate(1000));
-        CHECK(ElapsedMs(start) < 100);
+        CHECK(device.WaitForDeviceUpdate(60000));
         CHECK(device.writes == 0);
     }
 
     /*-----------------------------------------------------*\
-    | One queued write: the wait ends after it finished     |
+    | A write in progress: the wait gives up at its timeout |
+    | and reports it, then succeeds once the write is done  |
     \*-----------------------------------------------------*/
     {
-        SlowDevice device(200);
-        std::chrono::steady_clock::time_point start = std::chrono::steady_clock::now();
+        GatedDevice device;
 
-        device.UpdateLEDs();
+        device.UpdateUntilStarted(1);
 
-        CHECK(device.WaitForDeviceUpdate(3000));
-        CHECK(device.writes == 1);
-        CHECK(ElapsedMs(start) >= 190);
-        CHECK(ElapsedMs(start) < 1500);
+        CHECK(!device.WaitForDeviceUpdate(50));
+        CHECK(device.writes == 0);
+
+        device.Release(100);
+
+        CHECK(device.WaitForDeviceUpdate(60000));
+        CHECK(device.writes >= 1);
     }
 
     /*-----------------------------------------------------*\
-    | A second update queued while the first is writing     |
+    | A second update raised while the first is writing     |
     | counts too: the wait covers both                      |
     \*-----------------------------------------------------*/
     {
-        SlowDevice device(200);
+        GatedDevice device;
 
+        device.UpdateUntilStarted(1);
         device.UpdateLEDs();
-        std::this_thread::sleep_for(std::chrono::milliseconds(50));
-        device.UpdateLEDs();
+        device.Release(1);
 
-        CHECK(device.WaitForDeviceUpdate(3000));
-        CHECK(device.writes == 2);
-    }
+        /*-------------------------------------------------*\
+        | Block the second write too, so a wait that only   |
+        | covered the first would return while it is held   |
+        \*-------------------------------------------------*/
+        CHECK(!device.WaitForDeviceUpdate(50));
 
-    /*-----------------------------------------------------*\
-    | A write longer than the timeout: gives up at the      |
-    | timeout and reports it                                |
-    \*-----------------------------------------------------*/
-    {
-        SlowDevice device(800);
-        std::chrono::steady_clock::time_point start = std::chrono::steady_clock::now();
+        device.Release(100);
 
-        device.UpdateLEDs();
-
-        CHECK(!device.WaitForDeviceUpdate(100));
-        CHECK(ElapsedMs(start) >= 90);
-        CHECK(ElapsedMs(start) < 600);
-        CHECK(device.WaitForDeviceUpdate(3000));
-        CHECK(device.writes == 1);
+        CHECK(device.WaitForDeviceUpdate(60000));
+        CHECK(device.writes >= 2);
     }
 
     if(failures == 0)
