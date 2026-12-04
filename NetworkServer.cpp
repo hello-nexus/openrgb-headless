@@ -156,6 +156,7 @@ NetworkClientInfo::~NetworkClientInfo()
 #define NEXUS_GRACEFUL_EXIT_MIN_BUDGET_MS       50
 #define NEXUS_GRACEFUL_EXIT_MAX_BUDGET_MS       10000
 #define NEXUS_GRACEFUL_EXIT_SLOW_DRAIN_MS       100
+#define NEXUS_GRACEFUL_EXIT_IN_FLIGHT_CAP_MS    3000
 
 /*---------------------------------------------------------*\
 | Packets that write to a device, refused while a graceful  |
@@ -3312,6 +3313,30 @@ NetPacketStatus NetworkServer::ProcessRequest_NexusGracefulExit(NetworkClientInf
         {
             drained = false;
             timed_out++;
+        }
+    }
+
+    /*-----------------------------------------------------*\
+    | A budget that ran out stops further device calls from |
+    | starting, but a call already writing to the device is |
+    | always allowed to finish: exiting inside a bus        |
+    | transaction can leave the bus or its mutex wedged.    |
+    | The client's kill stays the backstop for a device     |
+    | that never returns.                                   |
+    \*-----------------------------------------------------*/
+    if(!drained)
+    {
+        for(std::size_t controller_idx = 0; controller_idx < controllers.size(); controller_idx++)
+        {
+            controllers[controller_idx]->HoldDeviceCalls();
+        }
+
+        for(std::size_t controller_idx = 0; controller_idx < controllers.size(); controller_idx++)
+        {
+            if(!controllers[controller_idx]->WaitForDeviceCallEnd(NEXUS_GRACEFUL_EXIT_IN_FLIGHT_CAP_MS))
+            {
+                LOG_WARNING("[%s] Graceful exit: %s still writing after %d ms, exiting anyway", NETWORKSERVER, controllers[controller_idx]->name.c_str(), NEXUS_GRACEFUL_EXIT_IN_FLIGHT_CAP_MS);
+            }
         }
     }
 

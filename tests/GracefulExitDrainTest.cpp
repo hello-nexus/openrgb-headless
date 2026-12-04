@@ -164,6 +164,29 @@ int main()
         CHECK(device.writes >= 2);
     }
 
+    /*-----------------------------------------------------*\
+    | Holding device calls: the write in progress finishes, |
+    | the update queued behind it never starts              |
+    \*-----------------------------------------------------*/
+    {
+        GatedDevice device;
+
+        device.UpdateUntilStarted(1);
+        device.UpdateLEDs();
+
+        CHECK(!device.WaitForDeviceUpdate(50));
+
+        device.HoldDeviceCalls();
+
+        CHECK(!device.WaitForDeviceCallEnd(50));
+
+        device.Release(100);
+
+        CHECK(device.WaitForDeviceCallEnd(60000));
+        CHECK(device.writes == 1);
+        CHECK(device.started == 1);
+    }
+
     if(failures == 0)
     {
         printf("all passed\n");

@@ -198,6 +198,8 @@ public:
 
     void                    WaitForDeviceUpdate();
     bool                    WaitForDeviceUpdate(unsigned int timeout_ms);
+    void                    HoldDeviceCalls();
+    bool                    WaitForDeviceCallEnd(unsigned int timeout_ms);
 
     void                    UpdateLEDs();
     void                    UpdateZoneLEDs(int zone);
@@ -345,6 +347,7 @@ private:
     std::atomic<bool>       CallFlag_UpdateLEDs;
     std::atomic<bool>       CallFlag_UpdateMode;
     std::atomic<bool>       DeviceThreadRunning;
+    std::atomic<bool>       DeviceCallsHeld{false};
     std::condition_variable DeviceCallCV;
 
     /*-----------------------------------------------------*\

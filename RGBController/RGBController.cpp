@@ -2108,6 +2108,23 @@ void RGBController::LogSlowDeviceUpdate(const char* call, std::chrono::steady_cl
     slow_update_suppressed  = 0;
 }
 
+void RGBController::HoldDeviceCalls()
+{
+    /*-----------------------------------------------------*\
+    | No further queued update starts; one already running  |
+    | is left to finish. Not undone: the process exits.     |
+    \*-----------------------------------------------------*/
+    DeviceCallsHeld = true;
+    WakeDeviceCallThread();
+}
+
+bool RGBController::WaitForDeviceCallEnd(unsigned int timeout_ms)
+{
+    std::unique_lock<std::mutex> wait_lock(DeviceCallMutex);
+
+    return(DeviceCallDone.wait_for(wait_lock, std::chrono::milliseconds(timeout_ms), [this]{ return(!DeviceCallActive); }));
+}
+
 unsigned int RGBController::GetLastDeviceUpdateMs()
 {
     return(last_update_ms.load());
@@ -2239,8 +2256,8 @@ void RGBController::DeviceCallThreadFunction()
         | is inadvertently executed out of order, which can |
         | lead to the LED color being dropped.              |
         \*-------------------------------------------------*/
-        bool update_mode = CallFlag_UpdateMode.load();
-        bool update_leds = CallFlag_UpdateLEDs.load();
+        bool update_mode = CallFlag_UpdateMode.load() && !DeviceCallsHeld.load();
+        bool update_leds = CallFlag_UpdateLEDs.load() && !DeviceCallsHeld.load();
 
         /*-------------------------------------------------*\
         | Mark the device thread busy before starting the   |
@@ -2329,7 +2346,7 @@ void RGBController::DeviceCallThreadFunction()
         | flag was set while the updates above ran.         |
         \*-------------------------------------------------*/
         std::unique_lock<std::mutex> wake_lock(DeviceCallMutex);
-        DeviceCallCV.wait(wake_lock, [this]{ return(CallFlag_UpdateLEDs.load() || CallFlag_UpdateMode.load() || !DeviceThreadRunning.load()); });
+        DeviceCallCV.wait(wake_lock, [this]{ return(((CallFlag_UpdateLEDs.load() || CallFlag_UpdateMode.load()) && !DeviceCallsHeld.load()) || !DeviceThreadRunning.load()); });
     }
 }
 
