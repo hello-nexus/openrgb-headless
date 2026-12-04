@@ -227,6 +227,7 @@ public:
     void                                RegisterRGBController(RGBController *rgb_controller, const std::string& detection_path = "");
     void                                UnregisterRGBController(RGBController *rgb_controller);
     bool                                TakeRGBController(RGBController *rgb_controller);
+    std::vector<RGBController*>         TakeRGBControllersByPath(const std::string& detection_path);
     void                                AnnounceRGBControllerRemoved(RGBController *rgb_controller);
 
     /*-----------------------------------------------------*\

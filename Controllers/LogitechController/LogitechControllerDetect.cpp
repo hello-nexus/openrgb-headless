@@ -1553,6 +1553,49 @@ static HIDPP20BuildTarget HIDPP20MakeTarget(hid_device_info* info, const std::st
 }
 
 /*---------------------------------------------------------*\
+| Register a controller built under this token and confirm  |
+| the device is still its owner's. A rescan between the     |
+| ownership decision and the registration clears the owners |
+| and the pass may build the device again, so a controller  |
+| that is no longer current removes itself, and one with no |
+| owner at all adopts the claim. Returns whether it stayed. |
+\*---------------------------------------------------------*/
+static bool HIDPP20RegisterOwned(const std::string& device_id, uint64_t token, RGBController* controller, const std::string& node_path, bool receiver)
+{
+    DetectionManager::get()->RegisterRGBController(controller, node_path);
+
+    RGBController* stale_taken = nullptr;
+    bool           keep        = true;
+
+    {
+        std::lock_guard<std::mutex> lock(hidpp20_registry_mutex);
+
+        std::map<std::string, HIDPP20Owner>::iterator it = hidpp20_owners.find(device_id);
+
+        if(it == hidpp20_owners.end())
+        {
+            HIDPP20Owner owner;
+
+            owner.token      = token;
+            owner.receiver   = receiver;
+            owner.state      = HIDPP20_OWNER_LIVE;
+            owner.controller = controller;
+
+            hidpp20_owners[device_id] = owner;
+        }
+        else if(it->second.token != token)
+        {
+            keep        = false;
+            stale_taken = HIDPP20TakeByTokenLocked(token);
+        }
+    }
+
+    HIDPP20DeleteTaken(stale_taken);
+
+    return keep;
+}
+
+/*---------------------------------------------------------*\
 | The thread that built a receiver controller has now       |
 | registered it (or failed to). Take the claim to Live, or  |
 | if the device's own node arrived meanwhile, build that    |
@@ -1571,11 +1614,34 @@ static bool HIDPP20SettleReceiverBuild(const std::string& device_id, uint64_t to
 
         std::map<std::string, HIDPP20Owner>::iterator it = hidpp20_owners.find(device_id);
 
-        if(it == hidpp20_owners.end() || it->second.token != token)
+        if(it == hidpp20_owners.end())
         {
             /*-------------------------------------------------*\
             | A rescan reset the owners while this was being    |
-            | built, so the pass owns the device now and this   |
+            | built and nothing owns the device now, which is   |
+            | also what a pass that skipped it leaves. Keep the |
+            | controller and adopt the claim.                   |
+            \*-------------------------------------------------*/
+            if(receiver_controller == nullptr)
+            {
+                return false;
+            }
+
+            HIDPP20Owner owner;
+
+            owner.token      = token;
+            owner.receiver   = true;
+            owner.state      = HIDPP20_OWNER_LIVE;
+            owner.controller = receiver_controller;
+
+            hidpp20_owners[device_id] = owner;
+
+            return true;
+        }
+        else if(it->second.token != token)
+        {
+            /*-------------------------------------------------*\
+            | Another build owns the device now, so this        |
             | controller is a second one. Remove it if nothing  |
             | else already has.                                 |
             \*-------------------------------------------------*/
@@ -1663,7 +1729,7 @@ static bool HIDPP20SettleReceiverBuild(const std::string& device_id, uint64_t to
 
     if(use_wired)
     {
-        DetectionManager::get()->RegisterRGBController(wired_controller, wired.node_path);
+        use_wired = HIDPP20RegisterOwned(device_id, wired_token, wired_controller, wired.node_path, false);
     }
 
     RGBController* take_receiver = nullptr;
@@ -1982,7 +2048,10 @@ DetectedControllers DetectLogitechHIDPP20(hid_device_info* info, const std::stri
 
         if(use_node)
         {
-            detected.insert(detected.end(), built.begin(), built.end());
+            for(RGBController* node_controller : built)
+            {
+                HIDPP20RegisterOwned(device_id, token, node_controller, info->path, false);
+            }
         }
         else
         {
