@@ -3270,7 +3270,16 @@ NetPacketStatus NetworkServer::ProcessRequest_NexusGracefulExit(NetworkClientInf
     \*-----------------------------------------------------*/
     graceful_exit_requested = true;
 
+    std::chrono::steady_clock::time_point drain_start = std::chrono::steady_clock::now();
     bool drained = WaitForControllerQueues(deadline);
+    long long queue_ms = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - drain_start).count();
+
+    /*-----------------------------------------------------*\
+    | One warning-level line per stage, so a slow drain can |
+    | be attributed to a controller at the default log      |
+    | level                                                 |
+    \*-----------------------------------------------------*/
+    LOG_WARNING("[%s] Graceful exit: packet queues %s after %lld ms", NETWORKSERVER, drained ? "idle" : "NOT idle", queue_ms);
 
     controller_ids_mutex.lock_shared();
     std::vector<RGBController*> drain_controllers = controllers;
@@ -3278,9 +3287,19 @@ NetPacketStatus NetworkServer::ProcessRequest_NexusGracefulExit(NetworkClientInf
 
     for(std::size_t controller_idx = 0; controller_idx < drain_controllers.size(); controller_idx++)
     {
-        long long remaining_ms = std::chrono::duration_cast<std::chrono::milliseconds>(deadline - std::chrono::steady_clock::now()).count();
+        RGBController*  controller      = drain_controllers[controller_idx];
+        bool            pending         = controller->HasPendingDeviceUpdate();
+        uint32_t        writes_before   = controller->GetWriteSuccesses() + controller->GetWriteFailures();
+        long long       remaining_ms    = std::chrono::duration_cast<std::chrono::milliseconds>(deadline - std::chrono::steady_clock::now()).count();
+        std::chrono::steady_clock::time_point wait_start = std::chrono::steady_clock::now();
 
-        if(!drain_controllers[controller_idx]->WaitForDeviceUpdate((unsigned int)std::max<long long>(remaining_ms, 0)))
+        bool            idle            = controller->WaitForDeviceUpdate((unsigned int)std::max<long long>(remaining_ms, 0));
+        long long       waited_ms       = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - wait_start).count();
+        uint32_t        writes_after    = controller->GetWriteSuccesses() + controller->GetWriteFailures();
+
+        LOG_WARNING("[%s] Graceful exit: %s pending=%d waited=%lld ms bus_writes_during=%u last_update=%u ms %s", NETWORKSERVER, controller->name.c_str(), pending ? 1 : 0, waited_ms, (unsigned int)(writes_after - writes_before), controller->GetLastDeviceUpdateMs(), idle ? "idle" : "TIMED OUT");
+
+        if(!idle)
         {
             drained = false;
         }

@@ -2089,6 +2089,8 @@ void RGBController::LogSlowDeviceUpdate(const char* call, std::chrono::steady_cl
     std::chrono::steady_clock::time_point now = std::chrono::steady_clock::now();
     long long elapsed_ms = std::chrono::duration_cast<std::chrono::milliseconds>(now - start).count();
 
+    last_update_ms = (unsigned int)elapsed_ms;
+
     if(elapsed_ms <= SLOW_DEVICE_UPDATE_MS)
     {
         return;
@@ -2104,6 +2106,18 @@ void RGBController::LogSlowDeviceUpdate(const char* call, std::chrono::steady_cl
 
     slow_update_log_time    = now;
     slow_update_suppressed  = 0;
+}
+
+unsigned int RGBController::GetLastDeviceUpdateMs()
+{
+    return(last_update_ms.load());
+}
+
+bool RGBController::HasPendingDeviceUpdate()
+{
+    std::lock_guard<std::mutex> state_lock(DeviceCallMutex);
+
+    return(CallFlag_UpdateLEDs.load() || CallFlag_UpdateMode.load() || DeviceCallActive);
 }
 
 void RGBController::WaitForDeviceUpdate()
