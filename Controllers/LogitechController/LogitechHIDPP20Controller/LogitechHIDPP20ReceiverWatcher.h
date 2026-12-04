@@ -40,6 +40,12 @@ public:
     bool        IsAlive();
 
     /*-----------------------------------------------------*\
+    | Ask the worker to build a slot now, the same path a   |
+    | link-established notification takes.                  |
+    \*-----------------------------------------------------*/
+    void        RequestBuild(uint8_t index)     { QueueBuild(index); }
+
+    /*-----------------------------------------------------*\
     | How the watcher builds a device reported as           |
     | connected. Set once by the detector, which owns the   |
     | build; the watcher only decides when.                 |

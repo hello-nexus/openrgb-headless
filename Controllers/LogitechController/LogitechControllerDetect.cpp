@@ -746,6 +746,13 @@ static bool                                                     hidpp20_hook_reg
 static std::set<std::string>                                    hidpp20_claimed_devices;
 
 /*---------------------------------------------------------*\
+| Controllers built over a receiver slot, by unit id. The   |
+| device's own node takes over from one of these when the   |
+| cable returns, and the receiver link is dead by then.     |
+\*---------------------------------------------------------*/
+static std::map<std::string, RGBController*>                    hidpp20_receiver_built;
+
+/*---------------------------------------------------------*\
 | One persistent watcher per receiver node. Watchers        |
 | outlive detection passes, so a device waking between      |
 | them is still detected. A watcher that lost its node is   |
@@ -828,11 +835,31 @@ static bool HIDPP20ClaimDevice(const std::string& device_id)
 /*---------------------------------------------------------*\
 | Free the device claim when the device is unplugged        |
 \*---------------------------------------------------------*/
-static bool HIDPP20UnclaimDevice(const std::string& device_id)
-{
-    std::lock_guard<std::mutex> lock(hidpp20_registry_mutex);
+static void HIDPP20RequestReceiverBuild(const std::string& device_id);
 
-    return hidpp20_claimed_devices.erase(device_id);
+static bool HIDPP20UnclaimDevice(const std::string& device_id, bool direct_node_gone = false)
+{
+    bool was_claimed;
+
+    {
+        std::lock_guard<std::mutex> lock(hidpp20_registry_mutex);
+
+        hidpp20_receiver_built.erase(device_id);
+        was_claimed = hidpp20_claimed_devices.erase(device_id) != 0;
+    }
+
+    /*-----------------------------------------------------*\
+    | The device's own node is gone, so it has moved to its |
+    | receiver. Its link-established notification may have  |
+    | already come and gone while this node still held the  |
+    | claim, so build the slot on this real state change.   |
+    \*-----------------------------------------------------*/
+    if(direct_node_gone)
+    {
+        HIDPP20RequestReceiverBuild(device_id);
+    }
+
+    return was_claimed;
 }
 
 /*---------------------------------------------------------*\
@@ -896,6 +923,38 @@ static void HIDPP20EnsureWatcher(const std::string& node_path, uint8_t bridge_fe
     if(watcher->Start())
     {
         hidpp20_watchers[node_path] = std::move(watcher);
+    }
+}
+
+static void HIDPP20RequestReceiverBuild(const std::string& device_id)
+{
+    HIDPP20Slot slot;
+
+    {
+        std::lock_guard<std::mutex> lock(hidpp20_registry_mutex);
+
+        std::map<std::string, HIDPP20Slot>::iterator it = hidpp20_slots.find(device_id);
+
+        if(it == hidpp20_slots.end())
+        {
+            return;
+        }
+
+        slot = it->second;
+    }
+
+    std::lock_guard<std::mutex> lock(hidpp20_watcher_mutex);
+
+    if(!hidpp20_watchers_enabled)
+    {
+        return;
+    }
+
+    std::map<std::string, std::unique_ptr<LogitechHIDPP20ReceiverWatcher>>::iterator it = hidpp20_watchers.find(slot.node_path);
+
+    if(it != hidpp20_watchers.end() && it->second->IsAlive())
+    {
+        it->second->RequestBuild(slot.index);
     }
 }
 
@@ -1145,6 +1204,7 @@ public:
     bool                        bluetooth           = false;
     std::shared_ptr<std::mutex> node_mutex;
     std::string                 pairing_name;
+    std::string                 device_id;
 };
 
 static std::map<std::pair<std::string, uint8_t>, HIDPP20BuildTarget>    hidpp20_build_targets;
@@ -1303,7 +1363,7 @@ static RGBController_LogitechHIDPP20* HIDPP20BuildController(const HIDPP20BuildT
     {
         controller->Initialize();
 
-        RGBController_LogitechHIDPP20* rgb_controller = new RGBController_LogitechHIDPP20(controller, [device_id](){HIDPP20UnclaimDevice(device_id);});
+        RGBController_LogitechHIDPP20* rgb_controller = new RGBController_LogitechHIDPP20(controller, [device_id, direct = !target.behind_receiver](){HIDPP20UnclaimDevice(device_id, direct);});
 
         /*-------------------------------------------------*\
         | Reader and power threads from the start, so we    |
@@ -1387,10 +1447,34 @@ static RGBController_LogitechHIDPP20* HIDPP20BuildController(const HIDPP20BuildT
 | reach it yet", asleep, switched off, paired to another    |
 | host. The target is on file either way.                   |
 \*---------------------------------------------------------*/
-static DetectedControllers HIDPP20Create(hid_device_info* info, const std::string& device_id)
+static bool HIDPP20RetireReceiverBuilt(const std::string& device_id)
 {
-    DetectedControllers detected;
+    RGBController* victim = nullptr;
 
+    {
+        std::lock_guard<std::mutex> lock(hidpp20_registry_mutex);
+
+        std::map<std::string, RGBController*>::iterator it = hidpp20_receiver_built.find(device_id);
+
+        if(it == hidpp20_receiver_built.end())
+        {
+            return false;
+        }
+
+        victim = it->second;
+        hidpp20_receiver_built.erase(it);
+    }
+
+    LOG_INFO("[Logitech HID++ 2.0] device %s is back on its own node, retiring its receiver controller", device_id.c_str());
+
+    DetectionManager::get()->UnregisterRGBController(victim);
+    delete victim;
+
+    return true;
+}
+
+static HIDPP20BuildTarget HIDPP20MakeTarget(hid_device_info* info, const std::string& device_id)
+{
     HIDPP20Slot         slot;
     HIDPP20BuildTarget  target;
 
@@ -1403,6 +1487,16 @@ static DetectedControllers HIDPP20Create(hid_device_info* info, const std::strin
     target.node_mutex      = slot.node_mutex;
     target.pairing_name    = slot.pairing_name;
     target.bluetooth       = (info->bus_type == HID_API_BUS_BLUETOOTH);
+    target.device_id       = device_id;
+
+    return target;
+}
+
+static DetectedControllers HIDPP20Create(hid_device_info* info, const std::string& device_id)
+{
+    DetectedControllers detected;
+
+    HIDPP20BuildTarget  target = HIDPP20MakeTarget(info, device_id);
 
     HIDPP20RecordTarget(target);
 
@@ -1412,6 +1506,12 @@ static DetectedControllers HIDPP20Create(hid_device_info* info, const std::strin
     {
         LOG_INFO("[%s] Registering RGB controller (device %s)",
                  rgb_controller->GetController()->GetCapabilities().device_name.c_str(), device_id.c_str());
+
+        if(target.behind_receiver)
+        {
+            std::lock_guard<std::mutex> lock(hidpp20_registry_mutex);
+            hidpp20_receiver_built[device_id] = rgb_controller;
+        }
 
         detected.push_back(rgb_controller);
     }
@@ -1460,11 +1560,36 @@ static bool HIDPP20BuildForWatcher(const std::string& node_path, uint8_t index)
         }
     }
 
-    RGBController_LogitechHIDPP20* rgb_controller = HIDPP20BuildController(target);
+    /*-----------------------------------------------------*\
+    | The device's own node may still be driving it, and a  |
+    | controller built there is not in the sub-device       |
+    | registry. The claim is the one place both are seen.   |
+    | When that node goes, its unclaim asks for this slot   |
+    | to be built.                                          |
+    \*-----------------------------------------------------*/
+    if(!target.device_id.empty() && !HIDPP20ClaimDevice(target.device_id))
+    {
+        LOG_DEBUG("[Logitech HID++ 2.0] %s index=0x%02X connected while device %s is built elsewhere, not building a second controller",
+                  node_path.c_str(), index, target.device_id.c_str());
+        return false;
+    }
+
+    RGBController_LogitechHIDPP20* rgb_controller = HIDPP20BuildController(target, target.device_id);
 
     if(rgb_controller == nullptr)
     {
+        if(!target.device_id.empty())
+        {
+            HIDPP20UnclaimDevice(target.device_id);
+        }
+
         return false;
+    }
+
+    if(target.behind_receiver && !target.device_id.empty())
+    {
+        std::lock_guard<std::mutex> lock(hidpp20_registry_mutex);
+        hidpp20_receiver_built[target.device_id] = rgb_controller;
     }
 
     LOG_INFO("[%s] Connected, registering RGB controller",
@@ -1495,8 +1620,35 @@ DetectedControllers DetectLogitechHIDPP20(hid_device_info* info, const std::stri
     {
         const std::string& device_id = device_ids[i];
 
-        if(!HIDPP20ClaimDevice(device_id))
+        bool        claimed = HIDPP20ClaimDevice(device_id);
+        HIDPP20Slot slot;
+        bool        on_slot = HIDPP20LookupSlot(device_id, std::string(info->path), slot);
+
+        /*-------------------------------------------------*\
+        | The device's own node came back while its receiver|
+        | slot holds a controller. The receiver link is     |
+        | down while the cable is in, so the node takes     |
+        | over and the receiver's controller is retired.    |
+        \*-------------------------------------------------*/
+        if(!claimed && !on_slot && HIDPP20RetireReceiverBuilt(device_id))
         {
+            claimed = HIDPP20ClaimDevice(device_id);
+        }
+
+        if(!claimed)
+        {
+            /*---------------------------------------------*\
+            | A receiver slot that lost the claim to the    |
+            | device's own node is still known and watched, |
+            | so the link coming up after the cable is      |
+            | pulled builds it.                             |
+            \*---------------------------------------------*/
+            if(on_slot)
+            {
+                HIDPP20RecordTarget(HIDPP20MakeTarget(info, device_id));
+                HIDPP20EnsureWatcher(info->path, 0, 0, false);
+            }
+
             LOG_DEBUG("[Logitech HID++ 2.0] device %s is already built this pass, skipping %s",
                       device_id.c_str(), info->path);
             continue;
