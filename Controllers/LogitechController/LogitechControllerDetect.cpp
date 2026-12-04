@@ -7,6 +7,8 @@
 |   SPDX-License-Identifier: GPL-2.0-or-later               |
 \*---------------------------------------------------------*/
 
+#include <cstdio>
+#include <functional>
 #include <map>
 #include <set>
 #include <thread>
@@ -218,9 +220,34 @@ DetectedControllers DetectLogitechKeyboardG815(hid_device_info* info, const std:
     return(detected_controllers);
 }
 
+/*---------------------------------------------------------*\
+| Diagnostic lines are written at warning level because the |
+| daemon's log file and relay carry nothing below it. A     |
+| unit id is a serial, so lines carry a per-run index that  |
+| ties one device's lines together and reveals nothing.     |
+\*---------------------------------------------------------*/
+static std::string LogitechDiagId(const std::string& unit_id)
+{
+    static std::mutex                           diag_mutex;
+    static std::map<std::string, unsigned int>  diag_ids;
+
+    std::lock_guard<std::mutex> lock(diag_mutex);
+
+    std::map<std::string, unsigned int>::iterator it = diag_ids.find(unit_id);
+
+    if(it == diag_ids.end())
+    {
+        it = diag_ids.emplace(unit_id, (unsigned int)diag_ids.size() + 1).first;
+    }
+
+    return "dev" + std::to_string(it->second);
+}
+
 DetectedControllers DetectLogitechKeyboardG915(hid_device_info* info, const std::string& name)
 {
     DetectedControllers detected_controllers;
+
+    LOG_WARNING("[Logitech diag] legacy G915 receiver detector on PID=%04X iface=%d path=%s", info->product_id, info->interface_number, info->path);
     hid_device*         dev;
     bool                is_tkl = info->product_id == LOGITECH_G915TKL_RECEIVER_PID;
 
@@ -294,6 +321,9 @@ DetectedControllers DetectLogitechKeyboardG915Receiver2(hid_device_info* info, c
     DetectedControllers detected_controllers;
     hid_device*         dev;
 
+    LOG_WARNING("[Logitech diag] legacy G915 receiver 2 detector on PID=%04X iface=%d path=%s, probing the name at slot index 1",
+                info->product_id, info->interface_number, info->path);
+
     dev = hid_open_path(info->path);
     if(dev)
     {
@@ -314,7 +344,7 @@ DetectedControllers DetectLogitechKeyboardG915Receiver2(hid_device_info* info, c
                 | unified detector, registered after this   |
                 | one, claims it.                           |
                 \*-----------------------------------------*/
-                LOG_DEBUG("[LogitechControllerDetect] 0xC547 G915 X -> unified controller, skipping legacy");
+                LOG_WARNING("[Logitech diag] 0xC547 G915 X -> unified controller, skipping legacy");
                 hid_close(dev);
             }
             else if(probed_name.find("G915 TKL") != std::string::npos)
@@ -338,17 +368,17 @@ DetectedControllers DetectLogitechKeyboardG915Receiver2(hid_device_info* info, c
                 | Close and leave it for another detector to    |
                 | claim.                                        |
                 \*---------------------------------------------*/
-                LOG_DEBUG("[LogitechControllerDetect] 0xC547 unrecognised device name \"%s\", skipping", probed_name.c_str());
+                LOG_WARNING("[Logitech diag] 0xC547 unrecognised device name \"%s\", skipping", probed_name.c_str());
                 hid_close(dev);
             }
         }
         else
         {
-            LOG_DEBUG("[LogitechControllerDetect] 0xC547 name probe failed, skipping device");
+            LOG_WARNING("[Logitech diag] 0xC547 name probe failed at slot index 1, skipping device");
             hid_close(dev);
         }
 
-    LOG_DEBUG("[LogitechControllerDetect] 0xC547 probe returned name=\"%s\"", probed_name.c_str());
+    LOG_WARNING("[Logitech diag] 0xC547 probe returned name=\"%s\" built=%d", probed_name.c_str(), (int)detected_controllers.size());
     }
 
     return(detected_controllers);
@@ -357,6 +387,8 @@ DetectedControllers DetectLogitechKeyboardG915Receiver2(hid_device_info* info, c
 DetectedControllers DetectLogitechKeyboardG915Wired(hid_device_info* info, const std::string& name)
 {
     DetectedControllers detected_controllers;
+
+    LOG_WARNING("[Logitech diag] legacy G915 wired detector on PID=%04X iface=%d path=%s", info->product_id, info->interface_number, info->path);
     hid_device*         dev;
     bool                is_tkl = info->product_id == LOGITECH_G915TKL_WIRED_PID;
 
@@ -923,6 +955,8 @@ static uint64_t HIDPP20ClaimDevice(const std::string& device_id, bool receiver)
 
     hidpp20_owners[device_id] = owner;
 
+    LOG_WARNING("[Logitech diag] owner id=%s -> Building (%s)", LogitechDiagId(device_id).c_str(), receiver ? "receiver" : "node");
+
     return owner.token;
 }
 
@@ -955,6 +989,8 @@ static void HIDPP20ReleaseDevice(const std::string& device_id, uint64_t token, b
 
         hidpp20_owners.erase(it);
     }
+
+    LOG_WARNING("[Logitech diag] owner id=%s released (node_gone=%d)", LogitechDiagId(device_id).c_str(), (int)direct_node_gone);
 
     /*-----------------------------------------------------*\
     | The device's own node is gone, so it has moved to its |
@@ -1135,7 +1171,7 @@ static std::vector<std::string> HIDPP20Enumerate(hid_device_info* info, bool& di
     \*-----------------------------------------------------*/
     if((info->product_id & 0xFF00) == 0x4000)
     {
-        LOG_DEBUG("[Logitech HID++ 2.0] skipping DJ virtual node %04X @ %s (the receiver's node owns it)",
+        LOG_WARNING("[Logitech diag] skipping DJ virtual node %04X @ %s (the receiver's node owns it)",
                   info->product_id, info->path);
         return(device_ids);
     }
@@ -1165,7 +1201,8 @@ static std::vector<std::string> HIDPP20Enumerate(hid_device_info* info, bool& di
 
         if(!unit_id.empty())
         {
-            LOG_DEBUG("[Logitech HID++ 2.0] %s is device %s", info->path, unit_id.c_str());
+            LOG_WARNING("[Logitech diag] node PID=%04X iface=%d path=%s is a direct device id=%s",
+                        info->product_id, info->interface_number, info->path, LogitechDiagId(unit_id).c_str());
 
             device_ids.push_back(unit_id);
             direct_node = true;
@@ -1217,7 +1254,7 @@ static std::vector<std::string> HIDPP20Enumerate(hid_device_info* info, bool& di
 
     if(count > 0)
     {
-        LOG_INFO("[Logitech receiver %04X @ %s] %d paired device(s)", info->product_id, info->path, count);
+        LOG_WARNING("[Logitech diag] receiver PID=%04X iface=%d path=%s has %d paired device(s)", info->product_id, info->interface_number, info->path, count);
 
         std::shared_ptr<std::mutex> node_mutex = HIDPP20NodeMutex(info->path);
 
@@ -1230,7 +1267,7 @@ static std::vector<std::string> HIDPP20Enumerate(hid_device_info* info, bool& di
 
             if(HIDPP20SlotOwnedByLegacy(dev_pid, legacy_name))
             {
-                LOG_INFO("[Logitech receiver %04X] slot=%u PID=%04X is owned by '%s', leaving it alone "
+                LOG_WARNING("[Logitech diag] receiver PID=%04X slot=%u PID=%04X is owned by '%s', leaving it alone "
                          "(disable that detector to hand it to HID++ 2.0)",
                          info->product_id, idx, dev_pid, legacy_name.c_str());
                 continue;
@@ -1238,7 +1275,7 @@ static std::vector<std::string> HIDPP20Enumerate(hid_device_info* info, bool& di
 
             if(!legacy_name.empty())
             {
-                LOG_INFO("[Logitech receiver %04X] slot=%u PID=%04X: '%s' is disabled, taking the slot",
+                LOG_WARNING("[Logitech diag] receiver PID=%04X slot=%u PID=%04X: '%s' is disabled, taking the slot",
                          info->product_id, idx, dev_pid, legacy_name.c_str());
             }
 
@@ -1255,7 +1292,7 @@ static std::vector<std::string> HIDPP20Enumerate(hid_device_info* info, bool& di
             {
                 serial = std::string(info->path) + "#" + std::to_string(idx);
 
-                LOG_INFO("[Logitech receiver %04X] slot=%u '%s' has no stored serial; it will not be recognized over a second link",
+                LOG_WARNING("[Logitech diag] receiver PID=%04X slot=%u '%s' has no stored serial; it will not be recognized over a second link",
                          info->product_id, idx, name.c_str());
             }
 
@@ -1272,15 +1309,15 @@ static std::vector<std::string> HIDPP20Enumerate(hid_device_info* info, bool& di
                 hidpp20_slots[serial] = slot;
             }
 
-            LOG_INFO("[Logitech receiver %04X] slot=%u PID=%04X '%s' is device %s",
-                     info->product_id, idx, dev_pid, name.c_str(), serial.c_str());
+            LOG_WARNING("[Logitech diag] receiver PID=%04X slot=%u devicePID=%04X '%s' is device id=%s",
+                        info->product_id, idx, dev_pid, name.c_str(), LogitechDiagId(serial).c_str());
 
             device_ids.push_back(serial);
         }
     }
     else
     {
-        LOG_DEBUG("[Logitech HID++ 2.0] %04X @ %s answered neither the device probe nor the pairing read, ignoring",
+        LOG_WARNING("[Logitech diag] %04X @ %s answered neither the device probe nor the pairing read, ignoring",
                   info->product_id, info->path);
     }
 
@@ -1436,6 +1473,9 @@ static RGBController_LogitechHIDPP20* HIDPP20BuildController(const HIDPP20BuildT
         | 0x41 connection notification.                     |
         \*-------------------------------------------------*/
         delete controller;
+
+        LOG_WARNING("[Logitech diag] device id=%s index=0x%02X on %s did not answer, behind_receiver=%d",
+                    LogitechDiagId(target.device_id).c_str(), target.index, target.node_path.c_str(), (int)target.behind_receiver);
 
         if(target.behind_receiver)
         {
@@ -1665,6 +1705,9 @@ static bool HIDPP20SettleReceiverBuild(const std::string& device_id, uint64_t to
         }
         else if(it->second.state != HIDPP20_OWNER_TAKEOVER)
         {
+            LOG_WARNING("[Logitech diag] owner id=%s Building -> %s", LogitechDiagId(device_id).c_str(),
+                        receiver_controller != nullptr ? "Live (receiver)" : "released (build failed)");
+
             if(receiver_controller != nullptr)
             {
                 it->second.state      = HIDPP20_OWNER_LIVE;
@@ -1689,6 +1732,9 @@ static bool HIDPP20SettleReceiverBuild(const std::string& device_id, uint64_t to
 
         return false;
     }
+
+    LOG_WARNING("[Logitech diag] owner id=%s Takeover -> building the node controller (receiver controller %s)",
+                LogitechDiagId(device_id).c_str(), receiver_controller != nullptr ? "present" : "absent");
 
     uint64_t                        wired_token      = HIDPP20NewToken();
     RGBController_LogitechHIDPP20*  wired_controller = HIDPP20BuildController(wired, device_id, wired_token);
@@ -1785,8 +1831,9 @@ static DetectedControllers HIDPP20Create(hid_device_info* info, const std::strin
 
     if(rgb_controller != nullptr)
     {
-        LOG_INFO("[%s] Registering RGB controller (device %s)",
-                 rgb_controller->GetController()->GetCapabilities().device_name.c_str(), device_id.c_str());
+        LOG_WARNING("[Logitech diag] built '%s' id=%s index=0x%02X behind_receiver=%d node=%s",
+                    rgb_controller->GetController()->GetCapabilities().device_name.c_str(), LogitechDiagId(device_id).c_str(),
+                    target.index, (int)target.behind_receiver, target.node_path.c_str());
     }
 
     if(target.behind_receiver)
@@ -1828,7 +1875,7 @@ static bool HIDPP20BuildForWatcher(const std::string& node_path, uint8_t index)
 
     if(!HIDPP20LookupTarget(node_path, index, target))
     {
-        LOG_DEBUG("[Logitech HID++ 2.0] %s index=0x%02X connected but was never enumerated, leaving it to the next detection",
+        LOG_WARNING("[Logitech diag] %s index=0x%02X connected but was never enumerated, leaving it to the next detection",
                   node_path.c_str(), index);
         return false;
     }
@@ -1863,8 +1910,8 @@ static bool HIDPP20BuildForWatcher(const std::string& node_path, uint8_t index)
 
     if(token == 0)
     {
-        LOG_DEBUG("[Logitech HID++ 2.0] %s index=0x%02X connected while device %s is built elsewhere, not building a second controller",
-                  node_path.c_str(), index, target.device_id.c_str());
+        LOG_WARNING("[Logitech diag] %s index=0x%02X connected while device id=%s is built elsewhere, not building a second controller",
+                    node_path.c_str(), index, LogitechDiagId(target.device_id).c_str());
         return false;
     }
 
@@ -1875,8 +1922,9 @@ static bool HIDPP20BuildForWatcher(const std::string& node_path, uint8_t index)
         return HIDPP20SettleReceiverBuild(target.device_id, token, nullptr);
     }
 
-    LOG_INFO("[%s] Connected, registering RGB controller",
-             rgb_controller->GetController()->GetCapabilities().device_name.c_str());
+    LOG_WARNING("[Logitech diag] watcher built '%s' id=%s index=0x%02X on %s",
+                rgb_controller->GetController()->GetCapabilities().device_name.c_str(), LogitechDiagId(target.device_id).c_str(),
+                index, node_path.c_str());
 
     /*-----------------------------------------------------*\
     | The node it was built on, so the unplug callback      |
@@ -1928,12 +1976,17 @@ static uint64_t HIDPP20ClaimFromDirectNode(hid_device_info* info, const std::str
         it->second.state    = HIDPP20_OWNER_TAKEOVER;
         it->second.takeover = HIDPP20MakeTarget(info, device_id);
 
+        LOG_WARNING("[Logitech diag] owner id=%s Building -> Takeover (node %s arrived during the receiver build)",
+                    LogitechDiagId(device_id).c_str(), info->path);
+
         return 0;
     }
 
     if(it->second.state == HIDPP20_OWNER_LIVE)
     {
         it->second.state = HIDPP20_OWNER_RETIRING;
+
+        LOG_WARNING("[Logitech diag] owner id=%s Live -> Retiring (node %s arrived)", LogitechDiagId(device_id).c_str(), info->path);
         retire_token_out = it->second.token;
 
         return hidpp20_next_token++;
@@ -1954,6 +2007,9 @@ DetectedControllers DetectLogitechHIDPP20(hid_device_info* info, const std::stri
     DetectedControllers      detected;
     bool                     direct_node = false;
     std::vector<std::string> device_ids  = HIDPP20Enumerate(info, direct_node);
+
+    LOG_WARNING("[Logitech diag] HID++ 2.0 detector on PID=%04X iface=%d usage_page=%04X direct=%d devices=%d",
+                info->product_id, info->interface_number, info->usage_page, (int)direct_node, (int)device_ids.size());
 
     for(size_t i = 0; i < device_ids.size(); i++)
     {
@@ -1987,8 +2043,8 @@ DetectedControllers DetectLogitechHIDPP20(hid_device_info* info, const std::stri
                 HIDPP20EnsureWatcher(info->path, 0, 0, false);
             }
 
-            LOG_DEBUG("[Logitech HID++ 2.0] device %s is already built or being built, skipping %s",
-                      device_id.c_str(), info->path);
+            LOG_WARNING("[Logitech diag] device id=%s is already built or being built, skipping %s",
+                        LogitechDiagId(device_id).c_str(), info->path);
             continue;
         }
 
@@ -2056,6 +2112,9 @@ DetectedControllers DetectLogitechHIDPP20(hid_device_info* info, const std::stri
 
         if(take_receiver != nullptr)
         {
+            LOG_WARNING("[Logitech diag] owner id=%s Retiring -> receiver controller retired, node controller is Live",
+                        LogitechDiagId(device_id).c_str());
+
             HIDPP20DeleteTaken(take_receiver);
         }
 

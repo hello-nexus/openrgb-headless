@@ -490,6 +490,12 @@ void DetectionManager::RegisterRGBController(RGBController *rgb_controller, cons
         rgb_controller->detector_name = detection_string;
     }
 
+    if(rgb_controller->detector_name.find("Logitech") != std::string::npos)
+    {
+        LOG_WARNING("[Logitech diag] registered '%s' detector='%s' location='%s' path='%s'", rgb_controller->GetName().c_str(),
+                    rgb_controller->detector_name.c_str(), rgb_controller->GetLocation().c_str(), rgb_controller->detection_path.c_str());
+    }
+
     /*-----------------------------------------------------*\
     | Mark this controller as locally owned                 |
     \*-----------------------------------------------------*/
@@ -522,6 +528,12 @@ void DetectionManager::RegisterRGBController(RGBController *rgb_controller, cons
 void DetectionManager::UnregisterRGBController(RGBController* rgb_controller)
 {
     LOG_INFO("[%s] Unregistering RGB controller %s", DETECTIONMANAGER, rgb_controller->GetName().c_str());
+
+    if(rgb_controller->detector_name.find("Logitech") != std::string::npos)
+    {
+        LOG_WARNING("[Logitech diag] unregistering '%s' detector='%s' location='%s' path='%s'", rgb_controller->GetName().c_str(),
+                    rgb_controller->detector_name.c_str(), rgb_controller->GetLocation().c_str(), rgb_controller->detection_path.c_str());
+    }
 
     /*-----------------------------------------------------*\
     | Clear callbacks from the controller before removal    |
@@ -611,6 +623,12 @@ std::vector<RGBController*> DetectionManager::TakeRGBControllersByPath(const std
 void DetectionManager::AnnounceRGBControllerRemoved(RGBController* rgb_controller)
 {
     LOG_INFO("[%s] Unregistering RGB controller %s", DETECTIONMANAGER, rgb_controller->GetName().c_str());
+
+    if(rgb_controller->detector_name.find("Logitech") != std::string::npos)
+    {
+        LOG_WARNING("[Logitech diag] unregistering '%s' detector='%s' location='%s' path='%s'", rgb_controller->GetName().c_str(),
+                    rgb_controller->detector_name.c_str(), rgb_controller->GetLocation().c_str(), rgb_controller->detection_path.c_str());
+    }
 
     rgb_controller->ClearCallbacks();
 

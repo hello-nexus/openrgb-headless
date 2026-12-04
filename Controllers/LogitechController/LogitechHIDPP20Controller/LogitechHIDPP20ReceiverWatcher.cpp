@@ -158,7 +158,7 @@ bool LogitechHIDPP20ReceiverWatcher::Start()
     reader_thread = new std::thread(&LogitechHIDPP20ReceiverWatcher::ReaderThreadFunc, this);
     worker_thread = new std::thread(&LogitechHIDPP20ReceiverWatcher::WorkerThreadFunc, this);
 
-    LOG_INFO("%s Watching for connection events", LOG_TAG);
+    LOG_WARNING("[Logitech diag] %s watching for connection events (bridge=%d)", LOG_TAG, (int)(bridge_feat_idx != 0));
 
     return true;
 }
@@ -202,7 +202,7 @@ void LogitechHIDPP20ReceiverWatcher::OnConnection(uint8_t index, int direction)
 {
     if(PokeSubDevice(node_path, index, direction))
     {
-        LOG_DEBUG("%s index=0x%02X nudged %+d", LOG_TAG, index, direction);
+        LOG_WARNING("[Logitech diag] %s index=0x%02X nudged %+d", LOG_TAG, index, direction);
         return;
     }
 
@@ -264,7 +264,7 @@ void LogitechHIDPP20ReceiverWatcher::WorkerThreadFunc()
             continue;
         }
 
-        LOG_INFO("%s index=0x%02X connected, building it", LOG_TAG, index);
+        LOG_WARNING("[Logitech diag] %s index=0x%02X connected, building it", LOG_TAG, index);
 
         builder(node_path, index);
     }
@@ -287,7 +287,7 @@ void LogitechHIDPP20ReceiverWatcher::ReaderThreadFunc()
         {
             if(++errors >= WATCHER_READ_ERROR_LIMIT)
             {
-                LOG_DEBUG("%s Node is gone, going dormant", LOG_TAG);
+                LOG_WARNING("[Logitech diag] %s node is gone, going dormant", LOG_TAG);
                 break;
             }
 
@@ -327,7 +327,7 @@ void LogitechHIDPP20ReceiverWatcher::ReaderThreadFunc()
             uint8_t num_devices = buf[6 + hdr];
             int     direction   = (num_devices > 0) ? 1 : -1;
 
-            LOG_DEBUG("%s Bridge ConnectionStateChanged: %d sub-device(s)", LOG_TAG, num_devices);
+            LOG_WARNING("[Logitech diag] %s bridge ConnectionStateChanged: %d sub-device(s)", LOG_TAG, num_devices);
 
             PokeNode(node_path, direction);
 
@@ -367,8 +367,8 @@ void LogitechHIDPP20ReceiverWatcher::ReaderThreadFunc()
         {
             bool link_established = !(flags & 0x40);
 
-            LOG_DEBUG("%s index=0x%02X connection notification flags=0x%02X link=%d",
-                      LOG_TAG, index, flags, link_established);
+            LOG_WARNING("[Logitech diag] %s index=0x%02X 0x41 connection notification flags=0x%02X link=%d",
+                        LOG_TAG, index, flags, link_established);
 
             if(link_established)
             {
@@ -377,7 +377,7 @@ void LogitechHIDPP20ReceiverWatcher::ReaderThreadFunc()
         }
         else if(sub_id == 0x40)
         {
-            LOG_DEBUG("%s index=0x%02X disconnection notification", LOG_TAG, index);
+            LOG_WARNING("[Logitech diag] %s index=0x%02X 0x40 disconnection notification", LOG_TAG, index);
         }
         else
         {
