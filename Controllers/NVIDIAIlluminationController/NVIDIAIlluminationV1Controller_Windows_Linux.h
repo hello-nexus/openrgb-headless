@@ -47,6 +47,8 @@ public:
     void        setZoneRGBW(uint8_t zone, uint8_t red, uint8_t green, uint8_t blue, uint8_t white, uint8_t brightness);
     void        setZoneRGB(uint8_t zone, uint8_t red, uint8_t green, uint8_t blue, uint8_t brightness);
     void        setZone(uint8_t zone, uint8_t mode, NVIDIAIllumination_Config zone_config);
+    void        setZones(uint8_t mode, const std::vector<NVIDIAIllumination_Config>& zone_configs);
+    void        applyZone(uint8_t zone, uint8_t mode, NVIDIAIllumination_Config zone_config);
     int         getZoneColor(uint8_t zone_index);
     std::vector<NV_GPU_CLIENT_ILLUM_ZONE_TYPE> getInfo();
 

@@ -96,6 +96,26 @@ void NVIDIAIlluminationV1Controller::setZoneRGB(uint8_t zone, uint8_t red, uint8
 void NVIDIAIlluminationV1Controller::setZone(uint8_t zone, uint8_t mode, NVIDIAIllumination_Config zone_config)
 {
     getControl();
+    applyZone(zone, mode, zone_config);
+    setControl();
+}
+
+/*---------------------------------------------------------------------*\
+| Every zone of one update in a single read and a single write of the   |
+| control block, instead of a read and a write per zone                 |
+\*---------------------------------------------------------------------*/
+void NVIDIAIlluminationV1Controller::setZones(uint8_t mode, const std::vector<NVIDIAIllumination_Config>& zone_configs)
+{
+    getControl();
+    for(std::size_t zone_idx = 0; zone_idx < zone_configs.size(); zone_idx++)
+    {
+        applyZone((uint8_t)zone_idx, mode, zone_configs[zone_idx]);
+    }
+    setControl();
+}
+
+void NVIDIAIlluminationV1Controller::applyZone(uint8_t zone, uint8_t mode, NVIDIAIllumination_Config zone_config)
+{
     uint8_t red = RGBGetRValue(zone_config.colors[0]);
     uint8_t green = RGBGetGValue(zone_config.colors[0]);
     uint8_t blue = RGBGetBValue(zone_config.colors[0]);
@@ -168,7 +188,6 @@ void NVIDIAIlluminationV1Controller::setZone(uint8_t zone, uint8_t mode, NVIDIAI
             }
             break;
     }
-    setControl();
 }
 
 int NVIDIAIlluminationV1Controller::getZoneColor(uint8_t zone_index)

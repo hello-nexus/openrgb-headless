@@ -125,13 +125,13 @@ void RGBController_NVIDIAIlluminationV1::SetupZones()
 
 void RGBController_NVIDIAIlluminationV1::DeviceUpdateLEDs()
 {
-    NVIDIAIllumination_Config nv_zone_config;
+    std::vector<NVIDIAIllumination_Config> nv_zone_configs(zoneIndexMap.size());
     for(uint8_t zone_idx = 0; zone_idx < zoneIndexMap.size(); zone_idx++)
     {
-        nv_zone_config.colors[0]  = colors[zone_idx];
-        nv_zone_config.brightness = modes[active_mode].brightness;
-        controller->setZone(zone_idx, modes[active_mode].value, nv_zone_config);
+        nv_zone_configs[zone_idx].colors[0]  = colors[zone_idx];
+        nv_zone_configs[zone_idx].brightness = modes[active_mode].brightness;
     }
+    controller->setZones(modes[active_mode].value, nv_zone_configs);
 }
 
 void RGBController_NVIDIAIlluminationV1::DeviceUpdateZoneLEDs(int zone)
