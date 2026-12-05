@@ -1131,16 +1131,16 @@ void LogitechHIDPP20Controller::LogLimited(uint32_t key, const char* what, const
 
 /*---------------------------------------------------------*\
 | Read and discard frames queued on the hidraw. Read only;  |
-| sends nothing. Reads are non-blocking, so                |
-| an empty queue costs one     |
-| instant read and ends the drain, with no timer-tick wait  |
-| on Windows. The time cap and frame cap bound it only      |
-| while frames keep arriving. At most one drain per         |
-| interval.                                                 |
+| sends nothing. Each read waits a short nonzero timeout, so|
+| the empty read that ends the drain can block for about one|
+| timer tick on Windows while the transaction lock is held. |
+| The time cap and frame cap bound it while frames keep     |
+| arriving. At most one drain per interval.                 |
 \*---------------------------------------------------------*/
 void LogitechHIDPP20Controller::DrainPendingInput()
 {
-    static const int  DRAIN_READ_TIMEOUT_MS = 0;
+    // nonzero: on Windows a zero-timeout hidapi read can report empty while an overlapped read of a queued report is still completing
+    static const int  DRAIN_READ_TIMEOUT_MS = 1;
     static const int  DRAIN_MAX_FRAMES      = 64;
     static const long DRAIN_CAP_MS          = 250;
     static const long DRAIN_INTERVAL_MS     = 250;
