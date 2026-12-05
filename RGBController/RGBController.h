@@ -347,7 +347,7 @@ private:
     std::atomic<bool>       CallFlag_UpdateLEDs;
     std::atomic<bool>       CallFlag_UpdateMode;
     std::atomic<bool>       DeviceThreadRunning;
-    std::atomic<bool>       DeviceCallsHeld{false};
+    bool                    DeviceCallsHeld = false;    /* guarded by DeviceCallMutex */
     std::condition_variable DeviceCallCV;
 
     /*-----------------------------------------------------*\

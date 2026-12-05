@@ -82,7 +82,7 @@ public:
     | so an update raised before it ran is lost. Raise the  |
     | update until a write is seen to begin.                |
     \*-----------------------------------------------------*/
-    void UpdateUntilStarted(int writes_started)
+    void UpdateUntilStarted(int writes_started, int retry_ms = 1000)
     {
         std::unique_lock<std::mutex> lock(gate_mutex);
 
@@ -91,7 +91,7 @@ public:
             lock.unlock();
             UpdateLEDs();
             lock.lock();
-            gate_cv.wait_for(lock, std::chrono::seconds(1), [this, writes_started]{ return(started >= writes_started); });
+            gate_cv.wait_for(lock, std::chrono::milliseconds(retry_ms), [this, writes_started]{ return(started >= writes_started); });
         }
     }
 
@@ -102,8 +102,20 @@ public:
         gate_cv.notify_all();
     }
 
+    int StartedCount()
+    {
+        std::lock_guard<std::mutex> lock(gate_mutex);
+        return(started);
+    }
+
+    int WriteCount()
+    {
+        std::lock_guard<std::mutex> lock(gate_mutex);
+        return(writes);
+    }
+
     int                     started;
-    std::atomic<int>        writes;
+    int                     writes;
 
 private:
     int                     permits;
@@ -120,7 +132,7 @@ int main()
         GatedDevice device;
 
         CHECK(device.WaitForDeviceUpdate(60000));
-        CHECK(device.writes == 0);
+        CHECK(device.WriteCount() == 0);
     }
 
     /*-----------------------------------------------------*\
@@ -133,12 +145,12 @@ int main()
         device.UpdateUntilStarted(1);
 
         CHECK(!device.WaitForDeviceUpdate(50));
-        CHECK(device.writes == 0);
+        CHECK(device.WriteCount() == 0);
 
         device.Release(100);
 
         CHECK(device.WaitForDeviceUpdate(60000));
-        CHECK(device.writes >= 1);
+        CHECK(device.WriteCount() >= 1);
     }
 
     /*-----------------------------------------------------*\
@@ -161,7 +173,7 @@ int main()
         device.Release(100);
 
         CHECK(device.WaitForDeviceUpdate(60000));
-        CHECK(device.writes >= 2);
+        CHECK(device.WriteCount() >= 2);
     }
 
     /*-----------------------------------------------------*\
@@ -183,8 +195,48 @@ int main()
         device.Release(100);
 
         CHECK(device.WaitForDeviceCallEnd(60000));
-        CHECK(device.writes == 1);
-        CHECK(device.started == 1);
+
+        /*-------------------------------------------------*\
+        | The device thread is idle and held. A second      |
+        | update must stay queued: if it were going to      |
+        | start, the thread would have been woken by it     |
+        | and either be writing (a call in flight) or have  |
+        | finished it (the write count would move).         |
+        \*-------------------------------------------------*/
+        device.UpdateLEDs();
+
+        CHECK(device.WaitForDeviceCallEnd(60000));
+        CHECK(device.WriteCount() == 1);
+        CHECK(device.StartedCount() == 1);
+        CHECK(device.HasPendingDeviceUpdate());
+    }
+
+    /*-----------------------------------------------------*\
+    | The ordering the hold exists for: whenever the hold   |
+    | lands, the call is either seen as in flight by the    |
+    | wait or never starts. Hammer it from both sides and   |
+    | check no write ever starts after the wait returned.   |
+    \*-----------------------------------------------------*/
+    for(int round = 0; round < 200; round++)
+    {
+        GatedDevice device;
+        device.Release(1000000);
+
+        device.UpdateUntilStarted(1, 10);
+        std::atomic<bool> stop(false);
+        std::thread raiser([&]{ while(!stop.load()) { device.UpdateLEDs(); } });
+
+        device.HoldDeviceCalls();
+        CHECK(device.WaitForDeviceCallEnd(60000));
+
+        int started_after_wait = device.StartedCount();
+
+        std::this_thread::yield();
+        stop = true;
+        raiser.join();
+
+        CHECK(device.WaitForDeviceCallEnd(60000));
+        CHECK(device.StartedCount() == started_after_wait);
     }
 
     if(failures == 0)

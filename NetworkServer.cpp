@@ -3317,26 +3317,28 @@ NetPacketStatus NetworkServer::ProcessRequest_NexusGracefulExit(NetworkClientInf
     }
 
     /*-----------------------------------------------------*\
-    | A budget that ran out stops further device calls from |
-    | starting, but a call already writing to the device is |
-    | always allowed to finish: exiting inside a bus        |
-    | transaction can leave the bus or its mutex wedged.    |
-    | The client's kill stays the backstop for a device     |
-    | that never returns.                                   |
+    | Whether the drain finished or its budget ran out,     |
+    | every controller's device thread is now held, so no   |
+    | queued update starts before the exit, and a call      |
+    | already writing to the device is waited for, up to    |
+    | the cap below each. What this does not cover:         |
+    | threads a controller runs on its own (keepalive,      |
+    | cooling) and writes made synchronously on a client    |
+    | thread. In practice the client's own deadline, which  |
+    | kills the daemon a little after the budget, ends the  |
+    | wait sooner than the cap; it is the backstop for a    |
+    | device call that never returns.                       |
     \*-----------------------------------------------------*/
-    if(!drained)
+    for(std::size_t controller_idx = 0; controller_idx < controllers.size(); controller_idx++)
     {
-        for(std::size_t controller_idx = 0; controller_idx < controllers.size(); controller_idx++)
-        {
-            controllers[controller_idx]->HoldDeviceCalls();
-        }
+        controllers[controller_idx]->HoldDeviceCalls();
+    }
 
-        for(std::size_t controller_idx = 0; controller_idx < controllers.size(); controller_idx++)
+    for(std::size_t controller_idx = 0; controller_idx < controllers.size(); controller_idx++)
+    {
+        if(!controllers[controller_idx]->WaitForDeviceCallEnd(NEXUS_GRACEFUL_EXIT_IN_FLIGHT_CAP_MS))
         {
-            if(!controllers[controller_idx]->WaitForDeviceCallEnd(NEXUS_GRACEFUL_EXIT_IN_FLIGHT_CAP_MS))
-            {
-                LOG_WARNING("[%s] Graceful exit: %s still writing after %d ms, exiting anyway", NETWORKSERVER, controllers[controller_idx]->name.c_str(), NEXUS_GRACEFUL_EXIT_IN_FLIGHT_CAP_MS);
-            }
+            LOG_WARNING("[%s] Graceful exit: %s still writing after %d ms, exiting anyway", NETWORKSERVER, controllers[controller_idx]->name.c_str(), NEXUS_GRACEFUL_EXIT_IN_FLIGHT_CAP_MS);
         }
     }
 
