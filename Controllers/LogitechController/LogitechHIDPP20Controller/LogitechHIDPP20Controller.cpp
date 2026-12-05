@@ -1089,6 +1089,136 @@ int LogitechHIDPP20Controller::SendVeryLongFrame
     return result;
 }
 
+/*---------------------------------------------------------*\
+| G560 diagnostics. A speaker that falls back to its saved  |
+| mode when a game starts raises no USB event, so these     |
+| lines record what it sends on the HID++ channel instead:  |
+| unsolicited frames, error acks, claim and zone-write      |
+| outcomes. Warning level because the daemon logfile in the |
+| support bundle ceilings at warning. Success paths stay    |
+| silent; repeats are rate limited per key.                 |
+\*---------------------------------------------------------*/
+bool LogitechHIDPP20Controller::DiagActive() const
+{
+    return caps.device_name.find("G560") != std::string::npos;
+}
+
+void LogitechHIDPP20Controller::DiagNote(const char* what, uint32_t key, const char* detail)
+{
+    unsigned int suppressed = 0;
+
+    {
+        std::lock_guard<std::mutex> lock(diag_mutex);
+        std::chrono::steady_clock::time_point now = std::chrono::steady_clock::now();
+        DiagRate& r = diag_rate[key];
+
+        r.seen++;
+
+        if(r.seen > 5 && now - r.last_logged < std::chrono::seconds(60))
+        {
+            r.suppressed++;
+            return;
+        }
+
+        suppressed       = r.suppressed;
+        r.suppressed     = 0;
+        r.last_logged    = now;
+    }
+
+    LOG_WARNING("[G560 diag] %s %s (suppressed %u since last)", what, detail, suppressed);
+}
+
+std::string LogitechHIDPP20Controller::DiagFeatureName(uint8_t idx)
+{
+    for(std::map<uint16_t, uint8_t>::const_iterator it = caps.feature_map.begin();
+        it != caps.feature_map.end(); ++it)
+    {
+        if(it->second == idx)
+        {
+            char b[16];
+            snprintf(b, sizeof(b), "0x%04X", it->first);
+            return std::string(b);
+        }
+    }
+
+    return std::string("?");
+}
+
+void LogitechHIDPP20Controller::DiagLogFrame(const char* src, const uint8_t* buf, int len)
+{
+    if(len < 4)
+    {
+        return;
+    }
+
+    std::string hex;
+    char        b[4];
+
+    for(int i = 0; i < len && i < 20; i++)
+    {
+        snprintf(b, sizeof(b), "%02X", buf[i]);
+        hex += b;
+        hex += (i + 1 < len && i + 1 < 20) ? " " : "";
+    }
+
+    char detail[256];
+    snprintf(detail, sizeof(detail),
+             "%s dev=0x%02X feat=0x%02X(id %s) func=0x%02X raw=%s",
+             src, buf[1], buf[2], DiagFeatureName(buf[2]).c_str(), buf[3], hex.c_str());
+
+    DiagNote("frame", ((uint32_t)buf[2] << 8) | buf[3], detail);
+}
+
+/*---------------------------------------------------------*\
+| Read frames that queued on the hidraw between commands.   |
+| The G560 runs no reader thread, so without this its       |
+| notifications sit unread until the next write, which an   |
+| unchanged color never makes. Read only; sends nothing.    |
+\*---------------------------------------------------------*/
+void LogitechHIDPP20Controller::DiagDrainPending()
+{
+    if(!DiagActive() || reader_running.load() || transport.type != HIDPP20_TRANSPORT_STANDARD)
+    {
+        return;
+    }
+
+    std::lock_guard<std::recursive_mutex> transaction_guard(transaction_mutex);
+
+    std::chrono::steady_clock::time_point now = std::chrono::steady_clock::now();
+
+    if(now - diag_last_drain < std::chrono::milliseconds(250))
+    {
+        return;
+    }
+
+    diag_last_drain = now;
+
+    if(!diag_map_logged)
+    {
+        diag_map_logged = true;
+
+        std::string map;
+        char        b[32];
+
+        for(std::map<uint16_t, uint8_t>::const_iterator it = caps.feature_map.begin();
+            it != caps.feature_map.end(); ++it)
+        {
+            snprintf(b, sizeof(b), "%u=0x%04X ", (unsigned)it->second, it->first);
+            map += b;
+        }
+
+        DiagNote("feature map idx=id", 0xFFFF0000u, map.c_str());
+    }
+
+    for(int i = 0; i < 8; i++)
+    {
+        if(ReadStandardDirect(nullptr, nullptr, nullptr, 0, 1) <= 0)
+        {
+            break;
+        }
+    }
+}
+
 int LogitechHIDPP20Controller::ReadStandardDirect
     (
     uint8_t*    feat_idx_out,
@@ -1170,6 +1300,15 @@ int LogitechHIDPP20Controller::ReadStandardDirect
            response.buffer[0] == LOGITECH_LONG_MESSAGE  ||
            response.buffer[0] == LOGITECH_VERY_LONG_MESSAGE)
         {
+            if(DiagActive() &&
+               (response.device_index != device_index ||
+                response.buffer[2] == 0xFF ||
+                (response.buffer[3] & 0x0F) != HIDPP20_SW_ID))
+            {
+                DiagLogFrame(response.device_index != device_index ? "foreign-index" : "unsolicited-or-error",
+                             response.buffer, result);
+            }
+
             if(response.device_index != device_index)
             {
                 if(++drained > HIDPP20_READ_DRAIN_BUDGET)
@@ -3957,6 +4096,14 @@ int LogitechHIDPP20Controller::SetSWControl(uint8_t mode, uint8_t flags)
     LOG_DEBUG("%s SetSWControl mode=%d flags=0x%02X result=%d",
               LOG_TAG, mode, flags, result);
 
+    if(DiagActive())
+    {
+        char d[96];
+        snprintf(d, sizeof(d), "SetSWControl mode=%d flags=0x%02X result=%d fap_err=0x%02X",
+                 mode, flags, result, last_fap_error_);
+        DiagNote("sw-control", 0xFFFF0001u, d);
+    }
+
     return result;
 }
 
@@ -4074,6 +4221,12 @@ bool LogitechHIDPP20Controller::ClaimSWControlIfNeeded()
         }
 
         sw_control_claimed = true;
+
+        if(DiagActive())
+        {
+            DiagNote("claim", 0xFFFF0004u, "SW control claimed (SetSWControl(1,1) acked)");
+        }
+
         return true;
     }
 
@@ -6114,8 +6267,29 @@ void LogitechHIDPP20Controller::SetZoneEffect
     data[12] = persist ? 0x01 : 0x00;
 
     blankFAPmessage response;
-    SendAckedIntoFAP(caps.idx_rgb_effects, caps.fn_set_effect,
-                     data, 16, response);
+    int             zone_result = SendAckedIntoFAP(caps.idx_rgb_effects, caps.fn_set_effect,
+                                                   data, 16, response);
+
+    if(DiagActive())
+    {
+        bool failed = (zone_result <= 0);
+        bool was_failed;
+
+        {
+            std::lock_guard<std::mutex> lock(diag_mutex);
+            was_failed       = diag_zone_failed;
+            diag_zone_failed = failed;
+        }
+
+        if(failed || was_failed)
+        {
+            char d[128];
+            snprintf(d, sizeof(d), "zone write %s cluster=%u effect=%u persist=%d result=%d fap_err=0x%02X online=%d",
+                     failed ? "FAILED" : "recovered", cluster_idx, effect_idx, persist ? 1 : 0,
+                     zone_result, last_fap_error_, device_online.load() ? 1 : 0);
+            DiagNote("zone-write", failed ? 0xFFFF0002u : 0xFFFF0003u, d);
+        }
+    }
 }
 
 /*---------------------------------------------------------*\
@@ -6414,6 +6588,14 @@ bool LogitechHIDPP20Controller::ReclaimSWControl(const char* reason, bool force)
     | either way); the ClaimSWControlIfNeeded inside it     |
     | no-ops while claimed.                                 |
     \*-----------------------------------------------------*/
+    if(DiagActive())
+    {
+        char d[96];
+        snprintf(d, sizeof(d), "ReclaimSWControl reason=%s force=%d was_claimed=%d",
+                 reason, force ? 1 : 0, sw_control_claimed ? 1 : 0);
+        DiagNote("reclaim", 0xFFFF0005u, d);
+    }
+
     if(force || !sw_control_claimed)
     {
         sw_control_claimed            = false;

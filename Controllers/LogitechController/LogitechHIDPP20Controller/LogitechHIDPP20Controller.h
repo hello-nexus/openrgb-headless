@@ -864,6 +864,15 @@ public:
     bool            QueryExternalPower();
     void            FlushResponseQueue();
 
+    /*-----------------------------------------------------*\
+    | G560 diagnostics (warning-level so they reach the     |
+    | daemon logfile in the support bundle). All no-ops on  |
+    | every other device.                                   |
+    \*-----------------------------------------------------*/
+    bool            DiagActive() const;
+    void            DiagDrainPending();
+    void            DiagNote(const char* what, uint32_t key, const char* detail);
+
 private:
     hid_device*                 dev;
     hid_device*                 dev_perkey_vl;  /* 0x8080: very-long (0x12) write handle (usage 0x0604); nullptr if absent */
@@ -1117,6 +1126,26 @@ private:
     \*-----------------------------------------------------*/
     std::thread*            reader_thread;
     std::atomic<bool>       reader_running;
+
+    /*-----------------------------------------------------*\
+    | G560 diagnostics state: per-key rate limiter, last    |
+    | zone-write outcome, one-shot feature map dump.        |
+    \*-----------------------------------------------------*/
+    struct DiagRate
+    {
+        std::chrono::steady_clock::time_point last_logged;
+        unsigned int                          seen       = 0;
+        unsigned int                          suppressed = 0;
+    };
+
+    std::mutex                      diag_mutex;
+    std::map<uint32_t, DiagRate>    diag_rate;
+    std::chrono::steady_clock::time_point diag_last_drain;
+    bool                            diag_map_logged  = false;
+    bool                            diag_zone_failed = false;
+
+    void            DiagLogFrame(const char* src, const uint8_t* buf, int len);
+    std::string     DiagFeatureName(uint8_t idx);
     std::mutex              response_mutex;
     std::condition_variable response_cv;
     std::deque<HIDPP20RawMessage> response_queue;
