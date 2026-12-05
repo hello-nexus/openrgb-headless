@@ -102,6 +102,13 @@ public:
         gate_cv.notify_all();
     }
 
+    bool WaitStartedAtLeast(int count, int timeout_ms)
+    {
+        std::unique_lock<std::mutex> lock(gate_mutex);
+
+        return(gate_cv.wait_for(lock, std::chrono::milliseconds(timeout_ms), [this, count]{ return(started >= count); }));
+    }
+
     int StartedCount()
     {
         std::lock_guard<std::mutex> lock(gate_mutex);
@@ -197,22 +204,22 @@ int main()
         CHECK(device.WaitForDeviceCallEnd(60000));
 
         /*-------------------------------------------------*\
-        | The device thread is idle and held. A second      |
-        | update must stay queued: if it were going to      |
-        | start, the thread would have been woken by it     |
-        | and either be writing (a call in flight) or have  |
-        | finished it (the write count would move).         |
+        | The thread was parked inside the first write when |
+        | the hold landed (UpdateUntilStarted) with a       |
+        | second update already queued behind it. Without   |
+        | the hold it would start that second write the     |
+        | moment the first returns. Give it every chance:   |
+        | the gate is open for any number of writes.        |
         \*-------------------------------------------------*/
-        device.UpdateLEDs();
-
-        CHECK(device.WaitForDeviceCallEnd(60000));
+        CHECK(!device.WaitStartedAtLeast(2, 200));
         CHECK(device.WriteCount() == 1);
         CHECK(device.StartedCount() == 1);
         CHECK(device.HasPendingDeviceUpdate());
     }
 
     /*-----------------------------------------------------*\
-    | The ordering the hold exists for: whenever the hold   |
+    | The ordering the hold exists for, as a STRESS check   |
+    | (it cannot prove an interleaving): whenever the hold  |
     | lands, the call is either seen as in flight by the    |
     | wait or never starts. Hammer it from both sides and   |
     | check no write ever starts after the wait returned.   |
