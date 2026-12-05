@@ -2448,6 +2448,8 @@ void RGBController_LogitechHIDPP20::DeviceUpdateLEDs()
     {
         const mode& current = modes[active_mode];
 
+        controller->DiagDrainPending();
+
         bool          full_update = (sent_colors.size() != colors.size());
         bool          is_direct   = (current.name == "Direct");
         uint16_t      period      = SpeedSliderToPeriodMs(current.speed);
