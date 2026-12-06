@@ -75,8 +75,7 @@ bool ASRockGPUSMBusController::WriteBlock(uint8_t command, uint8_t subcommand, c
     if(result < 0)
     {
         /*-------------------------------------------------*\
-        | Warn with the bus return code at most every 10 s, |
-        | a busy MCU can fail thousands of writes           |
+        | Rate limited: a busy MCU NACKs every write         |
         \*-------------------------------------------------*/
         std::chrono::steady_clock::time_point now = std::chrono::steady_clock::now();
 
@@ -84,7 +83,7 @@ bool ASRockGPUSMBusController::WriteBlock(uint8_t command, uint8_t subcommand, c
 
         if((write_failures == 1) || ((now - last_write_failure_log) >= 10s))
         {
-            LOG_WARNING("[ASRock GPU] Write block failed: %d (%u failed writes so far)", result, write_failures);
+            LOG_WARNING("[ASRock GPU] Write block failed: %d (command 0x%02X, channel %d, %u failed writes so far)", result, command, subcommand, write_failures);
             last_write_failure_log = now;
         }
 
@@ -195,8 +194,8 @@ bool ASRockGPUSMBusController::UsesTestedDirect()
 void ASRockGPUSMBusController::SetChannelColor(uint8_t channel_idx, uint8_t red, uint8_t green, uint8_t blue)
 {
     /*-----------------------------------------------------*\
-    | Cards outside the tested set keep the per-channel     |
-    | Direct packet they had before                         |
+    | Per-channel Direct packet for cards whose 0x11 path   |
+    | is untested                                           |
     \*-----------------------------------------------------*/
     if(!tested_direct)
     {
@@ -239,15 +238,11 @@ void ASRockGPUSMBusController::SetChannelMode(uint8_t channel_idx, uint8_t mode,
         0x1A
     };
 
-    if(!WriteBlock(0x10, channel_idx, data, sizeof(data)))
-    {
-        LOG_WARNING("[ASRock GPU] Failed to set mode for channel %d", channel_idx);
-    }
+    WriteBlock(0x10, channel_idx, data, sizeof(data));
 
     /*-----------------------------------------------------*\
-    | Give the MCU time to handle the packet, writes fail   |
-    | until it is done, the Direct mode outputs all LEDs    |
-    | first (about 19 ms), measured on the tested card      |
+    | The MCU NACKs writes until it has handled the packet, |
+    | longest for Direct, which outputs all LEDs first      |
     \*-----------------------------------------------------*/
     if(!tested_direct)
     {

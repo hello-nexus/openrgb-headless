@@ -66,10 +66,14 @@ enum
 };
 
 /*-----------------------------------------------------*\
-| Direct packet sent per channel on cards outside the   |
-| tested set, as before the 0x11 Direct rework          |
+| Direct mode sent per channel on untested cards        |
 \*-----------------------------------------------------*/
 #define ASROCK_GPU_MODE_DIRECT_PER_CHANNEL  0xE1
+
+/*-----------------------------------------------------*\
+| Only card with a hardware-tested 0x11 Direct path     |
+\*-----------------------------------------------------*/
+#define ASROCK_RX9070XT_STEEL_LEGEND_SUB_DEV 0x5403
 
 class ASRockGPUSMBusController
 {

@@ -1,12 +1,9 @@
 /*---------------------------------------------------------*\
 | ASRockGPUDirectTest.cpp                                   |
 |                                                           |
-|   Checks the packets the ASRock GPU controller writes in  |
-|   Direct mode against a recording I2C bus: on the tested  |
-|   card one 0x11 packet when all zones share a color and   |
-|   20 ms before the next write, otherwise Static (0x01)    |
-|   only for changed zones, 5 ms apart; on every other card |
-|   the per-channel 0xE1 packets it sent before.            |
+|   Checks the Direct-mode packets and write pacing of the  |
+|   ASRock GPU controller against a recording I2C bus, for  |
+|   the tested card and for untested cards.                 |
 |                                                           |
 |   Build from the repository root after a normal build:    |
 |     c++ -std=c++17 $(INCPATH of the generated Makefile)  |
@@ -44,8 +41,7 @@ struct Write
 };
 
 /*---------------------------------------------------------*\
-| Records every write and answers the two detection         |
-| queries like an RX 9070 XT (channels 3/6/7, 80/26/26)     |
+| Records every write and answers the detection queries     |
 \*---------------------------------------------------------*/
 class RecordingBus : public i2c_smbus_interface
 {
@@ -149,9 +145,7 @@ int main()
         CHECK(bus.writes.size() >= 1 && IsPacket(bus.writes[0], 3, 0x11, blue));
 
         /*-------------------------------------------------*\
-        | Different colors: Static per channel, the first   |
-        | at least 20 ms after the Direct packet, then at   |
-        | least 5 ms apart                                  |
+        | Different colors: paced Static packet per channel |
         \*-------------------------------------------------*/
         SetColors(device, red, green, blue);
         device->DeviceUpdateLEDs();
@@ -189,13 +183,28 @@ int main()
     }
 
     /*-----------------------------------------------------*\
-    | Card outside the tested set: per-channel 0xE1, every  |
-    | channel on every update, as before                    |
+    | Untested card: per-channel 0xE1 on every update       |
     \*-----------------------------------------------------*/
     {
         RecordingBus bus;
         RGBController_ASRockGPUSMBus* device = MakeDevice(bus, false);
 
+        /*-------------------------------------------------*\
+        | Mode switch to Direct: unpaced 0xE1 per channel   |
+        \*-------------------------------------------------*/
+        SetColors(device, red, green, blue);
+        device->DeviceUpdateMode();
+
+        CHECK(bus.writes.size() == 3);
+        if(bus.writes.size() == 3)
+        {
+            CHECK(IsPacket(bus.writes[0], 3, 0xE1, red));
+            CHECK(IsPacket(bus.writes[1], 6, 0xE1, green));
+            CHECK(IsPacket(bus.writes[2], 7, 0xE1, blue));
+            CHECK(MsBetween(bus.writes[0], bus.writes[2]) < 10);
+        }
+
+        bus.writes.clear();
         SetColors(device, blue, blue, blue);
         device->DeviceUpdateLEDs();
 
