@@ -18,12 +18,14 @@
 
 using namespace std::chrono_literals;
 
-ASRockGPUSMBusController::ASRockGPUSMBusController(i2c_smbus_interface* bus, asrock_gpu_dev_id dev, std::string name)
+ASRockGPUSMBusController::ASRockGPUSMBusController(i2c_smbus_interface* bus, asrock_gpu_dev_id dev, std::string name, bool tested_direct)
 {
-    this->bus          = bus;
-    this->dev          = dev;
-    this->device_name  = name;
-    this->num_channels = 0;
+    this->bus            = bus;
+    this->dev            = dev;
+    this->device_name    = name;
+    this->num_channels   = 0;
+    this->tested_direct  = tested_direct;
+    this->write_failures = 0;
 
     memset(enabled_channels, 0, sizeof(enabled_channels));
 }
@@ -72,7 +74,20 @@ bool ASRockGPUSMBusController::WriteBlock(uint8_t command, uint8_t subcommand, c
 
     if(result < 0)
     {
-        LOG_DEBUG("[ASRock GPU] Write block failed: %d", result);
+        /*-------------------------------------------------*\
+        | Warn with the bus return code at most every 10 s, |
+        | a busy MCU can fail thousands of writes           |
+        \*-------------------------------------------------*/
+        std::chrono::steady_clock::time_point now = std::chrono::steady_clock::now();
+
+        write_failures++;
+
+        if((write_failures == 1) || ((now - last_write_failure_log) >= 10s))
+        {
+            LOG_WARNING("[ASRock GPU] Write block failed: %d (%u failed writes so far)", result, write_failures);
+            last_write_failure_log = now;
+        }
+
         return(false);
     }
 
@@ -172,8 +187,23 @@ bool ASRockGPUSMBusController::DetectChannels()
     return(num_channels > 0);
 }
 
+bool ASRockGPUSMBusController::UsesTestedDirect()
+{
+    return(tested_direct);
+}
+
 void ASRockGPUSMBusController::SetChannelColor(uint8_t channel_idx, uint8_t red, uint8_t green, uint8_t blue)
 {
+    /*-----------------------------------------------------*\
+    | Cards outside the tested set keep the per-channel     |
+    | Direct packet they had before                         |
+    \*-----------------------------------------------------*/
+    if(!tested_direct)
+    {
+        SetChannelMode(channel_idx, ASROCK_GPU_MODE_DIRECT_PER_CHANNEL, ASROCK_GPU_SPEED_DEFAULT, ASROCK_GPU_BRIGHTNESS_DEFAULT, red, green, blue);
+        return;
+    }
+
     /*-----------------------------------------------------*\
     | Static is the only mode that sets the color of a      |
     | single channel, the Direct mode is applied to all     |
@@ -217,8 +247,13 @@ void ASRockGPUSMBusController::SetChannelMode(uint8_t channel_idx, uint8_t mode,
     /*-----------------------------------------------------*\
     | Give the MCU time to handle the packet, writes fail   |
     | until it is done, the Direct mode outputs all LEDs    |
-    | first (about 19 ms)                                   |
+    | first (about 19 ms), measured on the tested card      |
     \*-----------------------------------------------------*/
+    if(!tested_direct)
+    {
+        return;
+    }
+
     if(mode == ASROCK_GPU_MODE_DIRECT)
     {
         std::this_thread::sleep_for(20ms);

@@ -294,7 +294,7 @@ void RGBController_ASRockGPUSMBus::DeviceUpdateLEDs()
     | If all zones show the same Direct color, send it with |
     | one Direct packet, it doesn't flicker                 |
     \*-----------------------------------------------------*/
-    if(AllZonesDirectSameColor())
+    if(controller->UsesTestedDirect() && AllZonesDirectSameColor())
     {
         controller->SetAllChannelsColor(RGBGetRValue(colors[0]), RGBGetGValue(colors[0]), RGBGetBValue(colors[0]));
 
@@ -333,7 +333,7 @@ void RGBController_ASRockGPUSMBus::DeviceUpdateSingleLED(int led)
 
 void RGBController_ASRockGPUSMBus::DeviceUpdateMode()
 {
-    if(modes[active_mode].value == ASROCK_GPU_MODE_DIRECT)
+    if(controller->UsesTestedDirect() && (modes[active_mode].value == ASROCK_GPU_MODE_DIRECT))
     {
         /*-------------------------------------------------*\
         | Zones with their own mode first, the Direct       |
@@ -379,7 +379,7 @@ void RGBController_ASRockGPUSMBus::DeviceUpdateZoneMode(int zone)
         | Every packet can disturb the LED output of the    |
         | MCU for a frame, so only send changed colors      |
         \*-------------------------------------------------*/
-        if(sent_colors_valid[zone] && (sent_colors[zone] == color))
+        if(controller->UsesTestedDirect() && sent_colors_valid[zone] && (sent_colors[zone] == color))
         {
             return;
         }

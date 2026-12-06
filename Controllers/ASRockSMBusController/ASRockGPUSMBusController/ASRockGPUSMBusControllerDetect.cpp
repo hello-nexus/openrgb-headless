@@ -34,7 +34,14 @@ DetectedControllers DetectASRockGPUSMBusControllers(i2c_smbus_interface* bus, ui
 
     LOG_DEBUG("[ASRock GPU] Checking GPU I2C bus for RGB controller at 0x%02X", address);
 
-    ASRockGPUSMBusController* controller = new ASRockGPUSMBusController(bus, address, name);
+    /*-----------------------------------------------------*\
+    | The 0x11 Direct packet, its write timing and the      |
+    | per-zone Static path were measured on the RX 9070 XT  |
+    | Steel Legend only, other cards keep their old Direct  |
+    \*-----------------------------------------------------*/
+    bool tested_direct = (bus->info.pci_subsystem_vendor == ASROCK_SUB_VEN) && (bus->info.pci_subsystem_device == 0x5403);
+
+    ASRockGPUSMBusController* controller = new ASRockGPUSMBusController(bus, address, name, tested_direct);
 
     if(controller->DetectChannels())
     {

@@ -11,6 +11,7 @@
 
 #pragma once
 
+#include <chrono>
 #include <string>
 #include "i2c_smbus.h"
 
@@ -64,10 +65,16 @@ enum
     ASROCK_GPU_MODE_DIRECT              = 0x11,
 };
 
+/*-----------------------------------------------------*\
+| Direct packet sent per channel on cards outside the   |
+| tested set, as before the 0x11 Direct rework          |
+\*-----------------------------------------------------*/
+#define ASROCK_GPU_MODE_DIRECT_PER_CHANNEL  0xE1
+
 class ASRockGPUSMBusController
 {
 public:
-    ASRockGPUSMBusController(i2c_smbus_interface* bus, asrock_gpu_dev_id dev, std::string name);
+    ASRockGPUSMBusController(i2c_smbus_interface* bus, asrock_gpu_dev_id dev, std::string name, bool tested_direct);
     ~ASRockGPUSMBusController();
 
     std::string GetDeviceLocation();
@@ -78,6 +85,7 @@ public:
     void        SetChannelMode(uint8_t channel_idx, uint8_t mode, uint8_t speed, uint8_t brightness, uint8_t red, uint8_t green, uint8_t blue);
     void        SaveConfig();
     bool        DetectChannels();
+    bool        UsesTestedDirect();
 
     uint8_t     enabled_channels[16];
     uint8_t     num_channels;
@@ -86,6 +94,9 @@ private:
     i2c_smbus_interface* bus;
     asrock_gpu_dev_id    dev;
     std::string          device_name;
+    bool                 tested_direct;
+    unsigned int         write_failures;
+    std::chrono::steady_clock::time_point last_write_failure_log;
 
     bool        WriteBlock(uint8_t command, uint8_t subcommand, const uint8_t* data, uint8_t len);
     bool        ReadBlock(uint8_t* response, uint8_t len);
