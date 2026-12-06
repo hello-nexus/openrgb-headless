@@ -2219,6 +2219,12 @@ void RGBController_LogitechHIDPP20::DeviceUpdateLEDs()
     }
 
     /*-----------------------------------------------------*\
+    | G560 only: clear unread notifications first so the    |
+    | claim and zone acks below do not read stale frames.   |
+    \*-----------------------------------------------------*/
+    controller->DrainPendingInput();
+
+    /*-----------------------------------------------------*\
     | Ensure SW control is claimed on the first real        |
     | color push, safe here because the buffer holds        |
     | actual colors.                                        |

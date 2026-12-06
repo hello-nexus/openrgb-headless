@@ -105,6 +105,7 @@ typedef struct
     std::condition_variable                             start_cv;
     std::thread*                                        thread;
     std::atomic<bool>                                   online;
+    bool                                                busy;           /* a popped packet is still being handled, guarded by queue_mutex */
 } NetworkServerControllerThread;
 
 class NetworkServer
@@ -185,6 +186,7 @@ private:
     std::string                         server_name;
     std::atomic<bool>                   server_online;
     std::atomic<bool>                   server_listening;
+    std::atomic<bool>                   graceful_exit_requested;
     SOCKET                              server_sock[MAXSOCK];
     int                                 socket_count;
 
@@ -297,6 +299,8 @@ private:
 
     NetPacketStatus                     ProcessRequest_NexusCooling(NetworkClientInfo* client_info, unsigned int packet_id, unsigned int data_size, unsigned char* data_ptr, unsigned int controller_id);
     NetPacketStatus                     ProcessRequest_NexusWriteHealth(NetworkClientInfo* client_info, unsigned int controller_id);
+    NetPacketStatus                     ProcessRequest_NexusGracefulExit(NetworkClientInfo* client_info, unsigned int dev_id, unsigned int data_size, unsigned char* data_ptr);
+    bool                                WaitForControllerQueues(std::chrono::steady_clock::time_point deadline);
 
     NetPacketStatus                     ProcessRequest_RGBController_AddSegment(NetworkClientInfo* client_info, unsigned int data_size, unsigned char* data_ptr, unsigned int controller_id);
     NetPacketStatus                     ProcessRequest_RGBController_ClearSegments(NetworkClientInfo* client_info, unsigned int data_size, unsigned char* data_ptr, unsigned int controller_id);

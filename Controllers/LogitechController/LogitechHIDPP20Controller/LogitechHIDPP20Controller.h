@@ -864,6 +864,13 @@ public:
     bool            QueryExternalPower();
     void            FlushResponseQueue();
 
+    /*-----------------------------------------------------*\
+    | G560 only: discard unread HID++ frames before a zone  |
+    | update; rate-limited warning lines. No-ops on every   |
+    | other device.                                         |
+    \*-----------------------------------------------------*/
+    void            DrainPendingInput();
+
 private:
     hid_device*                 dev;
     hid_device*                 dev_perkey_vl;  /* 0x8080: very-long (0x12) write handle (usage 0x0604); nullptr if absent */
@@ -1117,6 +1124,26 @@ private:
     \*-----------------------------------------------------*/
     std::thread*            reader_thread;
     std::atomic<bool>       reader_running;
+
+    /*-----------------------------------------------------*\
+    | G560 state: per-key log rate limiter, last zone-write |
+    | outcome, last drain time.                             |
+    \*-----------------------------------------------------*/
+    struct LogRate
+    {
+        std::chrono::steady_clock::time_point last_logged;
+        unsigned int                          seen       = 0;
+        unsigned int                          suppressed = 0;
+    };
+
+    bool            IsG560Speaker() const;
+    void            LogLimited(uint32_t key, const char* what, const char* detail);
+
+    std::mutex                      log_mutex;
+    std::map<uint32_t, LogRate>     log_rate;
+    std::chrono::steady_clock::time_point last_drain;
+    bool                            zone_write_failed = false;
+
     std::mutex              response_mutex;
     std::condition_variable response_cv;
     std::deque<HIDPP20RawMessage> response_queue;

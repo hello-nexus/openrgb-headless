@@ -1089,6 +1089,120 @@ int LogitechHIDPP20Controller::SendVeryLongFrame
     return result;
 }
 
+/*---------------------------------------------------------*\
+| G560 speaker: a game's audio makes the speaker emit HID++ |
+| notifications. It runs no reader thread and skips         |
+| unchanged zones, so nothing reads them, and the stale     |
+| frames desync later acks until the speaker drops host     |
+| control and shows its saved mode. Lines are warning level |
+| because the daemon logfile in the support bundle ceilings |
+| there; only failures and the drain summary log, and       |
+| repeats are rate limited per key.                         |
+\*---------------------------------------------------------*/
+bool LogitechHIDPP20Controller::IsG560Speaker() const
+{
+    return caps.device_name.find("G560") != std::string::npos;
+}
+
+void LogitechHIDPP20Controller::LogLimited(uint32_t key, const char* what, const char* detail)
+{
+    unsigned int suppressed = 0;
+
+    {
+        std::lock_guard<std::mutex> lock(log_mutex);
+        std::chrono::steady_clock::time_point now = std::chrono::steady_clock::now();
+        LogRate& r = log_rate[key];
+
+        r.seen++;
+
+        if(r.seen > 5 && now - r.last_logged < std::chrono::seconds(60))
+        {
+            r.suppressed++;
+            return;
+        }
+
+        suppressed       = r.suppressed;
+        r.suppressed     = 0;
+        r.last_logged    = now;
+    }
+
+    LOG_WARNING("%s [G560] %s %s (suppressed %u since last)", LOG_TAG, what, detail, suppressed);
+}
+
+/*---------------------------------------------------------*\
+| Read and discard frames queued on the hidraw. Read only;  |
+| sends nothing. Each read waits a short nonzero timeout, so|
+| the empty read that ends the drain can block for about one|
+| timer tick on Windows while the transaction lock is held. |
+| The time cap and frame cap bound it while frames keep     |
+| arriving. At most one drain per interval.                 |
+\*---------------------------------------------------------*/
+void LogitechHIDPP20Controller::DrainPendingInput()
+{
+    // nonzero: on Windows a zero-timeout hidapi read can report empty while an overlapped read of a queued report is still completing
+    static const int  DRAIN_READ_TIMEOUT_MS = 1;
+    static const int  DRAIN_MAX_FRAMES      = 64;
+    static const long DRAIN_CAP_MS          = 250;
+    static const long DRAIN_INTERVAL_MS     = 250;
+
+    if(!IsG560Speaker() || reader_running.load() || transport.type != HIDPP20_TRANSPORT_STANDARD || dev == nullptr)
+    {
+        return;
+    }
+
+    std::lock_guard<std::recursive_mutex> transaction_guard(transaction_mutex);
+
+    std::chrono::steady_clock::time_point start = std::chrono::steady_clock::now();
+
+    if(start - last_drain < std::chrono::milliseconds(DRAIN_INTERVAL_MS))
+    {
+        return;
+    }
+
+    last_drain = start;
+
+    int     frames     = 0;
+    uint8_t first_feat = 0;
+    uint8_t first_func = 0;
+    uint8_t buf[64];
+
+    int reads = 0;
+
+    while(reads < DRAIN_MAX_FRAMES &&
+          std::chrono::steady_clock::now() - start < std::chrono::milliseconds(DRAIN_CAP_MS))
+    {
+        int result = hid_read_timeout(dev, buf, sizeof(buf), DRAIN_READ_TIMEOUT_MS);
+
+        if(result <= 0)
+        {
+            break;
+        }
+
+        reads++;
+
+        if(result >= 4 &&
+           (buf[0] == LOGITECH_SHORT_MESSAGE || buf[0] == LOGITECH_LONG_MESSAGE ||
+            buf[0] == LOGITECH_VERY_LONG_MESSAGE))
+        {
+            if(frames == 0)
+            {
+                first_feat = buf[2];
+                first_func = buf[3];
+            }
+
+            frames++;
+        }
+    }
+
+    if(frames > 0)
+    {
+        char d[96];
+        snprintf(d, sizeof(d), "drained %d unread frames, first feat_idx=0x%02X func=0x%02X",
+                 frames, first_feat, first_func);
+        LogLimited(0xFFFF0000u, "input", d);
+    }
+}
+
 int LogitechHIDPP20Controller::ReadStandardDirect
     (
     uint8_t*    feat_idx_out,
@@ -4070,6 +4184,15 @@ bool LogitechHIDPP20Controller::ClaimSWControlIfNeeded()
         {
             LOG_DEBUG("%s 0x8070 SetSWControl(1,1) claim failed (result=%d)",
                       LOG_TAG, sw_result);
+
+            if(IsG560Speaker())
+            {
+                char d[96];
+                snprintf(d, sizeof(d), "SW control claim failed result=%d fap_err=0x%02X",
+                         sw_result, last_fap_error_);
+                LogLimited(0xFFFF0004u, "claim", d);
+            }
+
             return false;
         }
 
@@ -6114,8 +6237,29 @@ void LogitechHIDPP20Controller::SetZoneEffect
     data[12] = persist ? 0x01 : 0x00;
 
     blankFAPmessage response;
-    SendAckedIntoFAP(caps.idx_rgb_effects, caps.fn_set_effect,
-                     data, 16, response);
+    int             zone_result = SendAckedIntoFAP(caps.idx_rgb_effects, caps.fn_set_effect,
+                                                   data, 16, response);
+
+    if(IsG560Speaker())
+    {
+        bool failed = (zone_result <= 0);
+        bool was_failed;
+
+        {
+            std::lock_guard<std::mutex> lock(log_mutex);
+            was_failed       = zone_write_failed;
+            zone_write_failed = failed;
+        }
+
+        if(failed || was_failed)
+        {
+            char d[128];
+            snprintf(d, sizeof(d), "zone write %s cluster=%u effect=%u persist=%d result=%d fap_err=0x%02X online=%d",
+                     failed ? "FAILED" : "recovered", cluster_idx, effect_idx, persist ? 1 : 0,
+                     zone_result, last_fap_error_, device_online.load() ? 1 : 0);
+            LogLimited(failed ? 0xFFFF0002u : 0xFFFF0003u, "zone-write", d);
+        }
+    }
 }
 
 /*---------------------------------------------------------*\

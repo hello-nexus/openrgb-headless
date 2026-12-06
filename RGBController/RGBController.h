@@ -60,6 +60,8 @@ public:
     \*-----------------------------------------------------*/
     uint32_t                GetWriteFailures();
     uint32_t                GetWriteSuccesses();
+    unsigned int            GetLastDeviceUpdateMs();
+    bool                    HasPendingDeviceUpdate();
     std::chrono::steady_clock::time_point
                             GetLastWriteFailureTime();
 
@@ -195,6 +197,9 @@ public:
     void                    Shutdown();
 
     void                    WaitForDeviceUpdate();
+    bool                    WaitForDeviceUpdate(unsigned int timeout_ms);
+    void                    HoldDeviceCalls();
+    bool                    WaitForDeviceCallEnd(unsigned int timeout_ms);
 
     void                    UpdateLEDs();
     void                    UpdateZoneLEDs(int zone);
@@ -342,6 +347,7 @@ private:
     std::atomic<bool>       CallFlag_UpdateLEDs;
     std::atomic<bool>       CallFlag_UpdateMode;
     std::atomic<bool>       DeviceThreadRunning;
+    bool                    DeviceCallsHeld = false;    /* guarded by DeviceCallMutex */
     std::condition_variable DeviceCallCV;
 
     /*-----------------------------------------------------*\
@@ -366,6 +372,7 @@ private:
     \*-----------------------------------------------------*/
     std::chrono::steady_clock::time_point   slow_update_log_time;
     unsigned int                            slow_update_suppressed = 0;
+    std::atomic<unsigned int>               last_update_ms{0};
 
     void                    LogSlowDeviceUpdate(const char* call, std::chrono::steady_clock::time_point start);
 

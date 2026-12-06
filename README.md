@@ -115,6 +115,23 @@ Everything that's not GUI-bound:
   Counters start at zero when the controller is created and wrap at 2^32. An
   unknown controller ID gets an invalid-ID ACK, and a daemon without this
   packet answers it with an unsupported ACK.
+- **Graceful exit over the SDK**: `NET_PACKET_ID_NEXUS_GRACEFUL_EXIT` (40003),
+  protocol 6 and up, with an optional body of one little-endian `uint32` budget
+  in milliseconds (default 1000, held to 50..10000). The server stops accepting
+  device-write packets (they get a not-allowed ACK), waits until every
+  controller's packet queue is empty, then until every controller's device
+  thread has finished its pending write (`RGBController::WaitForDeviceUpdate`
+  with the budget as its bound), sends an ACK and exits the process. The ACK is
+  OK and the exit code 0 when everything drained, generic-error and exit code 3
+  when the budget ran out first. The exit skips controller destructors and the
+  exit profile so nothing writes to a device after the drain, which is also what
+  a forced kill does; the difference is that no queued write is lost. A daemon
+  without this packet answers it with an unsupported ACK, which is how a client
+  detects it. The contract is for a single writing client: the client sends
+  nothing after the request (unread bytes at exit can turn the close into a
+  reset that drops the ACK), and writes from other clients, cooling hand-backs
+  and controller worker threads are not covered by the drain.
+  `tests/GracefulExitDrainTest.cpp` checks the controller wait.
 
 ## License
 

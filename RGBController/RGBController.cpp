@@ -2089,6 +2089,8 @@ void RGBController::LogSlowDeviceUpdate(const char* call, std::chrono::steady_cl
     std::chrono::steady_clock::time_point now = std::chrono::steady_clock::now();
     long long elapsed_ms = std::chrono::duration_cast<std::chrono::milliseconds>(now - start).count();
 
+    last_update_ms = (unsigned int)elapsed_ms;
+
     if(elapsed_ms <= SLOW_DEVICE_UPDATE_MS)
     {
         return;
@@ -2106,7 +2108,45 @@ void RGBController::LogSlowDeviceUpdate(const char* call, std::chrono::steady_cl
     slow_update_suppressed  = 0;
 }
 
+void RGBController::HoldDeviceCalls()
+{
+    /*-----------------------------------------------------*\
+    | No further queued update starts; one already running  |
+    | is left to finish. Not undone: the process exits.     |
+    \*-----------------------------------------------------*/
+    {
+        std::lock_guard<std::mutex> hold_lock(DeviceCallMutex);
+        DeviceCallsHeld = true;
+    }
+
+    WakeDeviceCallThread();
+}
+
+bool RGBController::WaitForDeviceCallEnd(unsigned int timeout_ms)
+{
+    std::unique_lock<std::mutex> wait_lock(DeviceCallMutex);
+
+    return(DeviceCallDone.wait_for(wait_lock, std::chrono::milliseconds(timeout_ms), [this]{ return(!DeviceCallActive); }));
+}
+
+unsigned int RGBController::GetLastDeviceUpdateMs()
+{
+    return(last_update_ms.load());
+}
+
+bool RGBController::HasPendingDeviceUpdate()
+{
+    std::lock_guard<std::mutex> state_lock(DeviceCallMutex);
+
+    return(CallFlag_UpdateLEDs.load() || CallFlag_UpdateMode.load() || DeviceCallActive);
+}
+
 void RGBController::WaitForDeviceUpdate()
+{
+    WaitForDeviceUpdate(DEVICE_UPDATE_WAIT_TIMEOUT_MS);
+}
+
+bool RGBController::WaitForDeviceUpdate(unsigned int timeout_ms)
 {
     /*-----------------------------------------------------*\
     | Wait until the device thread has no queued updates    |
@@ -2116,7 +2156,7 @@ void RGBController::WaitForDeviceUpdate()
     \*-----------------------------------------------------*/
     std::unique_lock<std::mutex> wait_lock(DeviceCallMutex);
 
-    bool update_complete = DeviceCallDone.wait_for(wait_lock, std::chrono::milliseconds(DEVICE_UPDATE_WAIT_TIMEOUT_MS), [this]
+    bool update_complete = DeviceCallDone.wait_for(wait_lock, std::chrono::milliseconds(timeout_ms), [this]
     {
         return(!CallFlag_UpdateLEDs.load() && !CallFlag_UpdateMode.load() && !DeviceCallActive);
     });
@@ -2125,6 +2165,8 @@ void RGBController::WaitForDeviceUpdate()
     {
         LOG_WARNING("[RGBController] %s: Timed out waiting for pending device updates", name.c_str());
     }
+
+    return(update_complete);
 }
 
 void RGBController::UpdateLEDs()
@@ -2218,8 +2260,18 @@ void RGBController::DeviceCallThreadFunction()
         | is inadvertently executed out of order, which can |
         | lead to the LED color being dropped.              |
         \*-------------------------------------------------*/
-        bool update_mode = CallFlag_UpdateMode.load();
-        bool update_leds = CallFlag_UpdateLEDs.load();
+        /*-------------------------------------------------*\
+        | The decision to start and the busy mark are one   |
+        | step under DeviceCallMutex, as is HoldDeviceCalls |
+        | and the wait for a call to end: a call is either  |
+        | seen as started or never starts                   |
+        \*-------------------------------------------------*/
+        bool update_mode;
+        bool update_leds;
+
+        DeviceCallMutex.lock();
+        update_mode = CallFlag_UpdateMode.load() && !DeviceCallsHeld;
+        update_leds = CallFlag_UpdateLEDs.load() && !DeviceCallsHeld;
 
         /*-------------------------------------------------*\
         | Mark the device thread busy before starting the   |
@@ -2228,10 +2280,9 @@ void RGBController::DeviceCallThreadFunction()
         \*-------------------------------------------------*/
         if(update_mode || update_leds)
         {
-            DeviceCallMutex.lock();
             DeviceCallActive = true;
-            DeviceCallMutex.unlock();
         }
+        DeviceCallMutex.unlock();
 
         if(update_mode == true)
         {
@@ -2308,7 +2359,7 @@ void RGBController::DeviceCallThreadFunction()
         | flag was set while the updates above ran.         |
         \*-------------------------------------------------*/
         std::unique_lock<std::mutex> wake_lock(DeviceCallMutex);
-        DeviceCallCV.wait(wake_lock, [this]{ return(CallFlag_UpdateLEDs.load() || CallFlag_UpdateMode.load() || !DeviceThreadRunning.load()); });
+        DeviceCallCV.wait(wake_lock, [this]{ return(((CallFlag_UpdateLEDs.load() || CallFlag_UpdateMode.load()) && !DeviceCallsHeld) || !DeviceThreadRunning.load()); });
     }
 }
 
