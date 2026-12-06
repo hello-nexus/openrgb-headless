@@ -2051,12 +2051,13 @@ const corsair_v2_device** corsair_v2_device_list = corsair_v2_device_list_data;
 |  HOST DPI LIST                                                            |
 |                                                                           |
 |  Dark Core RGB Pro and Pro SE: the indicator covers the three DPI dots;   |
-|  the status LED after them stays with the user's lighting.                |
+|  the status LED after them stays with the user's lighting.  Like the      |
+|  firmware, DPI up stops at the last enabled stage and down at the first.  |
 \*-------------------------------------------------------------------------*/
 const corsair_v2_dpi_device corsair_v2_dpi_device_list[] =
 {
-    {   CORSAIR_DARK_CORE_RGB_PRO_PID,          5,  6,  8,  3,  true    },
-    {   CORSAIR_DARK_CORE_RGB_PRO_WIRED_PID,    5,  6,  8,  3,  true    },
+    {   CORSAIR_DARK_CORE_RGB_PRO_PID,          5,  6,  8,  3,  false   },
+    {   CORSAIR_DARK_CORE_RGB_PRO_WIRED_PID,    5,  6,  8,  3,  false   },
 };
 
 const unsigned int CORSAIR_V2_DPI_DEVICE_COUNT = (sizeof(corsair_v2_dpi_device_list) / sizeof(corsair_v2_dpi_device_list[ 0 ]));
