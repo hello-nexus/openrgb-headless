@@ -128,3 +128,22 @@ typedef struct
 \*-----------------------------------------------------*/
 extern const unsigned int CORSAIR_V2_DEVICE_COUNT;
 extern const corsair_v2_device** corsair_v2_device_list;
+
+/*-----------------------------------------------------*\
+| Mice whose DPI stages the host steps while they are   |
+|   in software lighting mode.  The button bits index   |
+|   the bit field of the button report, the indicator   |
+|   LEDs are frame positions of the DPI dots.           |
+\*-----------------------------------------------------*/
+typedef struct
+{
+    uint16_t                            pid;
+    uint8_t                             dpi_up_bit;
+    uint8_t                             dpi_down_bit;
+    uint8_t                             indicator_first;
+    uint8_t                             indicator_count;
+    bool                                wrap;
+}   corsair_v2_dpi_device;
+
+extern const unsigned int CORSAIR_V2_DPI_DEVICE_COUNT;
+extern const corsair_v2_dpi_device corsair_v2_dpi_device_list[];

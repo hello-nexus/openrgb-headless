@@ -10,6 +10,7 @@
 /*---------------------------------------------------------*\
 | OpenRGB includes                                          |
 \*---------------------------------------------------------*/
+#include <cwchar>
 #include <hidapi.h>
 #include "DetectionManager.h"
 #include "LogManager.h"
@@ -27,6 +28,64 @@
 | Corsair vendor ID                                         |
 \*---------------------------------------------------------*/
 #define CORSAIR_VID                                 0x1B1C
+
+/*---------------------------------------------------------*\
+| Finds the button report collection of the same mouse as   |
+|   info: same VID/PID and serial number.  Without serial   |
+|   numbers it is used only when exactly one exists, so two |
+|   identical mice are never crossed.  Returns an empty     |
+|   string when no single collection matches.               |
+\*---------------------------------------------------------*/
+static std::string FindCorsairV2ButtonReportPath(hid_device_info* info)
+{
+    std::string         path;
+    int                 matches     = 0;
+    bool                by_serial   = (info->serial_number != NULL) && (info->serial_number[0] != 0);
+    hid_device_info*    devs        = hid_enumerate(info->vendor_id, info->product_id);
+
+    for(hid_device_info* cur = devs; cur != NULL; cur = cur->next)
+    {
+        if(cur->interface_number != CORSAIR_V2_DPI_EVENT_INTERFACE
+        || cur->usage_page       != CORSAIR_V2_DPI_EVENT_USAGE_PAGE
+        || cur->usage            != CORSAIR_V2_DPI_EVENT_USAGE)
+        {
+            continue;
+        }
+
+        if(by_serial && (cur->serial_number == NULL || wcscmp(cur->serial_number, info->serial_number) != 0))
+        {
+            continue;
+        }
+
+        path                    = cur->path;
+        matches++;
+    }
+
+    hid_free_enumeration(devs);
+
+    if(matches != 1)
+    {
+        path.clear();
+    }
+
+    return(path);
+}
+
+/*---------------------------------------------------------*\
+| Mice in the host DPI list get their DPI buttons handled   |
+|   on the host while in software lighting mode             |
+\*---------------------------------------------------------*/
+static void StartCorsairV2HostDpi(CorsairPeripheralV2Controller* controller, hid_device_info* info)
+{
+    if(controller->GetDpiDevice() == nullptr)
+    {
+        return;
+    }
+
+    std::string path = FindCorsairV2ButtonReportPath(info);
+
+    controller->StartHostDpi(path.empty() ? nullptr : path.c_str());
+}
 
 DetectedControllers DetectCorsairV2HardwareControllers(hid_device_info* info, const std::string& name)
 {
@@ -51,6 +110,8 @@ DetectedControllers DetectCorsairV2HardwareControllers(hid_device_info* info, co
             delete controller;
             return(detected_controllers);
         }
+
+        StartCorsairV2HostDpi(controller, info);
 
         RGBController_CorsairV2HW*          rgb_controller  = new RGBController_CorsairV2HW(controller);
 
@@ -77,6 +138,8 @@ DetectedControllers DetectCorsairV2SoftwareControllers(hid_device_info* info, co
             delete controller;
             return(detected_controllers);
         }
+
+        StartCorsairV2HostDpi(controller, info);
 
         RGBController_CorsairV2SW*          rgb_controller  = new RGBController_CorsairV2SW(controller);
 

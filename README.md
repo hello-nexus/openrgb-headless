@@ -132,6 +132,15 @@ Everything that's not GUI-bound:
   reset that drops the ACK), and writes from other clients, cooling hand-backs
   and controller worker threads are not covered by the drain.
   `tests/GracefulExitDrainTest.cpp` checks the controller wait.
+- **Corsair V2 mouse DPI buttons in software mode**: software lighting mode
+  stops the mouse firmware acting on its DPI buttons. For the mice in
+  `corsair_v2_dpi_device_list` (Dark Core RGB Pro and Pro SE) the controller
+  reads the button reports from the mouse's interface 2 collection (usage page
+  0xFF42, usage 0x0002), steps through the stages and enabled-stage mask
+  stored on the mouse, writes the new stage back to it, and draws the stage on
+  the DPI dots in the stage's stored color. A mouse without that collection or
+  with unreadable stages is left as before. `tests/CorsairPeripheralV2DpiTest.cpp`
+  checks the report parsing and stage stepping.
 
 ## License
 

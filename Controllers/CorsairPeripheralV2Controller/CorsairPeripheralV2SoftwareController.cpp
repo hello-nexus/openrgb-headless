@@ -20,12 +20,16 @@ CorsairPeripheralV2SWController::CorsairPeripheralV2SWController(hid_device* dev
 
 CorsairPeripheralV2SWController::~CorsairPeripheralV2SWController()
 {
-
+    /*---------------------------------------------------------*\
+    | The DPI thread writes frames through WriteFrame, so stop  |
+    |   it while this class still exists                        |
+    \*---------------------------------------------------------*/
+    StopHostDpi();
 }
 
-void CorsairPeripheralV2SWController::SetLedsDirect(std::vector<RGBColor *>colors)
+void CorsairPeripheralV2SWController::WriteFrame(std::vector<RGBColor>& values)
 {
-    uint16_t count          = (uint16_t)colors.size();
+    uint16_t count          = (uint16_t)values.size();
     uint16_t green          = count;
     uint16_t blue           = count * 2;
     uint16_t length         = count * 3;
@@ -35,7 +39,7 @@ void CorsairPeripheralV2SWController::SetLedsDirect(std::vector<RGBColor *>color
 
     for(std::size_t i = 0; i < count; i++)
     {
-        RGBColor color      = *colors[i];
+        RGBColor color      = values[i];
 
         buffer[i]           = RGBGetRValue(color);
         buffer[green + i]   = RGBGetGValue(color);
