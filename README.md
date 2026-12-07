@@ -123,15 +123,36 @@ Everything that's not GUI-bound:
   thread has finished its pending write (`RGBController::WaitForDeviceUpdate`
   with the budget as its bound), sends an ACK and exits the process. The ACK is
   OK and the exit code 0 when everything drained, generic-error and exit code 3
-  when the budget ran out first. The exit skips controller destructors and the
-  exit profile so nothing writes to a device after the drain, which is also what
-  a forced kill does; the difference is that no queued write is lost. A daemon
-  without this packet answers it with an unsupported ACK, which is how a client
-  detects it. The contract is for a single writing client: the client sends
+  when the budget ran out first. The drain gets the budget less a release share
+  (a third, at most 150 ms) plus whatever it leaves unused. After the ACK every
+  controller is deleted on worker threads, one per HID path (controllers on the
+  same path, and all controllers with no path, are deleted in order), so each
+  driver's destructor hands its device back to its firmware (a Corsair V2
+  peripheral sets hardware mode). Queued updates stay held, so the destructors'
+  hand-backs are the only writes after the drain. The release is waited for up
+  to the end of the budget, none starts after it, and the process then exits
+  with `std::_Exit` either way: static destructors, `atexit` handlers and the
+  exit profile never run. Exit code 4 means a release was still running at the
+  deadline and may have been cut mid-transaction (the client should reclaim a
+  bus mutex as after a kill). A daemon without this packet answers it with an
+  unsupported ACK, which is how a client detects it. The contract is for a single writing client: the client sends
   nothing after the request (unread bytes at exit can turn the close into a
   reset that drops the ACK), and writes from other clients, cooling hand-backs
   and controller worker threads are not covered by the drain.
   `tests/GracefulExitDrainTest.cpp` checks the controller wait.
+- **Hand-back of excluded devices**: a driver that takes a HID device into
+  software control and hands it back in its destructor can register a releaser
+  with `REGISTER_HID_RELEASER(detector_function, release_function)`. The path
+  of every device such a detector takes is kept in `held-devices.json` in the
+  configuration directory until its controller is deleted, so a daemon that is
+  killed leaves the entry behind. When a later detection pass finds that device
+  with its detector disabled, the releaser runs once for it: it may write only
+  the hand-back, never lighting. With no `held-devices.json` yet (the first run
+  of this version), every excluded device with a releaser is released once in
+  that process. Corsair V2 peripherals have one: it reads the render mode and
+  sets hardware mode unless it already reads hardware.
+  `tests/ReleaseOnExitTest.cpp` checks the list, the Corsair V2 packets and the
+  release share.
 
 ## License
 

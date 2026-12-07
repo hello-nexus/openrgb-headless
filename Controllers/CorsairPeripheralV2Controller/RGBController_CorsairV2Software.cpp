@@ -64,7 +64,11 @@ RGBController_CorsairV2SW::~RGBController_CorsairV2SW()
     /*-----------------------------------------------------*\
     | Close keepalive thread                                |
     \*-----------------------------------------------------*/
-    keepalive_thread_run = false;
+    {
+        std::lock_guard<std::mutex> keepalive_lock(keepalive_mutex);
+        keepalive_thread_run = false;
+    }
+    keepalive_cv.notify_all();
     keepalive_thread->join();
     delete keepalive_thread;
 
@@ -234,6 +238,12 @@ void RGBController_CorsairV2SW::KeepaliveThread()
                 DeviceUpdateLEDs();
             }
         }
-        std::this_thread::sleep_for(CORSAIR_V2_SLEEP_PERIOD);
+
+        /*-------------------------------------------------*\
+        | Woken by the destructor, so a release does not    |
+        | wait out the period in join()                     |
+        \*-------------------------------------------------*/
+        std::unique_lock<std::mutex> keepalive_lock(keepalive_mutex);
+        keepalive_cv.wait_for(keepalive_lock, CORSAIR_V2_SLEEP_PERIOD, [this]{ return(!keepalive_thread_run.load()); });
     }
 }

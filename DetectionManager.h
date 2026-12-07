@@ -13,16 +13,20 @@
 #pragma once
 
 #include <atomic>
+#include <chrono>
 #include <condition_variable>
 #include <cstdint>
 #include <cstdio>
 #include <functional>
+#include <map>
+#include <memory>
 #include <mutex>
 #include <string>
 #include <thread>
 #include <vector>
 #include <nlohmann/json.hpp>
 #include "find_usb_serial_port.h"
+#include "HeldDevices.h"
 #include "hidapi_wrapper.h"
 #include "i2c_smbus.h"
 #include "RGBController.h"
@@ -60,6 +64,8 @@ typedef std::function<DetectedControllers(hidapi_wrapper wrapper, hid_device_inf
 typedef std::function<DetectedControllers(SerialDeviceInfo*, const std::string&)>                             USBSerialDeviceDetectorFunction;
 typedef std::function<void()>                                                                                       DynamicDetectorFunction;
 typedef std::function<void()>                                                                                       PreDetectionHookFunction;
+typedef std::function<void(hid_device_info*, const std::string&)>                                                   HIDDeviceReleaseFunction;
+typedef DetectedControllers (*HIDDeviceDetectorPointer)(hid_device_info*, const std::string&);
 
 /*---------------------------------------------------------*\
 | Detector Block Types                                      |
@@ -134,6 +140,24 @@ typedef struct
 typedef void (*DetectionCallback)(void *, unsigned int);
 
 /*---------------------------------------------------------*\
+| Progress of the controller release on graceful exit,      |
+| shared with the workers so a caller that stops waiting    |
+| at its deadline leaves them nothing dangling              |
+\*---------------------------------------------------------*/
+class ControllerReleaseProgress
+{
+public:
+    std::mutex                                  mutex;
+    std::condition_variable                     done_cv;
+    bool                                        listed      = false;
+    std::size_t                                 total       = 0;
+    std::map<const void*, std::string>          pending;
+
+    bool                                        WaitUntil(std::chrono::steady_clock::time_point deadline);
+    std::string                                 PendingNames();
+};
+
+/*---------------------------------------------------------*\
 | Update Reason Codes                                       |
 \*---------------------------------------------------------*/
 enum
@@ -165,6 +189,16 @@ public:
     | Function for cleaning up on exit                      |
     \*-----------------------------------------------------*/
     void                                Cleanup();
+
+    /*-----------------------------------------------------*\
+    | Deletes every controller on worker threads so each    |
+    | driver's destructor hands its device back, and        |
+    | returns at once; the caller waits on the progress up  |
+    | to its own deadline. Controllers on different HID     |
+    | paths are released in parallel, so a slow destructor  |
+    | holds back only the controllers sharing its device.   |
+    \*-----------------------------------------------------*/
+    std::shared_ptr<ControllerReleaseProgress>  ReleaseControllersForExit();
 
     /*-----------------------------------------------------*\
     | Functions to access device lists                      |
@@ -200,6 +234,14 @@ public:
     | Pre-Detection Hook Function Registration Function     |
     \*-----------------------------------------------------*/
     void                                RegisterPreDetectionHook(PreDetectionHookFunction hook);
+
+    /*-----------------------------------------------------*\
+    | Hand-back for devices a detector takes into software  |
+    | control. Runs, at most once per process, on a device  |
+    | whose detector is disabled and that a daemon took and |
+    | never released. It may write only the hand-back.      |
+    \*-----------------------------------------------------*/
+    void                                RegisterHIDDeviceReleaser(HIDDeviceDetectorPointer detector, HIDDeviceReleaseFunction releaser);
 
 #ifdef __linux__
     /*-----------------------------------------------------*\
@@ -282,6 +324,15 @@ private:
     std::vector<DynamicDetectorFunction>        dynamic_detectors;
     std::vector<std::string>                    dynamic_detector_strings;
     std::vector<PreDetectionHookFunction>       pre_detection_hooks;
+    std::vector<std::pair<HIDDeviceDetectorPointer, HIDDeviceReleaseFunction>> hid_device_releasers;
+
+    /*-----------------------------------------------------*\
+    | Devices taken by a detector with a releaser, kept in  |
+    | held-devices.json in the configuration directory      |
+    \*-----------------------------------------------------*/
+    HeldDevices                                 held_devices;
+    bool                                        held_devices_loaded;
+    std::mutex                                  HeldDevicesMutex;
 
 #ifdef __linux__
     std::vector<CustomUdevRuleBlock>            custom_udev_rules;
@@ -379,6 +430,16 @@ private:
     \*-----------------------------------------------------*/
     void RunHIDDetector(hid_device_info* current_hid_device, json& detector_settings);
     void RunHIDWrappedDetector(const hidapi_wrapper* wrapper, hid_device_info* current_hid_device, json& detector_settings);
+
+    /*-----------------------------------------------------*\
+    | Held device bookkeeping                               |
+    \*-----------------------------------------------------*/
+    const HIDDeviceReleaseFunction* FindHIDDeviceReleaser(HIDDeviceDetectorBlock* detector);
+    void LoadHeldDevices();
+    void SaveHeldDevicesLocked();
+    void MarkDeviceHeld(const std::string& path, const std::string& detector_name);
+    void ForgetHeldDevice(const std::string& path);
+    void ReleaseDisabledDevice(HIDDeviceDetectorBlock* detector, hid_device_info* current_hid_device);
 
     /*-----------------------------------------------------*\
     | Detection processing functions                        |
@@ -530,6 +591,15 @@ public:
     }
 };
 
+class HIDDeviceReleaser
+{
+public:
+    HIDDeviceReleaser(HIDDeviceDetectorPointer detector, HIDDeviceReleaseFunction releaser)
+    {
+        DetectionManager::get()->RegisterHIDDeviceReleaser(detector, releaser);
+    }
+};
+
 class CustomUdevRule
 {
 public:
@@ -612,6 +682,7 @@ public:
 #define REGISTER_USB_SERIAL_DETECTOR_DISABLED(name, func, vid, pid)                                 static USBSerialDeviceDetector  device_detector_obj_##vid##pid(name, func, vid, pid, false)
 #define REGISTER_DYNAMIC_DETECTOR(name, func)                                                       static DynamicDetector          device_detector_obj_##func(name, func)
 #define REGISTER_PRE_DETECTION_HOOK(func)                                                           static PreDetectionHook         device_detector_obj_##func(func)
+#define REGISTER_HID_RELEASER(detector, releaser)                                                   static HIDDeviceReleaser        device_releaser_obj_##detector(detector, releaser)
 
 #define REGISTER_DYNAMIC_I2C_DETECTOR(name, func)                                                   I2CDeviceDetector               device_detector_obj_##func(name, func)
 #define REGISTER_DYNAMIC_I2C_DETECTOR_DISABLED(name, func)                                          I2CDeviceDetector               device_detector_obj_##func(name, func, false)

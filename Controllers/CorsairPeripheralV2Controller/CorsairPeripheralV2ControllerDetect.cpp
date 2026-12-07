@@ -18,6 +18,7 @@
 | Corsair Peripheral specific includes                      |
 \*---------------------------------------------------------*/
 #include "CorsairPeripheralV2Devices.h"
+#include "CorsairPeripheralV2Release.h"
 #include "RGBController_CorsairV2Hardware.h"
 #include "RGBController_CorsairV2Software.h"
 
@@ -85,6 +86,61 @@ DetectedControllers DetectCorsairV2SoftwareControllers(hid_device_info* info, co
 
     return(detected_controllers);
 }
+
+/*---------------------------------------------------------*\
+| Hand a device whose detector is disabled back to hardware |
+|   mode: read the render mode and, unless it already reads |
+|   hardware, send the SET the controller destructor sends. |
+|   Nothing else is written, so no lighting changes hands.  |
+\*---------------------------------------------------------*/
+void ReleaseCorsairV2Device(hid_device_info* info, const std::string& name)
+{
+    hid_device* dev = hid_open_path(info->path);
+
+    if(!dev)
+    {
+        LOG_WARNING("[%s] Cannot open the device to hand it back to hardware mode", name.c_str());
+        return;
+    }
+
+    bool        skip_reads;
+    uint8_t     write_cmd   = CorsairV2ReleaseWriteCmd(info->product_id, &skip_reads);
+    uint8_t     buffer[CORSAIR_V2_PACKET_SIZE];
+    int         reply_len   = -1;
+
+    if(!skip_reads)
+    {
+        CorsairV2BuildModePacket(buffer, CORSAIR_V2_WRITE_SIZE, write_cmd, CORSAIR_V2_CMD_GET, 0);
+        hid_write(dev, buffer, CORSAIR_V2_WRITE_SIZE);
+
+        reply_len = hid_read_timeout(dev, buffer, CORSAIR_V2_PACKET_SIZE, CORSAIR_V2_TIMEOUT);
+
+        if(!CorsairV2ReleaseNeeded(buffer, reply_len))
+        {
+            LOG_INFO("[%s] Already in hardware mode, nothing to hand back", name.c_str());
+            hid_close(dev);
+            return;
+        }
+    }
+
+    uint16_t    pkt_size    = CorsairV2ReleasePacketSize(reply_len);
+
+    LOG_INFO("[%s] Handing back to hardware mode (mode read %s %d)", name.c_str(),
+             (reply_len >= 4) ? "as" : "failed,", (reply_len >= 4) ? buffer[3] : reply_len);
+
+    CorsairV2BuildModePacket(buffer, pkt_size, write_cmd, CORSAIR_V2_CMD_SET, CORSAIR_V2_MODE_HW);
+    hid_write(dev, buffer, pkt_size);
+
+    if(!skip_reads)
+    {
+        hid_read_timeout(dev, buffer, pkt_size, CORSAIR_V2_TIMEOUT);
+    }
+
+    hid_close(dev);
+}
+
+REGISTER_HID_RELEASER(DetectCorsairV2HardwareControllers,   ReleaseCorsairV2Device);
+REGISTER_HID_RELEASER(DetectCorsairV2SoftwareControllers,   ReleaseCorsairV2Device);
 
 /*---------------------------------------------------------*\
 | Keyboards                                                 |

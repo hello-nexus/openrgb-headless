@@ -40,6 +40,23 @@
 \*---------------------------------------------------------*/
 #define NETWORKSERVER_SIGNAL_QUEUE_MAX 1024
 
+/*---------------------------------------------------------*\
+| Share of a graceful exit budget kept back from the drain  |
+| for the controller release: a third, at most 150 ms. A    |
+| hand-back is a write and a read of a few ms per device,   |
+| devices are released in parallel, and the drain keeps the |
+| larger share because losing a final frame is the visible  |
+| failure (a device left lit after a lights-off).           |
+\*---------------------------------------------------------*/
+#define NEXUS_GRACEFUL_EXIT_RELEASE_RESERVE_MAX_MS  150
+
+static inline unsigned int NexusGracefulExitReleaseReserveMs(unsigned int budget_ms)
+{
+    unsigned int reserve_ms = budget_ms / 3;
+
+    return((reserve_ms < NEXUS_GRACEFUL_EXIT_RELEASE_RESERVE_MAX_MS) ? reserve_ms : NEXUS_GRACEFUL_EXIT_RELEASE_RESERVE_MAX_MS);
+}
+
 typedef void (*NetServerCallback)(void*);
 
 typedef struct

@@ -165,6 +165,7 @@ HEADERS +=                                                                      
     ResourceManagerCallback.h                                                                   \
     SettingsManager.h                                                                           \
     DetectionManager.h                                                                          \
+    HeldDevices.h                                                                               \
     dmiinfo/dmiinfo.h                                                                           \
     filesystem.h                                                                                \
     hidapi_wrapper/hidapi_wrapper.h                                                             \
@@ -225,6 +226,7 @@ SOURCES +=                                                                      
     startup/startup.cpp                                                                         \
     cli.cpp                                                                                     \
     DetectionManager.cpp                                                                        \
+    HeldDevices.cpp                                                                             \
     dmiinfo/dmiinfo.cpp                                                                         \
     JsonUtils.cpp                                                                               \
     LogManager.cpp                                                                              \
