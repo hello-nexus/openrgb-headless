@@ -346,6 +346,7 @@ private:
     std::vector<PreDetectionHookFunction>       pre_detection_hooks;
     std::vector<std::pair<HIDDeviceDetectorPointer, HIDDeviceReleaseFunction>> hid_device_releasers;
     std::vector<ExitReleaseHookFunction>        exit_release_hooks;
+    std::mutex                                  ExitReleaseHooksMutex;
     static std::atomic<bool>                    releasing_for_exit;
     std::atomic<unsigned int>                   registration_count;
 

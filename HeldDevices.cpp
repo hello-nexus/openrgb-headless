@@ -101,14 +101,30 @@ void HeldDevices::Forget(const std::string& path)
 
 bool HeldDevices::TakeForRelease(const std::string& path)
 {
-    if(released.count(path) > 0 || held.erase(path) == 0)
+    std::map<std::string, entry>::iterator item = held.find(path);
+
+    if(released.count(path) > 0 || item == held.end())
     {
         return(false);
     }
 
+    entry taken = item->second;
+
+    held.erase(item);
     released.insert(path);
 
-    return(Save());
+    /*-----------------------------------------------------*\
+    | Put back when the removal is not saved, so a later    |
+    | save cannot drop an entry whose device was never      |
+    | released                                              |
+    \*-----------------------------------------------------*/
+    if(!Save())
+    {
+        held[path] = taken;
+        return(false);
+    }
+
+    return(true);
 }
 
 std::size_t HeldDevices::Size() const

@@ -200,6 +200,28 @@ static void TestUnwritableList()
     }
 
     /*-----------------------------------------------------*\
+    | A failed removal stays listed: a later save in the    |
+    | same process (another device marked) keeps the entry  |
+    \*-----------------------------------------------------*/
+    {
+        HeldDevices     held;
+        bool            writable    = false;
+        nlohmann::json  saved       = disk;
+
+        held.SetSaver([&](const nlohmann::json& document) { if(writable) { saved = document; } return(writable); });
+        held.Load(&disk, NOW_S);
+
+        CHECK(!held.TakeForRelease("path-a"));
+        CHECK(held.Size() == 1);
+
+        writable = true;
+        held.Mark("path-b", "Corsair K70 CORE RGB", NOW_S);
+
+        CHECK(saved["devices"].contains("path-a"));
+        CHECK(saved["devices"].contains("path-b"));
+    }
+
+    /*-----------------------------------------------------*\
     | A writable list releases once, then never again       |
     \*-----------------------------------------------------*/
     int releases = 0;

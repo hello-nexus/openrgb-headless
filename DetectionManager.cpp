@@ -398,6 +398,8 @@ void DetectionManager::RegisterHIDDeviceReleaser(HIDDeviceDetectorPointer detect
 
 void DetectionManager::RegisterExitReleaseHook(ExitReleaseHookFunction hook)
 {
+    std::lock_guard<std::mutex> hooks_lock(ExitReleaseHooksMutex);
+
     exit_release_hooks.push_back(hook);
 }
 
@@ -495,7 +497,11 @@ void DetectionManager::RegisterRGBController(RGBController *rgb_controller, cons
     {
         LOG_INFO("[%s] Releasing %s instead of registering it, the daemon is exiting", DETECTIONMANAGER, rgb_controller->GetName().c_str());
 
+        std::string path = detection_path.empty() ? rgb_controller->detection_path : detection_path;
+
         delete rgb_controller;
+
+        ForgetHeldDevice(path);
         return;
     }
 
@@ -1943,11 +1949,6 @@ std::shared_ptr<ControllerReleaseProgress> DetectionManager::ReleaseControllersF
 
     std::thread([this, progress, deadline]()
     {
-        for(std::size_t hook_idx = 0; hook_idx < exit_release_hooks.size(); hook_idx++)
-        {
-            exit_release_hooks[hook_idx]();
-        }
-
         /*-------------------------------------------------*\
         | The same steps as ProcessCleanup up to the        |
         | deletes: no detection or hotplug arrival may      |
@@ -1955,6 +1956,24 @@ std::shared_ptr<ControllerReleaseProgress> DetectionManager::ReleaseControllersF
         | I2C buses are left alone: the process exits.      |
         \*-------------------------------------------------*/
         WaitForDetection();
+
+        /*-------------------------------------------------*\
+        | After the wait, so a hook a detector registers    |
+        | lazily is in the list; one registered later only  |
+        | misses its hook, and what it builds is deleted at |
+        | registration                                      |
+        \*-------------------------------------------------*/
+        std::vector<ExitReleaseHookFunction> hooks;
+
+        {
+            std::lock_guard<std::mutex> hooks_lock(ExitReleaseHooksMutex);
+            hooks = exit_release_hooks;
+        }
+
+        for(ExitReleaseHookFunction& hook : hooks)
+        {
+            hook();
+        }
 
 #if(HID_HOTPLUG_ENABLED)
         StopHIDHotplug();
