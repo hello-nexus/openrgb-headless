@@ -13,41 +13,66 @@
 
 #pragma once
 
+#include <cstdint>
+#include <functional>
 #include <map>
 #include <set>
 #include <string>
 #include <nlohmann/json.hpp>
 
+/*---------------------------------------------------------*\
+| Bounds on the list: a path not seen for this long is      |
+| dropped (paths can change between enumerations), the      |
+| oldest go first past the entry cap, and a held device's   |
+| last-seen time is rewritten at most this often            |
+\*---------------------------------------------------------*/
+#define HELD_DEVICES_MAX_AGE_S              (30 * 24 * 60 * 60)
+#define HELD_DEVICES_MAX_ENTRIES            64
+#define HELD_DEVICES_SEEN_REFRESH_S         (24 * 60 * 60)
+
+typedef std::function<bool(const nlohmann::json&)> HeldDevicesSaver;
+
 class HeldDevices
 {
 public:
     /*-----------------------------------------------------*\
-    | A missing file means no daemon of this version ran    |
-    | before, so nothing records what the previous one      |
-    | held: every matching device is released once in this  |
-    | process instead. An unreadable file is treated the    |
-    | same way.                                             |
+    | Every change is written through the saver at once.    |
+    | Without one, changes stay in memory.                  |
     \*-----------------------------------------------------*/
-    void            Load(const nlohmann::json* document);
-    nlohmann::json  ToJson() const;
+    void            SetSaver(HeldDevicesSaver new_saver);
 
     /*-----------------------------------------------------*\
-    | Each returns whether the persisted list changed       |
+    | A missing or unreadable list holds nothing: only a    |
+    | device a daemon of ours recorded is ever released     |
     \*-----------------------------------------------------*/
-    bool            Mark(const std::string& path, const std::string& detector);
-    bool            Forget(const std::string& path);
+    void            Load(const nlohmann::json* document, int64_t now_s);
+    nlohmann::json  ToJson() const;
+
+    void            Mark(const std::string& path, const std::string& detector, int64_t now_s);
+    void            Forget(const std::string& path);
 
     /*-----------------------------------------------------*\
     | Whether a device whose detector is now disabled must  |
-    | be handed back. A path is handed back at most once    |
-    | per process, and its entry is consumed.               |
+    | be handed back: only a listed one, at most once per   |
+    | process, and only once its removal from the list is   |
+    | saved, so a list that cannot be written never causes  |
+    | a release in every later process                      |
     \*-----------------------------------------------------*/
-    bool            TakeForRelease(const std::string& path, bool* changed);
+    bool            TakeForRelease(const std::string& path);
 
-    bool            IsMigrating() const;
+    std::size_t     Size() const;
 
 private:
-    std::map<std::string, std::string>  held;
+    struct entry
+    {
+        std::string                     detector;
+        int64_t                         seen_s;
+    };
+
+    bool            Save();
+    void            Prune(int64_t now_s);
+
+    std::map<std::string, entry>        held;
     std::set<std::string>               released;
-    bool                                migrating   = false;
+    HeldDevicesSaver                    saver;
 };

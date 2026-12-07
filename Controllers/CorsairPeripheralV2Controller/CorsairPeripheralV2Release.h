@@ -17,7 +17,20 @@
 #include "CorsairPeripheralV2Controller.h"
 
 /*---------------------------------------------------------*\
-| Write command and read behaviour for a detector PID: the  |
+| Sizes of their own: a header included after this one      |
+|   (CorsairPeripheralV2HardwareController.h) redefines     |
+|   CORSAIR_V2_WRITE_SIZE to the full packet size           |
+\*---------------------------------------------------------*/
+#define CORSAIR_V2_RELEASE_REPORT_SIZE  65
+#define CORSAIR_V2_RELEASE_MAX_SIZE     1025
+
+/*---------------------------------------------------------*\
+| Property holding the device's own PID behind a receiver   |
+\*---------------------------------------------------------*/
+#define CORSAIR_V2_RELEASE_PID_PROPERTY 0x12
+
+/*---------------------------------------------------------*\
+| Write command and read behavior for a detector PID: the   |
 |   same choice the controller constructor makes            |
 \*---------------------------------------------------------*/
 static inline uint8_t CorsairV2ReleaseWriteCmd(uint16_t pid, bool* skip_reads)
@@ -43,17 +56,16 @@ static inline uint8_t CorsairV2ReleaseWriteCmd(uint16_t pid, bool* skip_reads)
 }
 
 /*---------------------------------------------------------*\
-| GET or SET of the render mode property (0x03), zero       |
-|   padded to buffer_size (at least 6)                      |
+| GET or SET of one property, zero padded to buffer_size    |
 \*---------------------------------------------------------*/
-static inline void CorsairV2BuildModePacket(uint8_t* buffer, std::size_t buffer_size, uint8_t write_cmd, uint8_t cmd, uint8_t mode)
+static inline void CorsairV2BuildPropertyPacket(uint8_t* buffer, std::size_t buffer_size, uint8_t write_cmd, uint8_t cmd, uint8_t property, uint8_t value)
 {
     memset(buffer, 0, buffer_size);
 
     buffer[1]   = write_cmd;
     buffer[2]   = cmd;
-    buffer[3]   = CORSAIR_V2_VALUE_MODE;
-    buffer[5]   = mode;
+    buffer[3]   = property;
+    buffer[5]   = value;
 }
 
 /*---------------------------------------------------------*\
@@ -73,15 +85,33 @@ static inline bool CorsairV2ReleaseNeeded(const uint8_t* reply, int reply_len)
 }
 
 /*---------------------------------------------------------*\
-| A device with reports longer than 64 bytes takes writes   |
-|   of its full report length, as in the constructor        |
+| Write size of the SET, as the constructor picks it: the   |
+|   device list's packet size (zero if the PID is not in    |
+|   the list), raised to the reply's report length          |
 \*---------------------------------------------------------*/
-static inline uint16_t CorsairV2ReleasePacketSize(int reply_len)
+static inline uint16_t CorsairV2ReleasePacketSize(int reply_len, uint16_t list_pkt_size)
 {
-    if(reply_len + 1 <= CORSAIR_V2_WRITE_SIZE)
+    int size = (list_pkt_size > CORSAIR_V2_RELEASE_REPORT_SIZE) ? list_pkt_size : CORSAIR_V2_RELEASE_REPORT_SIZE;
+
+    if(reply_len + 1 > size)
     {
-        return(CORSAIR_V2_WRITE_SIZE);
+        size = reply_len + 1;
     }
 
-    return((uint16_t)((reply_len + 1 < CORSAIR_V2_PACKET_SIZE) ? (reply_len + 1) : CORSAIR_V2_PACKET_SIZE));
+    return((uint16_t)((size < CORSAIR_V2_RELEASE_MAX_SIZE) ? size : CORSAIR_V2_RELEASE_MAX_SIZE));
+}
+
+/*---------------------------------------------------------*\
+| Value of a GET reply, valid only without an error code    |
+\*---------------------------------------------------------*/
+static inline bool CorsairV2ReleaseReadValue(const uint8_t* reply, int reply_len, unsigned int* value)
+{
+    if(reply_len < 7 || reply[2] != 0)
+    {
+        return(false);
+    }
+
+    *value = (unsigned int)(reply[6] << 24 | reply[5] << 16 | reply[4] << 8 | reply[3]);
+
+    return(true);
 }

@@ -165,6 +165,7 @@ HEADERS +=                                                                      
     ResourceManagerCallback.h                                                                   \
     SettingsManager.h                                                                           \
     DetectionManager.h                                                                          \
+    ExitRelease.h                                                                               \
     HeldDevices.h                                                                               \
     dmiinfo/dmiinfo.h                                                                           \
     filesystem.h                                                                                \

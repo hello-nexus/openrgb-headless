@@ -25,6 +25,7 @@
 #include <thread>
 #include <vector>
 #include <nlohmann/json.hpp>
+#include "filesystem.h"
 #include "find_usb_serial_port.h"
 #include "HeldDevices.h"
 #include "hidapi_wrapper.h"
@@ -66,6 +67,7 @@ typedef std::function<void()>                                                   
 typedef std::function<void()>                                                                                       PreDetectionHookFunction;
 typedef std::function<void(hid_device_info*, const std::string&)>                                                   HIDDeviceReleaseFunction;
 typedef DetectedControllers (*HIDDeviceDetectorPointer)(hid_device_info*, const std::string&);
+typedef std::function<void()>                                                                                       ExitReleaseHookFunction;
 
 /*---------------------------------------------------------*\
 | Detector Block Types                                      |
@@ -151,10 +153,14 @@ public:
     std::condition_variable                     done_cv;
     bool                                        listed      = false;
     std::size_t                                 total       = 0;
-    std::map<const void*, std::string>          pending;
+    std::size_t                                 groups      = 0;
+    std::size_t                                 released    = 0;
+    std::size_t                                 skipped     = 0;
+    std::map<const void*, std::string>          waiting;
+    std::map<const void*, std::string>          in_flight;
 
     bool                                        WaitUntil(std::chrono::steady_clock::time_point deadline);
-    std::string                                 PendingNames();
+    std::string                                 InFlightNames();
 };
 
 /*---------------------------------------------------------*\
@@ -194,11 +200,25 @@ public:
     | Deletes every controller on worker threads so each    |
     | driver's destructor hands its device back, and        |
     | returns at once; the caller waits on the progress up  |
-    | to its own deadline. Controllers on different HID     |
-    | paths are released in parallel, so a slow destructor  |
-    | holds back only the controllers sharing its device.   |
+    | to the deadline, after which no delete starts. Groups |
+    | (ExitReleaseGroupKey) are released in parallel, so a  |
+    | slow destructor holds back only its own group.        |
     \*-----------------------------------------------------*/
-    std::shared_ptr<ControllerReleaseProgress>  ReleaseControllersForExit();
+    std::shared_ptr<ControllerReleaseProgress>  ReleaseControllersForExit(std::chrono::steady_clock::time_point deadline);
+
+    /*-----------------------------------------------------*\
+    | True from the start of an exit release. A destructor  |
+    | that persists state (a flash write) skips it then:    |
+    | the exit can cut it short.                            |
+    \*-----------------------------------------------------*/
+    static bool                         IsReleasingForExit();
+
+    /*-----------------------------------------------------*\
+    | Run before an exit release, for anything outside      |
+    | detection (receiver watchers) that could build and    |
+    | register a controller after it                        |
+    \*-----------------------------------------------------*/
+    void                                RegisterExitReleaseHook(ExitReleaseHookFunction hook);
 
     /*-----------------------------------------------------*\
     | Functions to access device lists                      |
@@ -325,6 +345,9 @@ private:
     std::vector<std::string>                    dynamic_detector_strings;
     std::vector<PreDetectionHookFunction>       pre_detection_hooks;
     std::vector<std::pair<HIDDeviceDetectorPointer, HIDDeviceReleaseFunction>> hid_device_releasers;
+    std::vector<ExitReleaseHookFunction>        exit_release_hooks;
+    static std::atomic<bool>                    releasing_for_exit;
+    std::atomic<unsigned int>                   registration_count;
 
     /*-----------------------------------------------------*\
     | Devices taken by a detector with a releaser, kept in  |
@@ -435,8 +458,9 @@ private:
     | Held device bookkeeping                               |
     \*-----------------------------------------------------*/
     const HIDDeviceReleaseFunction* FindHIDDeviceReleaser(HIDDeviceDetectorBlock* detector);
+    void CheckHIDDeviceReleasers();
     void LoadHeldDevices();
-    void SaveHeldDevicesLocked();
+    static bool SaveHeldDevices(const filesystem::path& config_dir, const json& held_json);
     void MarkDeviceHeld(const std::string& path, const std::string& detector_name);
     void ForgetHeldDevice(const std::string& path);
     void ReleaseDisabledDevice(HIDDeviceDetectorBlock* detector, hid_device_info* current_hid_device);

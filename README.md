@@ -116,26 +116,45 @@ Everything that's not GUI-bound:
   unknown controller ID gets an invalid-ID ACK, and a daemon without this
   packet answers it with an unsupported ACK.
 - **Graceful exit over the SDK**: `NET_PACKET_ID_NEXUS_GRACEFUL_EXIT` (40003),
-  protocol 6 and up, with an optional body of one little-endian `uint32` budget
-  in milliseconds (default 1000, held to 50..10000). The server stops accepting
+  protocol 6 and up. The body is optional and holds up to two little-endian
+  `uint32` fields:
+
+  | Offset | Field | Meaning |
+  | --- | --- | --- |
+  | 0 | `budget_ms` | Exit budget in milliseconds (default 1000, held to 50..10000) |
+  | 4 | `flags` | Bit 0 `NEXUS_GRACEFUL_EXIT_FLAG_RELEASE_CONTROLLERS`: release every controller before exiting. Other bits are reserved, send 0 |
+
+  An empty body, a budget-only body, or `flags` without bit 0 is a drain-only
+  exit, exactly as before the flags field existed. The server stops accepting
   device-write packets (they get a not-allowed ACK), waits until every
   controller's packet queue is empty, then until every controller's device
   thread has finished its pending write (`RGBController::WaitForDeviceUpdate`
-  with the budget as its bound), sends an ACK and exits the process. The ACK is
-  OK and the exit code 0 when everything drained, generic-error and exit code 3
-  when the budget ran out first. The drain gets the budget less a release share
-  (a third, at most 150 ms) plus whatever it leaves unused. After the ACK every
-  controller is deleted on worker threads, one per HID path (controllers on the
-  same path, and all controllers with no path, are deleted in order), so each
-  driver's destructor hands its device back to its firmware (a Corsair V2
-  peripheral sets hardware mode). Queued updates stay held, so the destructors'
-  hand-backs are the only writes after the drain. The release is waited for up
-  to the end of the budget, none starts after it, and the process then exits
-  with `std::_Exit` either way: static destructors, `atexit` handlers and the
-  exit profile never run. Exit code 4 means a release was still running at the
-  deadline and may have been cut mid-transaction (the client should reclaim a
-  bus mutex as after a kill). A daemon without this packet answers it with an
-  unsupported ACK, which is how a client detects it. The contract is for a single writing client: the client sends
+  with the budget as its bound), holds every controller so no queued update
+  starts again, sends an ACK and exits the process. The ACK is OK and the exit
+  code 0 when everything drained, generic-error and exit code 3 when the budget
+  ran out first. The exit is `std::_Exit`: no controller destructor, static
+  destructor, `atexit` handler or exit profile runs, so nothing writes to a
+  device after the drain, which is also what a forced kill does; the
+  difference is that no queued write is lost.
+
+  With the release flag the drain keeps only half the budget, and after the
+  ACK the server stops processing client packets and announcing device list
+  changes, stops anything that could register a controller again (receiver
+  watchers, late detectors: a controller registered from then on is deleted at
+  once), and deletes every controller on worker threads so each driver's
+  destructor hands its device back to its firmware (a Corsair V2 peripheral
+  sets hardware mode). Controllers sharing a HID path, an I2C bus or a network
+  or serial location are deleted in order on one worker; the groups run in
+  parallel. The destructors' hand-backs are the only writes after the drain; a
+  destructor that would persist state to flash skips it during an exit
+  release. No delete starts after the budget, and the process exits with
+  `std::_Exit` at the end of it either way. Exit code 4 means a release was
+  still running at the deadline and may have been cut mid-transaction (the
+  client should reclaim a bus mutex as after a kill).
+
+  A daemon without this packet answers it with an unsupported ACK, which is how
+  a client detects it; a daemon older than the flags field ignores it and only
+  drains. The contract is for a single writing client: the client sends
   nothing after the request (unread bytes at exit can turn the close into a
   reset that drops the ACK), and writes from other clients, cooling hand-backs
   and controller worker threads are not covered by the drain.
@@ -143,16 +162,20 @@ Everything that's not GUI-bound:
 - **Hand-back of excluded devices**: a driver that takes a HID device into
   software control and hands it back in its destructor can register a releaser
   with `REGISTER_HID_RELEASER(detector_function, release_function)`. The path
-  of every device such a detector takes is kept in `held-devices.json` in the
-  configuration directory until its controller is deleted, so a daemon that is
-  killed leaves the entry behind. When a later detection pass finds that device
-  with its detector disabled, the releaser runs once for it: it may write only
-  the hand-back, never lighting. With no `held-devices.json` yet (the first run
-  of this version), every excluded device with a releaser is released once in
-  that process. Corsair V2 peripherals have one: it reads the render mode and
-  sets hardware mode unless it already reads hardware.
-  `tests/ReleaseOnExitTest.cpp` checks the list, the Corsair V2 packets and the
-  release share.
+  of every device such a detector takes is recorded in `held-devices.json` in
+  the configuration directory before the detector runs, and removed once its
+  controller is deleted, so only a daemon killed while holding a device (or an
+  exit release cut short) leaves an entry behind. When a later detection pass
+  finds a listed device with its detector disabled, the releaser runs once for
+  it, and only after the entry's removal is saved, so a configuration
+  directory that cannot be written never releases a device in every later
+  process. A device the list does not name is never touched: a device the
+  user kept from Nexus may be driven by another app. Entries not seen for
+  thirty days are dropped, and the list holds at most 64. A releaser may write
+  only the hand-back, never lighting. Corsair V2 peripherals have one: it reads
+  the render mode and sets hardware mode unless it already reads hardware.
+  `tests/ReleaseOnExitTest.cpp` checks the request, the release groups, the
+  list and the Corsair V2 packets.
 
 ## License
 

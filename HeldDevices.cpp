@@ -8,29 +8,50 @@
 |   SPDX-License-Identifier: GPL-2.0-or-later               |
 \*---------------------------------------------------------*/
 
+#include <algorithm>
+#include <vector>
 #include "HeldDevices.h"
 
 using json = nlohmann::json;
 
-void HeldDevices::Load(const json* document)
+void HeldDevices::SetSaver(HeldDevicesSaver new_saver)
+{
+    saver = new_saver;
+}
+
+void HeldDevices::Load(const json* document, int64_t now_s)
 {
     held.clear();
     released.clear();
 
     if(document == nullptr || !document->is_object() || !document->contains("devices") || !(*document)["devices"].is_object())
     {
-        migrating = true;
         return;
     }
 
-    migrating = false;
-
-    for(json::const_iterator entry = (*document)["devices"].begin(); entry != (*document)["devices"].end(); entry++)
+    for(json::const_iterator item = (*document)["devices"].begin(); item != (*document)["devices"].end(); item++)
     {
-        if(entry.value().is_string())
+        const json& value = item.value();
+
+        if(value.is_object() && value.contains("detector") && value["detector"].is_string()
+                             && value.contains("seen") && value["seen"].is_number_integer())
         {
-            held[entry.key()] = entry.value().get<std::string>();
+            entry held_entry;
+
+            held_entry.detector = value["detector"].get<std::string>();
+            held_entry.seen_s   = value["seen"].get<int64_t>();
+
+            held[item.key()]    = held_entry;
         }
+    }
+
+    std::size_t loaded = held.size();
+
+    Prune(now_s);
+
+    if(held.size() != loaded)
+    {
+        Save();
     }
 }
 
@@ -38,60 +59,95 @@ json HeldDevices::ToJson() const
 {
     json document;
 
-    document["version"] = 1;
+    document["version"] = 2;
     document["devices"] = json::object();
 
-    for(const std::pair<const std::string, std::string>& entry : held)
+    for(const std::pair<const std::string, entry>& item : held)
     {
-        document["devices"][entry.first] = entry.second;
+        document["devices"][item.first]["detector"] = item.second.detector;
+        document["devices"][item.first]["seen"]     = item.second.seen_s;
     }
 
     return(document);
 }
 
-bool HeldDevices::Mark(const std::string& path, const std::string& detector)
+void HeldDevices::Mark(const std::string& path, const std::string& detector, int64_t now_s)
 {
-    std::map<std::string, std::string>::iterator entry = held.find(path);
+    std::map<std::string, entry>::iterator item = held.find(path);
 
-    if(entry != held.end() && entry->second == detector)
+    if(item != held.end() && item->second.detector == detector && (now_s - item->second.seen_s) < HELD_DEVICES_SEEN_REFRESH_S)
     {
-        return(false);
+        return;
     }
 
-    held[path] = detector;
+    entry held_entry;
 
-    return(true);
+    held_entry.detector = detector;
+    held_entry.seen_s   = now_s;
+
+    held[path]          = held_entry;
+
+    Prune(now_s);
+    Save();
 }
 
-bool HeldDevices::Forget(const std::string& path)
+void HeldDevices::Forget(const std::string& path)
 {
-    return(held.erase(path) > 0);
-}
-
-bool HeldDevices::TakeForRelease(const std::string& path, bool* changed)
-{
-    *changed = false;
-
-    if(released.count(path) > 0)
+    if(held.erase(path) > 0)
     {
-        return(false);
+        Save();
     }
+}
 
-    bool listed = (held.erase(path) > 0);
-
-    *changed = listed;
-
-    if(!listed && !migrating)
+bool HeldDevices::TakeForRelease(const std::string& path)
+{
+    if(released.count(path) > 0 || held.erase(path) == 0)
     {
         return(false);
     }
 
     released.insert(path);
 
-    return(true);
+    return(Save());
 }
 
-bool HeldDevices::IsMigrating() const
+std::size_t HeldDevices::Size() const
 {
-    return(migrating);
+    return(held.size());
+}
+
+bool HeldDevices::Save()
+{
+    if(!saver)
+    {
+        return(true);
+    }
+
+    return(saver(ToJson()));
+}
+
+void HeldDevices::Prune(int64_t now_s)
+{
+    for(std::map<std::string, entry>::iterator item = held.begin(); item != held.end();)
+    {
+        if((now_s - item->second.seen_s) > HELD_DEVICES_MAX_AGE_S)
+        {
+            item = held.erase(item);
+        }
+        else
+        {
+            item++;
+        }
+    }
+
+    while(held.size() > HELD_DEVICES_MAX_ENTRIES)
+    {
+        std::map<std::string, entry>::iterator oldest = std::min_element(held.begin(), held.end(),
+            [](const std::pair<const std::string, entry>& a, const std::pair<const std::string, entry>& b)
+            {
+                return(a.second.seen_s < b.second.seen_s);
+            });
+
+        held.erase(oldest);
+    }
 }

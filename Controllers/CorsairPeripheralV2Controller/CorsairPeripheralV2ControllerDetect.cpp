@@ -10,6 +10,8 @@
 /*---------------------------------------------------------*\
 | OpenRGB includes                                          |
 \*---------------------------------------------------------*/
+#include <chrono>
+#include <thread>
 #include <hidapi.h>
 #include "DetectionManager.h"
 #include "LogManager.h"
@@ -93,6 +95,28 @@ DetectedControllers DetectCorsairV2SoftwareControllers(hid_device_info* info, co
 |   hardware, send the SET the controller destructor sends. |
 |   Nothing else is written, so no lighting changes hands.  |
 \*---------------------------------------------------------*/
+static int CorsairV2ReleaseGet(hid_device* dev, uint8_t write_cmd, uint8_t property, uint8_t* buffer)
+{
+    CorsairV2BuildPropertyPacket(buffer, CORSAIR_V2_RELEASE_REPORT_SIZE, write_cmd, CORSAIR_V2_CMD_GET, property, 0);
+
+    hid_write(dev, buffer, CORSAIR_V2_RELEASE_REPORT_SIZE);
+
+    return(hid_read_timeout(dev, buffer, CORSAIR_V2_RELEASE_MAX_SIZE, CORSAIR_V2_TIMEOUT));
+}
+
+static uint16_t CorsairV2ReleaseListPacketSize(uint16_t pid)
+{
+    for(unsigned int device_idx = 0; device_idx < CORSAIR_V2_DEVICE_COUNT; device_idx++)
+    {
+        if(corsair_v2_device_list[device_idx]->pid == pid)
+        {
+            return(corsair_v2_device_list[device_idx]->pkt_size);
+        }
+    }
+
+    return(0);
+}
+
 void ReleaseCorsairV2Device(hid_device_info* info, const std::string& name)
 {
     hid_device* dev = hid_open_path(info->path);
@@ -105,15 +129,34 @@ void ReleaseCorsairV2Device(hid_device_info* info, const std::string& name)
 
     bool        skip_reads;
     uint8_t     write_cmd   = CorsairV2ReleaseWriteCmd(info->product_id, &skip_reads);
-    uint8_t     buffer[CORSAIR_V2_PACKET_SIZE];
+    uint16_t    device_pid  = info->product_id;
+    uint8_t     buffer[CORSAIR_V2_RELEASE_MAX_SIZE];
     int         reply_len   = -1;
+
+    /*-----------------------------------------------------*\
+    | Behind a receiver the detector PID is the receiver's: |
+    | ask the device for its own, as the constructor does   |
+    \*-----------------------------------------------------*/
+    if(write_cmd == CORSAIR_V2_WRITE_WIRELESS_ID)
+    {
+        for(unsigned int attempt = 0; attempt < CORSAIR_V2_PID_RETRIES; attempt++)
+        {
+            unsigned int    value;
+            int             pid_len     = CorsairV2ReleaseGet(dev, write_cmd, CORSAIR_V2_RELEASE_PID_PROPERTY, buffer);
+
+            if(CorsairV2ReleaseReadValue(buffer, pid_len, &value) && value != 0)
+            {
+                device_pid = (uint16_t)value;
+                break;
+            }
+
+            std::this_thread::sleep_for(std::chrono::milliseconds(CORSAIR_V2_PID_RETRY_DELAY));
+        }
+    }
 
     if(!skip_reads)
     {
-        CorsairV2BuildModePacket(buffer, CORSAIR_V2_WRITE_SIZE, write_cmd, CORSAIR_V2_CMD_GET, 0);
-        hid_write(dev, buffer, CORSAIR_V2_WRITE_SIZE);
-
-        reply_len = hid_read_timeout(dev, buffer, CORSAIR_V2_PACKET_SIZE, CORSAIR_V2_TIMEOUT);
+        reply_len = CorsairV2ReleaseGet(dev, write_cmd, CORSAIR_V2_VALUE_MODE, buffer);
 
         if(!CorsairV2ReleaseNeeded(buffer, reply_len))
         {
@@ -123,12 +166,12 @@ void ReleaseCorsairV2Device(hid_device_info* info, const std::string& name)
         }
     }
 
-    uint16_t    pkt_size    = CorsairV2ReleasePacketSize(reply_len);
+    uint16_t    pkt_size    = CorsairV2ReleasePacketSize(reply_len, CorsairV2ReleaseListPacketSize(device_pid));
 
     LOG_INFO("[%s] Handing back to hardware mode (mode read %s %d)", name.c_str(),
              (reply_len >= 4) ? "as" : "failed,", (reply_len >= 4) ? buffer[3] : reply_len);
 
-    CorsairV2BuildModePacket(buffer, pkt_size, write_cmd, CORSAIR_V2_CMD_SET, CORSAIR_V2_MODE_HW);
+    CorsairV2BuildPropertyPacket(buffer, pkt_size, write_cmd, CORSAIR_V2_CMD_SET, CORSAIR_V2_VALUE_MODE, CORSAIR_V2_MODE_HW);
     hid_write(dev, buffer, pkt_size);
 
     if(!skip_reads)

@@ -18,6 +18,7 @@
 #include <system_error>
 #include <thread>
 #include "DetectionManager.h"
+#include "ExitRelease.h"
 #include "JsonUtils.h"
 #include "LogManager.h"
 #include "pci_ids.h"
@@ -167,6 +168,7 @@ DetectionManager::DetectionManager()
     dynamic_detectors_processed     = false;
     initial_detection               = true;
     held_devices_loaded             = false;
+    registration_count              = 0;
 
 #ifdef __linux__
 #ifdef __GLIBC__
@@ -394,6 +396,11 @@ void DetectionManager::RegisterHIDDeviceReleaser(HIDDeviceDetectorPointer detect
     hid_device_releasers.push_back(std::make_pair(detector, releaser));
 }
 
+void DetectionManager::RegisterExitReleaseHook(ExitReleaseHookFunction hook)
+{
+    exit_release_hooks.push_back(hook);
+}
+
 #ifdef __linux__
 /*---------------------------------------------------------*\
 | Custom Udev Rules Registration Function                   |
@@ -478,6 +485,22 @@ void DetectionManager::RegisterI2CBus(i2c_smbus_interface *bus)
 \*---------------------------------------------------------*/
 void DetectionManager::RegisterRGBController(RGBController *rgb_controller, const std::string& detection_path)
 {
+    /*-----------------------------------------------------*\
+    | Once the exit release started, a controller built     |
+    | late (a receiver watcher, a detector still running)   |
+    | is deleted at once so its destructor hands the device |
+    | back instead of taking it again                       |
+    \*-----------------------------------------------------*/
+    if(releasing_for_exit.load())
+    {
+        LOG_INFO("[%s] Releasing %s instead of registering it, the daemon is exiting", DETECTIONMANAGER, rgb_controller->GetName().c_str());
+
+        delete rgb_controller;
+        return;
+    }
+
+    registration_count++;
+
     LOG_INFO("[%s] Registering RGB controller %s", DETECTIONMANAGER, rgb_controller->GetName().c_str());
 
     /*-----------------------------------------------------*\
@@ -1673,7 +1696,8 @@ void DetectionManager::RunHIDDetector(hid_device_info* current_hid_device, json&
                     | in its constructor, and a kill can    |
                     | land before the detector returns      |
                     \*-------------------------------------*/
-                    bool releasable = (FindHIDDeviceReleaser(detector) != nullptr);
+                    bool            releasable      = (FindHIDDeviceReleaser(detector) != nullptr);
+                    unsigned int    registered      = registration_count.load();
 
                     if(releasable)
                     {
@@ -1683,10 +1707,12 @@ void DetectionManager::RunHIDDetector(hid_device_info* current_hid_device, json&
                     DetectedControllers detected_controllers = TagDetector(detector->function(current_hid_device, detector->name), detector->name);
 
                     /*-------------------------------------*\
-                    | A detector that kept nothing deleted  |
-                    | what it built, which handed it back   |
+                    | A detector that kept nothing, neither |
+                    | returned nor registered from inside   |
+                    | its body, deleted what it built,      |
+                    | which handed the device back          |
                     \*-------------------------------------*/
-                    if(releasable && detected_controllers.empty())
+                    if(releasable && detected_controllers.empty() && registration_count.load() == registered)
                     {
                         ForgetHeldDevice(current_hid_device->path);
                     }
@@ -1897,12 +1923,31 @@ void DetectionManager::ProcessCleanup()
     }
 }
 
-std::shared_ptr<ControllerReleaseProgress> DetectionManager::ReleaseControllersForExit()
+std::atomic<bool> DetectionManager::releasing_for_exit(false);
+
+bool DetectionManager::IsReleasingForExit()
+{
+    return(releasing_for_exit.load());
+}
+
+std::shared_ptr<ControllerReleaseProgress> DetectionManager::ReleaseControllersForExit(std::chrono::steady_clock::time_point deadline)
 {
     std::shared_ptr<ControllerReleaseProgress> progress = std::make_shared<ControllerReleaseProgress>();
 
-    std::thread([this, progress]()
+    /*-----------------------------------------------------*\
+    | Set first: from here a controller that a watcher or   |
+    | detector still builds is deleted, not registered, so  |
+    | nothing takes a device back after its release         |
+    \*-----------------------------------------------------*/
+    releasing_for_exit = true;
+
+    std::thread([this, progress, deadline]()
     {
+        for(std::size_t hook_idx = 0; hook_idx < exit_release_hooks.size(); hook_idx++)
+        {
+            exit_release_hooks[hook_idx]();
+        }
+
         /*-------------------------------------------------*\
         | The same steps as ProcessCleanup up to the        |
         | deletes: no detection or hotplug arrival may      |
@@ -1924,13 +1969,6 @@ std::shared_ptr<ControllerReleaseProgress> DetectionManager::ReleaseControllersF
 
         SignalUpdate(DETECTIONMANAGER_UPDATE_REASON_RGBCONTROLLER_LIST_CLEARED);
 
-        /*-------------------------------------------------*\
-        | Controllers on one HID path can share a device    |
-        | handle or driver object, so they are deleted in   |
-        | order on one worker; controllers with no path     |
-        | (I2C, serial, network) share buses and objects    |
-        | the same way and form one group too               |
-        \*-------------------------------------------------*/
         std::map<std::string, std::vector<RGBController *>> groups;
 
         {
@@ -1938,11 +1976,16 @@ std::shared_ptr<ControllerReleaseProgress> DetectionManager::ReleaseControllersF
 
             for(RGBController* rgb_controller : rgb_controllers_copy)
             {
-                groups[rgb_controller->detection_path].push_back(rgb_controller);
-                progress->pending[rgb_controller] = rgb_controller->name;
+                char unique_key[32];
+
+                snprintf(unique_key, sizeof(unique_key), "%p", (void*)rgb_controller);
+
+                groups[ExitReleaseGroupKey(rgb_controller->detection_path, rgb_controller->location, unique_key)].push_back(rgb_controller);
+                progress->waiting[rgb_controller] = rgb_controller->name;
             }
 
             progress->total     = rgb_controllers_copy.size();
+            progress->groups    = groups.size();
             progress->listed    = true;
         }
 
@@ -1950,27 +1993,45 @@ std::shared_ptr<ControllerReleaseProgress> DetectionManager::ReleaseControllersF
 
         for(std::pair<const std::string, std::vector<RGBController *>>& group : groups)
         {
-            std::string                 path        = group.first;
-            std::vector<RGBController*> group_list  = group.second;
+            std::vector<RGBController*> group_list = group.second;
 
-            std::thread([this, progress, path, group_list]()
+            std::thread([this, progress, deadline, group_list]()
             {
                 for(RGBController* rgb_controller : group_list)
                 {
-                    const void* key = rgb_controller;
+                    const void*     key     = rgb_controller;
+                    std::string     path    = rgb_controller->detection_path;
+
+                    /*-------------------------------------*\
+                    | No release starts past the budget: a  |
+                    | delete not started cannot be cut      |
+                    \*-------------------------------------*/
+                    {
+                        std::lock_guard<std::mutex> progress_lock(progress->mutex);
+
+                        progress->waiting.erase(key);
+
+                        if(std::chrono::steady_clock::now() >= deadline)
+                        {
+                            progress->skipped++;
+                            continue;
+                        }
+
+                        progress->in_flight[key] = rgb_controller->name;
+                    }
 
                     delete rgb_controller;
 
-                    std::lock_guard<std::mutex> progress_lock(progress->mutex);
-                    progress->pending.erase(key);
-                }
+                    /*-------------------------------------*\
+                    | A cut release leaves the entry for    |
+                    | the next daemon                       |
+                    \*-------------------------------------*/
+                    ForgetHeldDevice(path);
 
-                /*-----------------------------------------*\
-                | Only once every controller on the path    |
-                | has handed back: a cut release leaves the |
-                | entry for the next daemon                 |
-                \*-----------------------------------------*/
-                ForgetHeldDevice(path);
+                    std::lock_guard<std::mutex> progress_lock(progress->mutex);
+                    progress->in_flight.erase(key);
+                    progress->released++;
+                }
 
                 progress->done_cv.notify_all();
             }).detach();
@@ -1984,15 +2045,15 @@ bool ControllerReleaseProgress::WaitUntil(std::chrono::steady_clock::time_point 
 {
     std::unique_lock<std::mutex> wait_lock(mutex);
 
-    return(done_cv.wait_until(wait_lock, deadline, [this]{ return(listed && pending.empty()); }));
+    return(done_cv.wait_until(wait_lock, deadline, [this]{ return(listed && waiting.empty() && in_flight.empty()); }));
 }
 
-std::string ControllerReleaseProgress::PendingNames()
+std::string ControllerReleaseProgress::InFlightNames()
 {
     std::lock_guard<std::mutex> names_lock(mutex);
     std::string                 names;
 
-    for(const std::pair<const void* const, std::string>& entry : pending)
+    for(const std::pair<const void* const, std::string>& entry : in_flight)
     {
         names += (names.empty() ? "" : ", ") + entry.second;
     }
@@ -2027,6 +2088,39 @@ const HIDDeviceReleaseFunction* DetectionManager::FindHIDDeviceReleaser(HIDDevic
     return(nullptr);
 }
 
+void DetectionManager::CheckHIDDeviceReleasers()
+{
+    /*-----------------------------------------------------*\
+    | A releaser whose detector is stored in a form other   |
+    | than the plain function would silently never run      |
+    \*-----------------------------------------------------*/
+    for(const std::pair<HIDDeviceDetectorPointer, HIDDeviceReleaseFunction>& releaser : hid_device_releasers)
+    {
+        bool matched = false;
+
+        for(HIDDeviceDetectorBlock& detector : hid_specific_detectors)
+        {
+            const HIDDeviceDetectorPointer* function = detector.function.target<HIDDeviceDetectorPointer>();
+
+            if(function != nullptr && *function == releaser.first)
+            {
+                matched = true;
+                break;
+            }
+        }
+
+        if(!matched)
+        {
+            LOG_WARNING("[%s] A registered HID releaser matches no HID detector and will never run", DETECTIONMANAGER);
+        }
+    }
+}
+
+static int64_t HeldDevicesNow()
+{
+    return((int64_t)std::chrono::duration_cast<std::chrono::seconds>(std::chrono::system_clock::now().time_since_epoch()).count());
+}
+
 void DetectionManager::LoadHeldDevices()
 {
     if(held_devices_loaded)
@@ -2036,7 +2130,10 @@ void DetectionManager::LoadHeldDevices()
 
     held_devices_loaded = true;
 
-    const filesystem::path  held_path   = ResourceManager::get()->GetConfigurationDirectory() / "held-devices.json";
+    CheckHIDDeviceReleasers();
+
+    const filesystem::path  config_dir  = ResourceManager::get()->GetConfigurationDirectory();
+    const filesystem::path  held_path   = config_dir / "held-devices.json";
     json                    document;
     bool                    parsed      = false;
 
@@ -2051,30 +2148,24 @@ void DetectionManager::LoadHeldDevices()
         }
         catch(...)
         {
-            LOG_WARNING("[%s] Cannot parse %s", DETECTIONMANAGER, held_path.string().c_str());
+            LOG_WARNING("[%s] Cannot parse %s, no device is released from it", DETECTIONMANAGER, held_path.string().c_str());
         }
     }
 
-    held_devices.Load(parsed ? &document : nullptr);
-
-    /*-----------------------------------------------------*\
-    | Written straight away, so the one-time release of a   |
-    | first run never repeats in a later process            |
-    \*-----------------------------------------------------*/
-    if(held_devices.IsMigrating())
+    held_devices.SetSaver([config_dir](const json& held_json) -> bool
     {
-        LOG_INFO("[%s] No held device list yet, excluded devices with a hand-back are released once", DETECTIONMANAGER);
+        return(SaveHeldDevices(config_dir, held_json));
+    });
 
-        SaveHeldDevicesLocked();
-    }
+    held_devices.Load(parsed ? &document : nullptr, HeldDevicesNow());
 }
 
-void DetectionManager::SaveHeldDevicesLocked()
+bool DetectionManager::SaveHeldDevices(const filesystem::path& config_dir, const json& held_json)
 {
     try
     {
-        const filesystem::path held_path    = ResourceManager::get()->GetConfigurationDirectory() / "held-devices.json";
-        const filesystem::path tmp_path     = ResourceManager::get()->GetConfigurationDirectory() / "held-devices.json.tmp";
+        const filesystem::path held_path    = config_dir / "held-devices.json";
+        const filesystem::path tmp_path     = config_dir / "held-devices.json.tmp";
 
         /*-------------------------------------------------*\
         | Renamed over the real file: an exit can cut a     |
@@ -2085,11 +2176,17 @@ void DetectionManager::SaveHeldDevicesLocked()
         if(!held_file)
         {
             LOG_WARNING("[%s] Cannot open %s for writing", DETECTIONMANAGER, tmp_path.string().c_str());
-            return;
+            return(false);
         }
 
-        held_file << held_devices.ToJson().dump(4, ' ', false, json::error_handler_t::replace);
+        held_file << held_json.dump(4, ' ', false, json::error_handler_t::replace);
         held_file.close();
+
+        if(!held_file)
+        {
+            LOG_WARNING("[%s] Cannot write %s", DETECTIONMANAGER, tmp_path.string().c_str());
+            return(false);
+        }
 
         std::error_code rename_error;
         filesystem::rename(tmp_path, held_path, rename_error);
@@ -2098,11 +2195,15 @@ void DetectionManager::SaveHeldDevicesLocked()
         {
             LOG_WARNING("[%s] Cannot replace held device list: %s", DETECTIONMANAGER, rename_error.message().c_str());
             filesystem::remove(tmp_path, rename_error);
+            return(false);
         }
+
+        return(true);
     }
     catch(...)
     {
         LOG_WARNING("[%s] Held device list write failed", DETECTIONMANAGER);
+        return(false);
     }
 }
 
@@ -2112,10 +2213,7 @@ void DetectionManager::MarkDeviceHeld(const std::string& path, const std::string
 
     LoadHeldDevices();
 
-    if(held_devices.Mark(path, detector_name))
-    {
-        SaveHeldDevicesLocked();
-    }
+    held_devices.Mark(path, detector_name, HeldDevicesNow());
 }
 
 void DetectionManager::ForgetHeldDevice(const std::string& path)
@@ -2129,10 +2227,7 @@ void DetectionManager::ForgetHeldDevice(const std::string& path)
 
     LoadHeldDevices();
 
-    if(held_devices.Forget(path))
-    {
-        SaveHeldDevicesLocked();
-    }
+    held_devices.Forget(path);
 }
 
 void DetectionManager::ReleaseDisabledDevice(HIDDeviceDetectorBlock* detector, hid_device_info* current_hid_device)
@@ -2148,21 +2243,15 @@ void DetectionManager::ReleaseDisabledDevice(HIDDeviceDetectorBlock* detector, h
 
     {
         std::lock_guard<std::mutex> held_lock(HeldDevicesMutex);
-        bool                        changed;
 
         LoadHeldDevices();
 
-        release = held_devices.TakeForRelease(current_hid_device->path, &changed);
-
-        if(changed)
-        {
-            SaveHeldDevicesLocked();
-        }
+        release = held_devices.TakeForRelease(current_hid_device->path);
     }
 
     if(release)
     {
-        LOG_INFO("[%s] %s is disabled, handing the device back to its firmware", DETECTIONMANAGER, detector->name.c_str());
+        LOG_INFO("[%s] %s is disabled and a previous daemon held this device, handing it back to its firmware", DETECTIONMANAGER, detector->name.c_str());
 
         (*releaser)(current_hid_device, detector->name);
     }

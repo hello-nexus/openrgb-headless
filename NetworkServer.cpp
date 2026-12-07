@@ -14,6 +14,7 @@
 #include <cstring>
 #include <queue>
 #include "DetectionManager.h"
+#include "ExitRelease.h"
 #include "i2c_smbus.h"
 #include "JsonUtils.h"
 #include "LogManager.h"
@@ -158,6 +159,12 @@ NetworkClientInfo::~NetworkClientInfo()
 #define NEXUS_GRACEFUL_EXIT_MAX_BUDGET_MS       10000
 #define NEXUS_GRACEFUL_EXIT_SLOW_DRAIN_MS       100
 #define NEXUS_GRACEFUL_EXIT_IN_FLIGHT_CAP_MS    3000
+
+/*---------------------------------------------------------*\
+| Exit code of a graceful exit cut short while a controller |
+| was still releasing                                       |
+\*---------------------------------------------------------*/
+#define NEXUS_GRACEFUL_EXIT_CODE_RELEASE_CUT    4
 
 /*---------------------------------------------------------*\
 | Packets that write to a device, refused while a graceful  |
@@ -307,6 +314,7 @@ NetworkServer::NetworkServer()
     server_online               = false;
     server_listening            = false;
     graceful_exit_requested     = false;
+    exit_release_started        = false;
     legacy_workaround_enabled   = false;
     controller_next_idx         = 0;
     controller_updating         = false;
@@ -1063,6 +1071,15 @@ void NetworkServer::SignalDetectionStarted()
 void NetworkServer::SignalDeviceListUpdated()
 {
     /*-----------------------------------------------------*\
+    | The exit release empties the list; a client told so   |
+    | would only query a server about to exit               |
+    \*-----------------------------------------------------*/
+    if(exit_release_started)
+    {
+        return;
+    }
+
+    /*-----------------------------------------------------*\
     | Indicate to the clients that the controller list has  |
     | changed                                               |
     \*-----------------------------------------------------*/
@@ -1529,6 +1546,16 @@ void NetworkServer::ListenThreadFunction(NetworkClientInfo* client_info)
         {
             delete[] data;
             SendAck(client_info, header.pkt_dev_id, header.pkt_id, NET_PACKET_STATUS_ERROR_NOT_ALLOWED);
+            continue;
+        }
+
+        /*-------------------------------------------------*\
+        | During the exit release controllers are being     |
+        | deleted, so no request may reach one              |
+        \*-------------------------------------------------*/
+        if(exit_release_started)
+        {
+            delete[] data;
             continue;
         }
 
@@ -3246,24 +3273,28 @@ NetPacketStatus NetworkServer::ProcessRequest_NexusGracefulExit(NetworkClientInf
     | it below its own deadline, so this side always       |
     | exits first.                                          |
     \*-----------------------------------------------------*/
-    unsigned int budget_ms = NEXUS_GRACEFUL_EXIT_DEFAULT_BUDGET_MS;
-
-    if(data_size >= sizeof(uint32_t))
-    {
-        budget_ms = (unsigned int)data_ptr[0] | ((unsigned int)data_ptr[1] << 8) | ((unsigned int)data_ptr[2] << 16) | ((unsigned int)data_ptr[3] << 24);
-        budget_ms = std::min<unsigned int>(std::max<unsigned int>(budget_ms, NEXUS_GRACEFUL_EXIT_MIN_BUDGET_MS), NEXUS_GRACEFUL_EXIT_MAX_BUDGET_MS);
-    }
+    nexus_graceful_exit_request request = NexusParseGracefulExitRequest(data_ptr, data_size, NEXUS_GRACEFUL_EXIT_DEFAULT_BUDGET_MS, NEXUS_GRACEFUL_EXIT_MIN_BUDGET_MS, NEXUS_GRACEFUL_EXIT_MAX_BUDGET_MS);
+    unsigned int                budget_ms   = request.budget_ms;
+    bool                        release     = (request.flags & NEXUS_GRACEFUL_EXIT_FLAG_RELEASE_CONTROLLERS) != 0;
 
     /*-----------------------------------------------------*\
-    | The drain ends early enough to leave the controller   |
-    | release a share of the budget; whatever the drain     |
-    | does not use goes to the release as well              |
+    | With the release flag the drain ends early enough to  |
+    | leave the release a share of the budget, and whatever |
+    | the drain does not use goes to the release as well.   |
+    | Without it the drain has the whole budget.            |
     \*-----------------------------------------------------*/
-    unsigned int                            release_reserve_ms  = NexusGracefulExitReleaseReserveMs(budget_ms);
+    unsigned int                            release_reserve_ms  = NexusGracefulExitReleaseReserveMs(request);
     std::chrono::steady_clock::time_point   exit_deadline       = std::chrono::steady_clock::now() + std::chrono::milliseconds(budget_ms);
     std::chrono::steady_clock::time_point   deadline            = exit_deadline - std::chrono::milliseconds(release_reserve_ms);
 
-    LOG_INFO("[%s] Graceful exit requested, draining pending device writes for up to %u ms, releasing controllers within %u ms", NETWORKSERVER, budget_ms - release_reserve_ms, budget_ms);
+    if(release)
+    {
+        LOG_INFO("[%s] Graceful exit requested with release, draining pending device writes for up to %u ms, releasing controllers within %u ms", NETWORKSERVER, budget_ms - release_reserve_ms, budget_ms);
+    }
+    else
+    {
+        LOG_INFO("[%s] Graceful exit requested, draining pending device writes for up to %u ms", NETWORKSERVER, budget_ms);
+    }
 
     /*-----------------------------------------------------*\
     | Stop taking device writes, then let every queued      |
@@ -3362,6 +3393,24 @@ NetPacketStatus NetworkServer::ProcessRequest_NexusGracefulExit(NetworkClientInf
 
     int exit_code = drained ? 0 : 3;
 
+    if(release)
+    {
+        exit_code = ReleaseControllersBeforeExit(exit_deadline, exit_code);
+    }
+
+    /*-----------------------------------------------------*\
+    | _Exit, not exit: no static destructors, atexit        |
+    | handlers or exit profile run. Only a requested        |
+    | controller release writes to a device after the       |
+    | drain. Exit code 0 means every write finished (and,   |
+    | when requested, every controller was released).       |
+    \*-----------------------------------------------------*/
+    fflush(NULL);
+    std::_Exit(exit_code);
+}
+
+int NetworkServer::ReleaseControllersBeforeExit(std::chrono::steady_clock::time_point exit_deadline, int exit_code)
+{
     /*-----------------------------------------------------*\
     | Delete every controller so each driver's destructor   |
     | hands its device back (a Corsair V2 peripheral        |
@@ -3371,57 +3420,69 @@ NetPacketStatus NetworkServer::ProcessRequest_NexusGracefulExit(NetworkClientInf
     | destructors' own. The deletes run on workers and are  |
     | waited for only up to the budget: a wedged device     |
     | cannot hold the exit past it. A release still running |
-    | then may be cut mid-transaction, which exit code 4    |
-    | reports so the client can reclaim a bus mutex the way |
-    | it does after a kill. None starts past the budget.    |
+    | then may be cut mid-transaction, which its own exit   |
+    | code reports so the client can reclaim a bus mutex    |
+    | the way it does after a kill. None starts past the    |
+    | budget.                                               |
     \*-----------------------------------------------------*/
     std::chrono::steady_clock::time_point release_start = std::chrono::steady_clock::now();
 
-    if(release_start < exit_deadline)
-    {
-        std::shared_ptr<ControllerReleaseProgress> progress = DetectionManager::get()->ReleaseControllersForExit();
-
-        bool        released    = progress->WaitUntil(exit_deadline);
-        long long   release_ms  = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - release_start).count();
-        bool        listed;
-        std::size_t total;
-
-        {
-            std::lock_guard<std::mutex> progress_lock(progress->mutex);
-
-            listed  = progress->listed;
-            total   = progress->total;
-        }
-
-        if(released)
-        {
-            LOG_INFO("[%s] Graceful exit: released %u controllers in %lld ms", NETWORKSERVER, (unsigned int)total, release_ms);
-        }
-        else if(!listed)
-        {
-            LOG_WARNING("[%s] Graceful exit: controller release did not start within %lld ms, devices left as they are", NETWORKSERVER, release_ms);
-        }
-        else
-        {
-            LOG_WARNING("[%s] Graceful exit: controller release ran out of time after %lld ms, still releasing: %s", NETWORKSERVER, release_ms, progress->PendingNames().c_str());
-
-            exit_code = 4;
-        }
-    }
-    else
+    if(release_start >= exit_deadline)
     {
         LOG_WARNING("[%s] Graceful exit: no budget left to release controllers, devices left as they are", NETWORKSERVER);
+
+        return(exit_code);
     }
 
     /*-----------------------------------------------------*\
-    | _Exit, not exit: no static destructors, atexit        |
-    | handlers or exit profile run. Only the controller     |
-    | release above writes to a device after the drain.     |
-    | Exit code 0 means every write finished and every      |
-    | controller was released.                              |
+    | From here no client packet is processed and no device |
+    | list change is announced: the controllers they would  |
+    | reach are being deleted                               |
     \*-----------------------------------------------------*/
-    fflush(NULL);
-    std::_Exit(exit_code);
+    exit_release_started = true;
+
+    std::shared_ptr<ControllerReleaseProgress> progress = DetectionManager::get()->ReleaseControllersForExit(exit_deadline);
+
+    bool        released    = progress->WaitUntil(exit_deadline);
+    long long   release_ms  = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - release_start).count();
+    std::string in_flight   = progress->InFlightNames();
+    bool        listed;
+    std::size_t total;
+    std::size_t groups;
+    std::size_t done;
+    std::size_t skipped;
+    std::size_t running;
+
+    {
+        std::lock_guard<std::mutex> progress_lock(progress->mutex);
+
+        listed  = progress->listed;
+        total   = progress->total;
+        groups  = progress->groups;
+        done    = progress->released;
+        skipped = progress->skipped;
+        running = progress->in_flight.size();
+    }
+
+    if(released && skipped == 0)
+    {
+        LOG_INFO("[%s] Graceful exit: released %u controllers in %u groups in %lld ms", NETWORKSERVER, (unsigned int)total, (unsigned int)groups, release_ms);
+    }
+    else if(!listed)
+    {
+        LOG_WARNING("[%s] Graceful exit: controller release did not start within %lld ms, devices left as they are", NETWORKSERVER, release_ms);
+    }
+    else
+    {
+        LOG_WARNING("[%s] Graceful exit: released %u of %u controllers in %lld ms, %u not started, still releasing: %s", NETWORKSERVER, (unsigned int)done, (unsigned int)total, release_ms, (unsigned int)(total - done - running), in_flight.c_str());
+    }
+
+    if(running > 0)
+    {
+        return(NEXUS_GRACEFUL_EXIT_CODE_RELEASE_CUT);
+    }
+
+    return(exit_code);
 }
 
 NetPacketStatus NetworkServer::ProcessRequest_RGBController_ResizeZone(NetworkClientInfo* client_info, unsigned int data_size, unsigned char* data_ptr, unsigned int controller_id)

@@ -816,6 +816,18 @@ static void HIDPP20ShutdownWatchers()
 }
 
 /*---------------------------------------------------------*\
+| Before an exit release: a watcher must not build a device |
+| again after its controller handed it back. The watchers   |
+| keep running; the process exits right after.              |
+\*---------------------------------------------------------*/
+static void HIDPP20StopWatcherBuilds()
+{
+    std::lock_guard<std::mutex> lock(hidpp20_watcher_mutex);
+
+    hidpp20_watchers_enabled = false;
+}
+
+/*---------------------------------------------------------*\
 | Has this device already been built this pass?             |
 \*---------------------------------------------------------*/
 static bool HIDPP20ClaimDevice(const std::string& device_id)
@@ -857,6 +869,7 @@ static void HIDPP20RegisterHook()
     if(!hidpp20_hook_registered)
     {
         DetectionManager::get()->RegisterPreDetectionHook(HIDPP20PreDetectionReset);
+        DetectionManager::get()->RegisterExitReleaseHook(HIDPP20StopWatcherBuilds);
         LogitechHIDPP20ReceiverWatcher::SetBuilder(HIDPP20BuildForWatcher);
         hidpp20_hook_registered = true;
     }

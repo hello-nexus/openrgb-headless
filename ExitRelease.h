@@ -1,0 +1,102 @@
+/*---------------------------------------------------------*\
+| ExitRelease.h                                             |
+|                                                           |
+|   Pure helpers of the Nexus graceful exit: parsing the    |
+|   request body, splitting its budget between the drain    |
+|   and the controller release, and grouping controllers    |
+|   for the release workers                                 |
+|                                                           |
+|   This file is part of the OpenRGB project                |
+|   SPDX-License-Identifier: GPL-2.0-or-later               |
+\*---------------------------------------------------------*/
+
+#pragma once
+
+#include <cstdint>
+#include <string>
+
+/*---------------------------------------------------------*\
+| Bits of the request's flags field                         |
+\*---------------------------------------------------------*/
+#define NEXUS_GRACEFUL_EXIT_FLAG_RELEASE_CONTROLLERS    0x00000001u
+
+typedef struct
+{
+    unsigned int                        budget_ms;
+    uint32_t                            flags;
+} nexus_graceful_exit_request;
+
+static inline uint32_t NexusReadLE32(const unsigned char* data)
+{
+    return((uint32_t)data[0] | ((uint32_t)data[1] << 8) | ((uint32_t)data[2] << 16) | ((uint32_t)data[3] << 24));
+}
+
+/*---------------------------------------------------------*\
+| Body: an optional budget, then optional flags, both       |
+|   little-endian uint32. A body without the flags field    |
+|   asks for the drain only.                                |
+\*---------------------------------------------------------*/
+static inline nexus_graceful_exit_request NexusParseGracefulExitRequest(const unsigned char* data, unsigned int data_size, unsigned int default_ms, unsigned int min_ms, unsigned int max_ms)
+{
+    nexus_graceful_exit_request request;
+
+    request.budget_ms   = default_ms;
+    request.flags       = 0;
+
+    if(data != nullptr && data_size >= sizeof(uint32_t))
+    {
+        unsigned int budget_ms = NexusReadLE32(data);
+
+        request.budget_ms = (budget_ms < min_ms) ? min_ms : ((budget_ms > max_ms) ? max_ms : budget_ms);
+    }
+
+    if(data != nullptr && data_size >= (2 * sizeof(uint32_t)))
+    {
+        request.flags = NexusReadLE32(data + sizeof(uint32_t));
+    }
+
+    return(request);
+}
+
+/*---------------------------------------------------------*\
+| Share of the budget kept back from the drain for the      |
+|   release: none without the release flag, so a drain-only |
+|   request drains exactly as before; half with it, since   |
+|   handing the devices back is then the point of the stop  |
+\*---------------------------------------------------------*/
+static inline unsigned int NexusGracefulExitReleaseReserveMs(const nexus_graceful_exit_request& request)
+{
+    if((request.flags & NEXUS_GRACEFUL_EXIT_FLAG_RELEASE_CONTROLLERS) == 0)
+    {
+        return(0);
+    }
+
+    return(request.budget_ms / 2);
+}
+
+/*---------------------------------------------------------*\
+| Release worker for a controller. Controllers in one group |
+|   are deleted in order, groups in parallel: one HID path, |
+|   one I2C bus (the location up to the address), or one    |
+|   network or serial location. A controller with neither   |
+|   gets a group of its own (unique_key).                   |
+\*---------------------------------------------------------*/
+static inline std::string ExitReleaseGroupKey(const std::string& detection_path, const std::string& location, const std::string& unique_key)
+{
+    if(!detection_path.empty())
+    {
+        return("hid:" + detection_path);
+    }
+
+    if(location.compare(0, 3, "I2C") == 0)
+    {
+        return("i2c:" + location.substr(0, location.find(',')));
+    }
+
+    if(!location.empty())
+    {
+        return("loc:" + location);
+    }
+
+    return("own:" + unique_key);
+}

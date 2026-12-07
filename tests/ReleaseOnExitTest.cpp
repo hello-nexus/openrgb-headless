@@ -2,25 +2,27 @@
 | ReleaseOnExitTest.cpp                                     |
 |                                                           |
 |   Checks the pure parts of handing devices back to their  |
-|   firmware: the held device list a later daemon reads to  |
-|   release a device an earlier one never released, the     |
-|   Corsair V2 render mode packets and reply decision, and  |
-|   the share of a graceful exit budget kept for release.   |
+|   firmware: the graceful exit request and its budget      |
+|   split, the release groups, the held device list a later |
+|   daemon reads to release a device an earlier one never   |
+|   released, and the Corsair V2 hand-back packets.         |
 |                                                           |
 |   Build from the repository root:                         |
-|     c++ -std=c++17 $(INCPATH of the generated Makefile)  |
+|     c++ -std=c++17 (INCPATH of the generated Makefile)    |
 |       tests/ReleaseOnExitTest.cpp HeldDevices.cpp         |
-|     The other headers are used inline only, so no other   |
-|     object needs to be linked.                            |
+|   The other headers are used inline only, so no other     |
+|   object needs to be linked.                              |
 |                                                           |
 |   This file is part of the OpenRGB project                |
 |   SPDX-License-Identifier: GPL-2.0-or-later               |
 \*---------------------------------------------------------*/
 
 #include <cstdio>
+#include <vector>
+#include "ExitRelease.h"
 #include "HeldDevices.h"
-#include "NetworkServer.h"
 #include "CorsairPeripheralV2Release.h"
+#include "CorsairPeripheralV2HardwareController.h"
 
 static int failures = 0;
 
@@ -34,85 +36,231 @@ static int failures = 0;
         }                                                                           \
     } while(0)
 
-static void TestHeldDevicesMigration()
+#define DEFAULT_MS  1000
+#define MIN_MS      50
+#define MAX_MS      10000
+#define NOW_S       1700000000
+
+static std::vector<unsigned char> Body(std::vector<uint32_t> fields)
 {
-    /*-----------------------------------------------------*\
-    | No list yet: every excluded device is released once   |
-    | in this process, and never twice                      |
-    \*-----------------------------------------------------*/
-    HeldDevices held;
-    bool        changed;
+    std::vector<unsigned char> body;
 
-    held.Load(nullptr);
+    for(uint32_t field : fields)
+    {
+        for(int byte_idx = 0; byte_idx < 4; byte_idx++)
+        {
+            body.push_back((unsigned char)(field >> (8 * byte_idx)));
+        }
+    }
 
-    CHECK(held.IsMigrating());
-    CHECK(held.TakeForRelease("path-a", &changed));
-    CHECK(!changed);
-    CHECK(!held.TakeForRelease("path-a", &changed));
-    CHECK(held.TakeForRelease("path-b", &changed));
-
-    /*-----------------------------------------------------*\
-    | A malformed document migrates the same way            |
-    \*-----------------------------------------------------*/
-    nlohmann::json malformed = nlohmann::json::array();
-
-    held.Load(&malformed);
-
-    CHECK(held.IsMigrating());
+    return(body);
 }
 
-static void TestHeldDevicesFromList()
+static void TestRequest()
 {
+    /*-----------------------------------------------------*\
+    | No body and a budget-only body are the old drain-only |
+    | request: no flags, so no budget is held back          |
+    \*-----------------------------------------------------*/
+    nexus_graceful_exit_request request = NexusParseGracefulExitRequest(nullptr, 0, DEFAULT_MS, MIN_MS, MAX_MS);
+
+    CHECK(request.budget_ms == DEFAULT_MS);
+    CHECK(request.flags == 0);
+    CHECK(NexusGracefulExitReleaseReserveMs(request) == 0);
+
+    std::vector<unsigned char> budget_only = Body({ 1750 });
+
+    request = NexusParseGracefulExitRequest(budget_only.data(), (unsigned int)budget_only.size(), DEFAULT_MS, MIN_MS, MAX_MS);
+
+    CHECK(request.budget_ms == 1750);
+    CHECK((request.flags & NEXUS_GRACEFUL_EXIT_FLAG_RELEASE_CONTROLLERS) == 0);
+    CHECK(NexusGracefulExitReleaseReserveMs(request) == 0);
+
+    /*-----------------------------------------------------*\
+    | An explicit zero flags field is the same              |
+    \*-----------------------------------------------------*/
+    std::vector<unsigned char> no_release = Body({ 1750, 0 });
+
+    request = NexusParseGracefulExitRequest(no_release.data(), (unsigned int)no_release.size(), DEFAULT_MS, MIN_MS, MAX_MS);
+
+    CHECK(request.flags == 0);
+    CHECK(NexusGracefulExitReleaseReserveMs(request) == 0);
+
+    /*-----------------------------------------------------*\
+    | The release request the service sends on control off |
+    | and uninstall: half the budget is kept for release    |
+    \*-----------------------------------------------------*/
+    std::vector<unsigned char> with_release = Body({ 1750, NEXUS_GRACEFUL_EXIT_FLAG_RELEASE_CONTROLLERS });
+
+    request = NexusParseGracefulExitRequest(with_release.data(), (unsigned int)with_release.size(), DEFAULT_MS, MIN_MS, MAX_MS);
+
+    CHECK(request.budget_ms == 1750);
+    CHECK((request.flags & NEXUS_GRACEFUL_EXIT_FLAG_RELEASE_CONTROLLERS) != 0);
+    CHECK(NexusGracefulExitReleaseReserveMs(request) == 875);
+
+    /*-----------------------------------------------------*\
+    | A flags field cut short is ignored, and the budget is |
+    | held to its range                                     |
+    \*-----------------------------------------------------*/
+    std::vector<unsigned char> short_flags = Body({ 20000, NEXUS_GRACEFUL_EXIT_FLAG_RELEASE_CONTROLLERS });
+
+    short_flags.pop_back();
+
+    request = NexusParseGracefulExitRequest(short_flags.data(), (unsigned int)short_flags.size(), DEFAULT_MS, MIN_MS, MAX_MS);
+
+    CHECK(request.budget_ms == MAX_MS);
+    CHECK(request.flags == 0);
+
+    std::vector<unsigned char> tiny = Body({ 1, NEXUS_GRACEFUL_EXIT_FLAG_RELEASE_CONTROLLERS });
+
+    request = NexusParseGracefulExitRequest(tiny.data(), (unsigned int)tiny.size(), DEFAULT_MS, MIN_MS, MAX_MS);
+
+    CHECK(request.budget_ms == MIN_MS);
+    CHECK(NexusGracefulExitReleaseReserveMs(request) == MIN_MS / 2);
+}
+
+static void TestGroups()
+{
+    CHECK(ExitReleaseGroupKey("hid-path", "HID: hid-path", "a") == ExitReleaseGroupKey("hid-path", "", "b"));
+    CHECK(ExitReleaseGroupKey("hid-path", "", "a") != ExitReleaseGroupKey("other-path", "", "a"));
+
+    /*-----------------------------------------------------*\
+    | Devices on one I2C bus share a group, other buses and |
+    | network or serial devices get their own               |
+    \*-----------------------------------------------------*/
+    CHECK(ExitReleaseGroupKey("", "I2C: PIIX4, address 0x70", "a") == ExitReleaseGroupKey("", "I2C: PIIX4, address 0x71", "b"));
+    CHECK(ExitReleaseGroupKey("", "I2C: PIIX4, address 0x70", "a") != ExitReleaseGroupKey("", "I2C: NVIDIA, address 0x70", "a"));
+    CHECK(ExitReleaseGroupKey("", "IP: 10.0.0.2", "a") != ExitReleaseGroupKey("", "IP: 10.0.0.3", "a"));
+    CHECK(ExitReleaseGroupKey("", "DMX: COM3", "a") == ExitReleaseGroupKey("", "DMX: COM3", "b"));
+    CHECK(ExitReleaseGroupKey("", "", "a") != ExitReleaseGroupKey("", "", "b"));
+}
+
+static void TestHeldOnly()
+{
+    /*-----------------------------------------------------*\
+    | No list, or a malformed one, releases nothing         |
+    \*-----------------------------------------------------*/
     HeldDevices     held;
-    bool            changed;
-    nlohmann::json  document;
+    nlohmann::json  malformed = nlohmann::json::array();
 
-    document["version"]             = 1;
-    document["devices"]["path-a"]   = "Corsair Dark Core RGB Pro (Wired)";
-    document["devices"]["path-b"]   = 5;
+    held.Load(nullptr, NOW_S);
+    CHECK(!held.TakeForRelease("path-a"));
 
-    held.Load(&document);
-
-    CHECK(!held.IsMigrating());
+    held.Load(&malformed, NOW_S);
+    CHECK(!held.TakeForRelease("path-a"));
 
     /*-----------------------------------------------------*\
-    | Only a listed device is released, its entry is        |
-    | consumed, and the release happens once                |
+    | A listed device is released once and its entry is     |
+    | consumed; an unlisted or malformed entry never is     |
     \*-----------------------------------------------------*/
-    CHECK(!held.TakeForRelease("path-c", &changed));
-    CHECK(!changed);
-    CHECK(!held.TakeForRelease("path-b", &changed));
-    CHECK(held.TakeForRelease("path-a", &changed));
-    CHECK(changed);
+    nlohmann::json document;
+
+    document["devices"]["path-a"]["detector"]   = "Corsair Dark Core RGB Pro (Wired)";
+    document["devices"]["path-a"]["seen"]       = NOW_S;
+    document["devices"]["path-b"]               = "old format";
+
+    held.Load(&document, NOW_S);
+
+    CHECK(held.Size() == 1);
+    CHECK(!held.TakeForRelease("path-c"));
+    CHECK(!held.TakeForRelease("path-b"));
+    CHECK(held.TakeForRelease("path-a"));
     CHECK(!held.ToJson()["devices"].contains("path-a"));
-    CHECK(!held.TakeForRelease("path-a", &changed));
+    CHECK(!held.TakeForRelease("path-a"));
 
     /*-----------------------------------------------------*\
-    | Mark and Forget report a change only when the list    |
-    | changes, and survive a round trip                     |
+    | Taken again and released in the same process: listed  |
+    | again, but not released twice                         |
     \*-----------------------------------------------------*/
-    CHECK(held.Mark("path-d", "Corsair K70 CORE RGB"));
-    CHECK(!held.Mark("path-d", "Corsair K70 CORE RGB"));
-    CHECK(held.Mark("path-d", "Corsair K70 RGB PRO"));
+    held.Mark("path-a", "Corsair Dark Core RGB Pro (Wired)", NOW_S);
+    CHECK(held.Size() == 1);
+    CHECK(!held.TakeForRelease("path-a"));
+}
 
-    nlohmann::json  saved = held.ToJson();
-    HeldDevices     reloaded;
+static void TestUnwritableList()
+{
+    /*-----------------------------------------------------*\
+    | When the consumed entry cannot be saved the device is |
+    | not released, so a list that stays on disk unchanged  |
+    | never releases in any later process either            |
+    \*-----------------------------------------------------*/
+    nlohmann::json disk;
 
-    reloaded.Load(&saved);
+    disk["devices"]["path-a"]["detector"]   = "Corsair K70 CORE RGB";
+    disk["devices"]["path-a"]["seen"]       = NOW_S;
 
-    CHECK(!reloaded.IsMigrating());
-    CHECK(reloaded.ToJson()["devices"]["path-d"] == "Corsair K70 RGB PRO");
-    CHECK(reloaded.Forget("path-d"));
-    CHECK(!reloaded.Forget("path-d"));
+    for(int process = 0; process < 3; process++)
+    {
+        HeldDevices held;
+
+        held.SetSaver([](const nlohmann::json&) { return(false); });
+        held.Load(&disk, NOW_S);
+
+        CHECK(!held.TakeForRelease("path-a"));
+    }
 
     /*-----------------------------------------------------*\
-    | A device released and then taken again in the same    |
-    | process is listed again, but not released twice       |
+    | A writable list releases once, then never again       |
     \*-----------------------------------------------------*/
-    CHECK(reloaded.Mark("path-e", "Corsair M65 RGB ULTRA"));
-    CHECK(reloaded.TakeForRelease("path-e", &changed));
-    CHECK(reloaded.Mark("path-e", "Corsair M65 RGB ULTRA"));
-    CHECK(!reloaded.TakeForRelease("path-e", &changed));
+    int releases = 0;
+
+    for(int process = 0; process < 3; process++)
+    {
+        HeldDevices held;
+
+        held.SetSaver([&disk](const nlohmann::json& saved) { disk = saved; return(true); });
+        held.Load(&disk, NOW_S);
+
+        if(held.TakeForRelease("path-a"))
+        {
+            releases++;
+        }
+    }
+
+    CHECK(releases == 1);
+}
+
+static void TestPrune()
+{
+    HeldDevices held;
+    int         saves = 0;
+
+    held.SetSaver([&saves](const nlohmann::json&) { saves++; return(true); });
+
+    /*-----------------------------------------------------*\
+    | Seen inside the refresh interval: nothing rewritten   |
+    \*-----------------------------------------------------*/
+    held.Mark("path-a", "Corsair M65 RGB ULTRA", NOW_S);
+    held.Mark("path-a", "Corsair M65 RGB ULTRA", NOW_S + 1);
+    CHECK(saves == 1);
+
+    held.Mark("path-a", "Corsair M65 RGB ULTRA", NOW_S + HELD_DEVICES_SEEN_REFRESH_S);
+    CHECK(saves == 2);
+
+    /*-----------------------------------------------------*\
+    | An entry not seen past the maximum age is dropped on  |
+    | load, and the list never grows past its cap           |
+    \*-----------------------------------------------------*/
+    nlohmann::json document;
+
+    document["devices"]["stale"]["detector"]    = "Corsair K55 RGB PRO";
+    document["devices"]["stale"]["seen"]        = NOW_S - HELD_DEVICES_MAX_AGE_S - 1;
+    document["devices"]["fresh"]["detector"]    = "Corsair K55 RGB PRO";
+    document["devices"]["fresh"]["seen"]        = NOW_S - 1;
+
+    held.Load(&document, NOW_S);
+
+    CHECK(held.Size() == 1);
+    CHECK(held.ToJson()["devices"].contains("fresh"));
+
+    for(int path_idx = 0; path_idx < HELD_DEVICES_MAX_ENTRIES + 10; path_idx++)
+    {
+        held.Mark("path-" + std::to_string(path_idx), "Corsair K55 RGB PRO", NOW_S + path_idx);
+    }
+
+    CHECK(held.Size() == HELD_DEVICES_MAX_ENTRIES);
+    CHECK(!held.ToJson()["devices"].contains("fresh"));
+    CHECK(held.ToJson()["devices"].contains("path-" + std::to_string(HELD_DEVICES_MAX_ENTRIES + 9)));
 }
 
 static void TestCorsairV2Packets()
@@ -127,12 +275,20 @@ static void TestCorsairV2Packets()
     CHECK(skip_reads);
 
     /*-----------------------------------------------------*\
+    | The hardware controller header redefines the write    |
+    | size to the full packet; the release's GET size must  |
+    | not follow it                                         |
+    \*-----------------------------------------------------*/
+    CHECK(CORSAIR_V2_WRITE_SIZE == CORSAIR_V2_RELEASE_MAX_SIZE);
+    CHECK(CORSAIR_V2_RELEASE_REPORT_SIZE == 65);
+
+    /*-----------------------------------------------------*\
     | The SET is the one the controller destructor sends    |
     \*-----------------------------------------------------*/
-    uint8_t packet[CORSAIR_V2_PACKET_SIZE];
+    uint8_t packet[CORSAIR_V2_RELEASE_MAX_SIZE];
 
     memset(packet, 0xAA, sizeof(packet));
-    CorsairV2BuildModePacket(packet, CORSAIR_V2_WRITE_SIZE, CORSAIR_V2_WRITE_WIRED_ID, CORSAIR_V2_CMD_SET, CORSAIR_V2_MODE_HW);
+    CorsairV2BuildPropertyPacket(packet, CORSAIR_V2_RELEASE_REPORT_SIZE, CORSAIR_V2_WRITE_WIRED_ID, CORSAIR_V2_CMD_SET, CORSAIR_V2_VALUE_MODE, CORSAIR_V2_MODE_HW);
 
     CHECK(packet[0] == 0x00);
     CHECK(packet[1] == 0x08);
@@ -140,12 +296,12 @@ static void TestCorsairV2Packets()
     CHECK(packet[3] == 0x03);
     CHECK(packet[4] == 0x00);
     CHECK(packet[5] == 0x01);
-    CHECK(packet[CORSAIR_V2_WRITE_SIZE - 1] == 0x00);
-    CHECK(packet[CORSAIR_V2_WRITE_SIZE] == 0xAA);
+    CHECK(packet[CORSAIR_V2_RELEASE_REPORT_SIZE - 1] == 0x00);
+    CHECK(packet[CORSAIR_V2_RELEASE_REPORT_SIZE] == 0xAA);
 
     /*-----------------------------------------------------*\
     | Only a clean reply reading hardware mode skips the    |
-    | SET; the field reply reads 2 (software)               |
+    | SET; the field reply reads software                   |
     \*-----------------------------------------------------*/
     uint8_t software_reply[8]   = { 0x00, 0x02, 0x00, 0x02, 0x00, 0x00, 0x00, 0x00 };
     uint8_t hardware_reply[8]   = { 0x00, 0x02, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00 };
@@ -157,31 +313,36 @@ static void TestCorsairV2Packets()
     CHECK(CorsairV2ReleaseNeeded(hardware_reply, 0));
     CHECK(CorsairV2ReleaseNeeded(hardware_reply, -1));
 
-    CHECK(CorsairV2ReleasePacketSize(-1) == CORSAIR_V2_WRITE_SIZE);
-    CHECK(CorsairV2ReleasePacketSize(64) == CORSAIR_V2_WRITE_SIZE);
-    CHECK(CorsairV2ReleasePacketSize(1024) == CORSAIR_V2_PACKET_SIZE);
-    CHECK(CorsairV2ReleasePacketSize(4096) == CORSAIR_V2_PACKET_SIZE);
-}
-
-static void TestReleaseReserve()
-{
     /*-----------------------------------------------------*\
-    | The service's 750 ms deadline less its 250 ms margin  |
-    | sends about 480 ms                                    |
+    | The PID behind a receiver comes from a clean reply     |
     \*-----------------------------------------------------*/
-    CHECK(NexusGracefulExitReleaseReserveMs(480) == 150);
-    CHECK(NexusGracefulExitReleaseReserveMs(1000) == 150);
-    CHECK(NexusGracefulExitReleaseReserveMs(300) == 100);
-    CHECK(NexusGracefulExitReleaseReserveMs(50) == 16);
-    CHECK(NexusGracefulExitReleaseReserveMs(0) == 0);
+    uint8_t     pid_reply[8]    = { 0x00, 0x02, 0x00, 0xB5, 0x1B, 0x00, 0x00, 0x00 };
+    unsigned int value          = 0;
+
+    CHECK(CorsairV2ReleaseReadValue(pid_reply, 64, &value));
+    CHECK(value == CORSAIR_M65_RGB_ULTRA_WIRELESS_PID);
+    CHECK(!CorsairV2ReleaseReadValue(error_reply, 64, &value));
+
+    /*-----------------------------------------------------*\
+    | The SET size follows the device list like the         |
+    | constructor, raised to the reply's report length      |
+    \*-----------------------------------------------------*/
+    CHECK(CorsairV2ReleasePacketSize(-1, 0) == CORSAIR_V2_RELEASE_REPORT_SIZE);
+    CHECK(CorsairV2ReleasePacketSize(64, CORSAIR_V2_RELEASE_REPORT_SIZE) == CORSAIR_V2_RELEASE_REPORT_SIZE);
+    CHECK(CorsairV2ReleasePacketSize(64, CORSAIR_V2_RELEASE_MAX_SIZE) == CORSAIR_V2_RELEASE_MAX_SIZE);
+    CHECK(CorsairV2ReleasePacketSize(-1, CORSAIR_V2_RELEASE_MAX_SIZE) == CORSAIR_V2_RELEASE_MAX_SIZE);
+    CHECK(CorsairV2ReleasePacketSize(1024, 0) == CORSAIR_V2_RELEASE_MAX_SIZE);
+    CHECK(CorsairV2ReleasePacketSize(4096, 0) == CORSAIR_V2_RELEASE_MAX_SIZE);
 }
 
 int main()
 {
-    TestHeldDevicesMigration();
-    TestHeldDevicesFromList();
+    TestRequest();
+    TestGroups();
+    TestHeldOnly();
+    TestUnwritableList();
+    TestPrune();
     TestCorsairV2Packets();
-    TestReleaseReserve();
 
     if(failures == 0)
     {

@@ -12,6 +12,7 @@
 \*---------------------------------------------------------*/
 
 #include <mutex>
+#include "DetectionManager.h"
 #include "GigabyteFusion2USB_Devices.h"
 #include "RGBController_GigabyteRGBFusion2USB.h"
 #include "ResourceManager.h"
@@ -616,9 +617,14 @@ RGBController_RGBFusion2USB::~RGBController_RGBFusion2USB()
 
     Shutdown();
 
+    /*-----------------------------------------------------*\
+    | Not during an exit release: the process exits at its  |
+    | deadline and could cut the flash write short          |
+    \*-----------------------------------------------------*/
     if(persist_lighting_on_exit && active_mode >= 0
                                 && active_mode < static_cast<int>(modes.size())
-                                && (modes[active_mode].flags & MODE_FLAG_MANUAL_SAVE))
+                                && (modes[active_mode].flags & MODE_FLAG_MANUAL_SAVE)
+                                && !DetectionManager::IsReleasingForExit())
     {
         DeviceSaveMode();
     }
