@@ -645,6 +645,22 @@ const corsair_v2_dpi_device* CorsairPeripheralV2Controller::GetDpiDevice()
     return nullptr;
 }
 
+static void AppendDpiProperty(std::string& out, uint8_t prop, unsigned int value)
+{
+    char entry[32];
+
+    if(value == NA)
+    {
+        snprintf(entry, sizeof(entry), " %02X=refused", prop);
+    }
+    else
+    {
+        snprintf(entry, sizeof(entry), " %02X=%08X", prop, value);
+    }
+
+    out.append(entry);
+}
+
 /*---------------------------------------------------------*\
 | Software lighting mode stops the firmware acting on the   |
 |   DPI buttons, so the host does what the firmware would:  |
@@ -684,7 +700,47 @@ void CorsairPeripheralV2Controller::StartHostDpi(const char* event_path)
     unsigned int    index       = GetAddress(CORSAIR_V2_PROP_DPI_INDEX);
     unsigned int    raw_mask    = GetAddress(CORSAIR_V2_PROP_DPI_MASK);
     unsigned int    active      = GetAddress(CORSAIR_V2_PROP_DPI_X);
-    unsigned int    mask        = (raw_mask == NA) ? 0 : (raw_mask & ((1u << CORSAIR_V2_DPI_STAGES_MAX) - 1));
+    unsigned int    values[CORSAIR_V2_DPI_STAGES_MAX];
+    unsigned int    colors[CORSAIR_V2_DPI_STAGES_MAX];
+    std::string     props;
+    std::string     stage_props;
+
+    /*---------------------------------------------------------*\
+    | Read every DPI property once, so one log shows which      |
+    |   ones this mouse answers.  Reads only, nothing is set.   |
+    \*---------------------------------------------------------*/
+    AppendDpiProperty(props, CORSAIR_V2_PROP_DPI_INDEX, index);
+    AppendDpiProperty(props, CORSAIR_V2_PROP_DPI_MASK, raw_mask);
+    AppendDpiProperty(props, CORSAIR_V2_PROP_DPI, GetAddress(CORSAIR_V2_PROP_DPI));
+    AppendDpiProperty(props, CORSAIR_V2_PROP_DPI_X, active);
+    AppendDpiProperty(props, CORSAIR_V2_PROP_DPI_Y, GetAddress(CORSAIR_V2_PROP_DPI_Y));
+
+    for(int stage = 0; stage < CORSAIR_V2_DPI_STAGES_MAX; stage++)
+    {
+        values[stage]           = GetAddress(CORSAIR_V2_PROP_DPI_STAGE_FIRST + stage);
+        AppendDpiProperty(props, CORSAIR_V2_PROP_DPI_STAGE_FIRST + stage, values[stage]);
+    }
+
+    for(int stage = 0; stage < CORSAIR_V2_DPI_STAGES_MAX; stage++)
+    {
+        colors[stage]           = GetAddress(CORSAIR_V2_PROP_DPI_COLOR_FIRST + stage);
+        AppendDpiProperty(props, CORSAIR_V2_PROP_DPI_COLOR_FIRST + stage, colors[stage]);
+    }
+
+    for(int prop = CORSAIR_V2_PROP_DPI_STAGE_XY_FIRST; prop < CORSAIR_V2_PROP_DPI_COLOR_FIRST; prop++)
+    {
+        AppendDpiProperty(stage_props, (uint8_t)prop, GetAddress((uint8_t)prop));
+    }
+
+    LOG_WARNING("[%s] Host DPI properties:%s", device_name.c_str(), props.c_str());
+    LOG_WARNING("[%s] Host DPI stage X/Y properties:%s", device_name.c_str(), stage_props.c_str());
+
+    /*---------------------------------------------------------*\
+    | A mouse that refuses the enabled stage mask steps through |
+    |   the stages that hold a stored DPI instead               |
+    \*---------------------------------------------------------*/
+    unsigned int    mask        = CorsairV2DpiStageMask(raw_mask, values);
+    const char*     path        = (raw_mask == NA) ? "stage DPI, mask refused" : "mask";
     std::string     stages;
 
     for(int stage = 0; stage < CORSAIR_V2_DPI_STAGES_MAX; stage++)
@@ -694,8 +750,8 @@ void CorsairPeripheralV2Controller::StartHostDpi(const char* event_path)
             continue;
         }
 
-        unsigned int value      = GetAddress(CORSAIR_V2_PROP_DPI_STAGE_FIRST + stage);
-        unsigned int color      = GetAddress(CORSAIR_V2_PROP_DPI_COLOR_FIRST + stage);
+        unsigned int value      = values[stage];
+        unsigned int color      = colors[stage];
         char         entry[64];
 
         snprintf(entry, sizeof(entry), " %d=%u/%08X", stage, value, color);
@@ -711,8 +767,8 @@ void CorsairPeripheralV2Controller::StartHostDpi(const char* event_path)
         dpi_colors[stage]       = (color == NA) ? 0 : CorsairV2DpiColor(color);
     }
 
-    LOG_WARNING("[%s] Host DPI: buttons on %s, index %08X, mask %08X (used %02X), active DPI %08X, stages (DPI/color):%s",
-                device_name.c_str(), event_path, index, raw_mask, mask, active, stages.c_str());
+    LOG_WARNING("[%s] Host DPI: buttons on %s, index %08X, mask %08X (used %02X, from %s), active DPI %08X, stages (DPI/color):%s",
+                device_name.c_str(), event_path, index, raw_mask, mask, path, active, stages.c_str());
 
     if(index == NA || mask == 0)
     {

@@ -4,8 +4,9 @@
 |   Checks the host DPI logic of the Corsair V2 mice:       |
 |   button report parsing (subdevice, report type, press    |
 |   edges), stepping through the enabled stages with and    |
-|   without wrap, the indicator dot count and the stage     |
-|   color conversion.                                       |
+|   without wrap, the stage mask with and without the       |
+|   mouse's enabled stage mask, the indicator dot count     |
+|   and the stage color conversion.                         |
 |                                                           |
 |   Build and run from the repository root:                 |
 |     c++ -std=c++17                                        |
@@ -104,6 +105,25 @@ static void TestNextStage()
     Check(CorsairV2DpiNextStage(5, 0x21,  1, true)  == 0, "up from the highest stage slot wraps");
 }
 
+static void TestStageMask()
+{
+    const unsigned int R = CORSAIR_V2_DPI_REFUSED;
+
+    unsigned int some[CORSAIR_V2_DPI_STAGES_MAX]    = { 800, R, 1600, 0, 3200, R };
+    unsigned int refused[CORSAIR_V2_DPI_STAGES_MAX] = { R, R, R, R, R, R };
+    unsigned int zero[CORSAIR_V2_DPI_STAGES_MAX]    = { 0, 0, 0, 0, 0, 0 };
+    unsigned int all[CORSAIR_V2_DPI_STAGES_MAX]     = { 400, 800, 1200, 1600, 3200, 6400 };
+
+    Check(CorsairV2DpiStageMask(R, some)    == 0x15, "refused mask uses the stages with a stored DPI");
+    Check(CorsairV2DpiStageMask(R, refused) == 0x00, "refused mask and refused stages give no stage");
+    Check(CorsairV2DpiStageMask(R, zero)    == 0x00, "refused mask and zero stage DPI give no stage");
+    Check(CorsairV2DpiStageMask(R, all)     == 0x3F, "refused mask and every stage stored gives every stage");
+
+    Check(CorsairV2DpiStageMask(0x05, all)  == 0x05, "answered mask ignores the stage DPI");
+    Check(CorsairV2DpiStageMask(0x00, all)  == 0x00, "answered empty mask stays empty");
+    Check(CorsairV2DpiStageMask(0xFFFFFFC3, refused) == 0x03, "answered mask limited to the stage range");
+}
+
 static void TestIndicator()
 {
     Check(CorsairV2DpiIndicatorDots(0, 3) == 1, "stage 0 lights one dot");
@@ -121,6 +141,7 @@ int main()
 {
     TestPressedButtons();
     TestNextStage();
+    TestStageMask();
     TestIndicator();
 
     if(failures == 0)

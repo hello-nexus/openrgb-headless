@@ -84,6 +84,28 @@ int CorsairV2DpiNextStage(int current, unsigned int enabled_mask, int direction,
     return current;
 }
 
+unsigned int CorsairV2DpiStageMask(unsigned int raw_mask, const unsigned int* stage_values)
+{
+    unsigned int stage_bits = (1u << CORSAIR_V2_DPI_STAGES_MAX) - 1;
+
+    if(raw_mask != CORSAIR_V2_DPI_REFUSED)
+    {
+        return raw_mask & stage_bits;
+    }
+
+    unsigned int mask       = 0;
+
+    for(int stage = 0; stage < CORSAIR_V2_DPI_STAGES_MAX; stage++)
+    {
+        if(stage_values[stage] != CORSAIR_V2_DPI_REFUSED && stage_values[stage] != 0)
+        {
+            mask           |= (1u << stage);
+        }
+    }
+
+    return mask;
+}
+
 int CorsairV2DpiIndicatorDots(int stage, int dot_count)
 {
     if(stage < 0)
