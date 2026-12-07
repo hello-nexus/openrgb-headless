@@ -31,6 +31,7 @@ CorsairPeripheralV2Controller::CorsairPeripheralV2Controller(hid_device* dev_han
 
     memset(dpi_values, 0, sizeof(dpi_values));
     memset(dpi_colors, 0, sizeof(dpi_colors));
+    CorsairV2DpiTableRefused(&dpi_hw_table);
 
     /*---------------------------------------------------------*\
     | Get PID                                                   |
@@ -164,6 +165,18 @@ CorsairPeripheralV2Controller::CorsairPeripheralV2Controller(hid_device* dev_han
                 LOG_DEBUG("[%s] Lighting Endpoint set to %02X", device_name.c_str(), light_ctrl);
                 break;
         }
+    }
+
+    /*---------------------------------------------------------*\
+    | Mice in the host DPI list read their stage table here,    |
+    |   before the subclass switches to software mode, in case  |
+    |   the mouse answers it only in hardware mode              |
+    \*---------------------------------------------------------*/
+    if(GetDpiDevice() != nullptr)
+    {
+        unsigned int active;
+
+        ReadDpiTable(&dpi_hw_table, &active, true, "before the software mode switch");
     }
 }
 
@@ -645,20 +658,110 @@ const corsair_v2_dpi_device* CorsairPeripheralV2Controller::GetDpiDevice()
     return nullptr;
 }
 
-static void AppendDpiProperty(std::string& out, uint8_t prop, unsigned int value)
-{
-    char entry[32];
+/*---------------------------------------------------------*\
+| A failed property read returns NA, so both name the same  |
+|   refused value                                           |
+\*---------------------------------------------------------*/
+static_assert(NA == CORSAIR_V2_DPI_REFUSED, "NA and CORSAIR_V2_DPI_REFUSED must match");
 
-    if(value == NA)
+/*---------------------------------------------------------*\
+| GET of one DPI property for host DPI, appended to log as  |
+|   the value, "refused", "no reply" or "mismatch" with the |
+|   reply's first two bytes.  A reply echoes the command    |
+|   but not the property, so replies left from an earlier  |
+|   command are dropped first: a late one would otherwise   |
+|   read as this property's value.  Returns NA on any       |
+|   failure.                                                |
+\*---------------------------------------------------------*/
+unsigned int CorsairPeripheralV2Controller::ReadDpiProperty(uint8_t prop, std::string* log)
+{
+    std::lock_guard<std::recursive_mutex> lock(cmd_mutex);
+    uint8_t         buffer[CORSAIR_V2_PACKET_SIZE];
+    uint8_t         read[CORSAIR_V2_PACKET_SIZE];
+    unsigned int    value       = NA;
+    char            entry[40];
+
+    for(int i = 0; i < CORSAIR_V2_DPI_DRAIN_MAX; i++)
+    {
+        if(hid_read_timeout(dev, read, pkt_size, 0) <= 0)
+        {
+            break;
+        }
+    }
+
+    memset(buffer, 0, CORSAIR_V2_PACKET_SIZE);
+    memset(read, 0, CORSAIR_V2_PACKET_SIZE);
+
+    buffer[1]                   = write_cmd;
+    buffer[2]                   = CORSAIR_V2_CMD_GET;
+    buffer[3]                   = prop;
+
+    hid_write(dev, buffer, pkt_size);
+
+    int length                  = hid_read_timeout(dev, read, pkt_size, CORSAIR_V2_TIMEOUT);
+
+    if(length < 7)
+    {
+        snprintf(entry, sizeof(entry), " %02X=no reply", prop);
+    }
+    else if(read[1] != CORSAIR_V2_CMD_GET)
+    {
+        snprintf(entry, sizeof(entry), " %02X=mismatch(%02X %02X)", prop, read[0], read[1]);
+    }
+    else if(read[2] > 0)
     {
         snprintf(entry, sizeof(entry), " %02X=refused", prop);
     }
     else
     {
+        value                   = (unsigned int)(read[6] << 24 | read[5] << 16 | read[4] << 8 | read[3]);
         snprintf(entry, sizeof(entry), " %02X=%08X", prop, value);
     }
 
-    out.append(entry);
+    log->append(entry);
+
+    return value;
+}
+
+/*---------------------------------------------------------*\
+| Reads the stage table, then the DPI properties read only  |
+|   for the log, and logs them all under label              |
+\*---------------------------------------------------------*/
+void CorsairPeripheralV2Controller::ReadDpiTable(corsair_v2_dpi_table* table, unsigned int* active, bool with_mode, const char* label)
+{
+    std::lock_guard<std::recursive_mutex> lock(cmd_mutex);
+    std::string     props;
+    std::string     stage_props;
+
+    table->index                = ReadDpiProperty(CORSAIR_V2_PROP_DPI_INDEX, &props);
+    table->mask                 = ReadDpiProperty(CORSAIR_V2_PROP_DPI_MASK, &props);
+    *active                     = ReadDpiProperty(CORSAIR_V2_PROP_DPI_X, &props);
+
+    for(int stage = 0; stage < CORSAIR_V2_DPI_STAGES_MAX; stage++)
+    {
+        table->values[stage]    = ReadDpiProperty(CORSAIR_V2_PROP_DPI_STAGE_FIRST + stage, &props);
+    }
+
+    for(int stage = 0; stage < CORSAIR_V2_DPI_STAGES_MAX; stage++)
+    {
+        table->colors[stage]    = ReadDpiProperty(CORSAIR_V2_PROP_DPI_COLOR_FIRST + stage, &props);
+    }
+
+    if(with_mode)
+    {
+        ReadDpiProperty(CORSAIR_V2_PROP_MODE, &props);
+    }
+
+    ReadDpiProperty(CORSAIR_V2_PROP_DPI, &props);
+    ReadDpiProperty(CORSAIR_V2_PROP_DPI_Y, &props);
+
+    for(int prop = CORSAIR_V2_PROP_DPI_STAGE_XY_FIRST; prop < CORSAIR_V2_PROP_DPI_COLOR_FIRST; prop++)
+    {
+        ReadDpiProperty((uint8_t)prop, &stage_props);
+    }
+
+    LOG_WARNING("[%s] Host DPI properties, %s:%s", device_name.c_str(), label, props.c_str());
+    LOG_WARNING("[%s] Host DPI stage X/Y properties, %s:%s", device_name.c_str(), label, stage_props.c_str());
 }
 
 /*---------------------------------------------------------*\
@@ -697,50 +800,30 @@ void CorsairPeripheralV2Controller::StartHostDpi(const char* event_path)
 
     std::lock_guard<std::recursive_mutex> lock(cmd_mutex);
 
-    unsigned int    index       = GetAddress(CORSAIR_V2_PROP_DPI_INDEX);
-    unsigned int    raw_mask    = GetAddress(CORSAIR_V2_PROP_DPI_MASK);
-    unsigned int    active      = GetAddress(CORSAIR_V2_PROP_DPI_X);
-    unsigned int    values[CORSAIR_V2_DPI_STAGES_MAX];
-    unsigned int    colors[CORSAIR_V2_DPI_STAGES_MAX];
-    std::string     props;
-    std::string     stage_props;
+    corsair_v2_dpi_table    software;
+    unsigned int            active;
+
+    ReadDpiTable(&software, &active, false, "software mode");
 
     /*---------------------------------------------------------*\
-    | Read every DPI property once, so one log shows which      |
-    |   ones this mouse answers.  Reads only, nothing is set.   |
+    | A mouse that refuses the enabled stage mask takes what it |
+    |   refused from the read before the software mode switch,  |
+    |   and without a mask from either steps through the stages |
+    |   that hold a stored DPI                                  |
     \*---------------------------------------------------------*/
-    AppendDpiProperty(props, CORSAIR_V2_PROP_DPI_INDEX, index);
-    AppendDpiProperty(props, CORSAIR_V2_PROP_DPI_MASK, raw_mask);
-    AppendDpiProperty(props, CORSAIR_V2_PROP_DPI, GetAddress(CORSAIR_V2_PROP_DPI));
-    AppendDpiProperty(props, CORSAIR_V2_PROP_DPI_X, active);
-    AppendDpiProperty(props, CORSAIR_V2_PROP_DPI_Y, GetAddress(CORSAIR_V2_PROP_DPI_Y));
+    corsair_v2_dpi_table    table       = CorsairV2DpiMergeTables(software, dpi_hw_table);
+    unsigned int            index       = table.index;
+    unsigned int            raw_mask    = table.mask;
+    unsigned int*           values      = table.values;
+    unsigned int*           colors      = table.colors;
+    unsigned int            mask        = CorsairV2DpiStageMask(raw_mask, values);
+    const char*             path        = "mask";
 
-    for(int stage = 0; stage < CORSAIR_V2_DPI_STAGES_MAX; stage++)
+    if(software.mask == NA)
     {
-        values[stage]           = GetAddress(CORSAIR_V2_PROP_DPI_STAGE_FIRST + stage);
-        AppendDpiProperty(props, CORSAIR_V2_PROP_DPI_STAGE_FIRST + stage, values[stage]);
+        path                            = (raw_mask == NA) ? "stage DPI, mask refused" : "hardware mode mask";
     }
 
-    for(int stage = 0; stage < CORSAIR_V2_DPI_STAGES_MAX; stage++)
-    {
-        colors[stage]           = GetAddress(CORSAIR_V2_PROP_DPI_COLOR_FIRST + stage);
-        AppendDpiProperty(props, CORSAIR_V2_PROP_DPI_COLOR_FIRST + stage, colors[stage]);
-    }
-
-    for(int prop = CORSAIR_V2_PROP_DPI_STAGE_XY_FIRST; prop < CORSAIR_V2_PROP_DPI_COLOR_FIRST; prop++)
-    {
-        AppendDpiProperty(stage_props, (uint8_t)prop, GetAddress((uint8_t)prop));
-    }
-
-    LOG_WARNING("[%s] Host DPI properties:%s", device_name.c_str(), props.c_str());
-    LOG_WARNING("[%s] Host DPI stage X/Y properties:%s", device_name.c_str(), stage_props.c_str());
-
-    /*---------------------------------------------------------*\
-    | A mouse that refuses the enabled stage mask steps through |
-    |   the stages that hold a stored DPI instead               |
-    \*---------------------------------------------------------*/
-    unsigned int    mask        = CorsairV2DpiStageMask(raw_mask, values);
-    const char*     path        = (raw_mask == NA) ? "stage DPI, mask refused" : "mask";
     std::string     stages;
 
     for(int stage = 0; stage < CORSAIR_V2_DPI_STAGES_MAX; stage++)

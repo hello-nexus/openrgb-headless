@@ -5,8 +5,9 @@
 |   button report parsing (subdevice, report type, press    |
 |   edges), stepping through the enabled stages with and    |
 |   without wrap, the stage mask with and without the       |
-|   mouse's enabled stage mask, the indicator dot count     |
-|   and the stage color conversion.                         |
+|   mouse's enabled stage mask, merging the software mode   |
+|   read with the hardware mode read, the indicator dot     |
+|   count and the stage color conversion.                   |
 |                                                           |
 |   Build and run from the repository root:                 |
 |     c++ -std=c++17                                        |
@@ -124,6 +125,79 @@ static void TestStageMask()
     Check(CorsairV2DpiStageMask(0xFFFFFFC3, refused) == 0x03, "answered mask limited to the stage range");
 }
 
+static void TestMergeTables()
+{
+    const unsigned int R = CORSAIR_V2_DPI_REFUSED;
+
+    corsair_v2_dpi_table software;
+    corsair_v2_dpi_table hardware;
+    corsair_v2_dpi_table merged;
+
+    /*---------------------------------------------------------*\
+    | Field case: software mode answers only the index          |
+    \*---------------------------------------------------------*/
+    CorsairV2DpiTableRefused(&software);
+    CorsairV2DpiTableRefused(&hardware);
+    software.index      = 0;
+    hardware.index      = 2;
+    hardware.mask       = 0x07;
+    hardware.values[0]  = 800;
+    hardware.values[1]  = 1600;
+    hardware.colors[0]  = 0x0000FF;
+
+    merged = CorsairV2DpiMergeTables(software, hardware);
+    Check(merged.index == 0, "software index preferred");
+    Check(merged.mask == 0x07, "refused software mask filled from hardware");
+    Check(merged.values[0] == 800 && merged.values[1] == 1600 && merged.values[2] == R, "stage DPI filled from hardware");
+    Check(merged.colors[0] == 0x0000FF && merged.colors[1] == R, "stage color filled from hardware");
+
+    /*---------------------------------------------------------*\
+    | Software values win wherever answered                     |
+    \*---------------------------------------------------------*/
+    software.values[1]  = 3200;
+    software.colors[0]  = 0x00FF00;
+    merged = CorsairV2DpiMergeTables(software, hardware);
+    Check(merged.values[1] == 3200, "answered software stage DPI kept");
+    Check(merged.colors[0] == 0x00FF00, "answered software color kept");
+
+    /*---------------------------------------------------------*\
+    | Refused index in software mode falls back to hardware     |
+    \*---------------------------------------------------------*/
+    software.index      = R;
+    merged = CorsairV2DpiMergeTables(software, hardware);
+    Check(merged.index == 2, "refused software index filled from hardware");
+
+    /*---------------------------------------------------------*\
+    | A software mask leaves the software read untouched        |
+    \*---------------------------------------------------------*/
+    CorsairV2DpiTableRefused(&software);
+    software.index      = 1;
+    software.mask       = 0x03;
+    software.values[0]  = 400;
+    merged = CorsairV2DpiMergeTables(software, hardware);
+    Check(merged.mask == 0x03 && merged.index == 1, "answered software mask keeps the software read");
+    Check(merged.values[0] == 400 && merged.values[1] == R, "answered software mask takes no hardware stage DPI");
+    Check(merged.colors[0] == R, "answered software mask takes no hardware color");
+
+    /*---------------------------------------------------------*\
+    | Both refused: everything stays refused, so the stage DPI  |
+    |   fallback and then host DPI off apply                    |
+    \*---------------------------------------------------------*/
+    CorsairV2DpiTableRefused(&software);
+    CorsairV2DpiTableRefused(&hardware);
+    merged = CorsairV2DpiMergeTables(software, hardware);
+    Check(merged.index == R && merged.mask == R, "both refused stays refused");
+    Check(CorsairV2DpiStageMask(merged.mask, merged.values) == 0, "both refused gives no stage");
+
+    /*---------------------------------------------------------*\
+    | Hardware mask refused, hardware stage DPI present         |
+    \*---------------------------------------------------------*/
+    hardware.values[0]  = 800;
+    hardware.values[3]  = 1600;
+    merged = CorsairV2DpiMergeTables(software, hardware);
+    Check(CorsairV2DpiStageMask(merged.mask, merged.values) == 0x09, "no mask anywhere uses the merged stage DPI");
+}
+
 static void TestIndicator()
 {
     Check(CorsairV2DpiIndicatorDots(0, 3) == 1, "stage 0 lights one dot");
@@ -142,6 +216,7 @@ int main()
     TestPressedButtons();
     TestNextStage();
     TestStageMask();
+    TestMergeTables();
     TestIndicator();
 
     if(failures == 0)

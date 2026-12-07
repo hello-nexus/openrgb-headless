@@ -106,6 +106,44 @@ unsigned int CorsairV2DpiStageMask(unsigned int raw_mask, const unsigned int* st
     return mask;
 }
 
+void CorsairV2DpiTableRefused(corsair_v2_dpi_table* table)
+{
+    table->index            = CORSAIR_V2_DPI_REFUSED;
+    table->mask             = CORSAIR_V2_DPI_REFUSED;
+
+    for(int stage = 0; stage < CORSAIR_V2_DPI_STAGES_MAX; stage++)
+    {
+        table->values[stage] = CORSAIR_V2_DPI_REFUSED;
+        table->colors[stage] = CORSAIR_V2_DPI_REFUSED;
+    }
+}
+
+static unsigned int CorsairV2DpiPrefer(unsigned int software, unsigned int hardware)
+{
+    return (software != CORSAIR_V2_DPI_REFUSED) ? software : hardware;
+}
+
+corsair_v2_dpi_table CorsairV2DpiMergeTables(const corsair_v2_dpi_table& software, const corsair_v2_dpi_table& hardware)
+{
+    if(software.mask != CORSAIR_V2_DPI_REFUSED)
+    {
+        return software;
+    }
+
+    corsair_v2_dpi_table merged;
+
+    merged.index            = CorsairV2DpiPrefer(software.index, hardware.index);
+    merged.mask             = hardware.mask;
+
+    for(int stage = 0; stage < CORSAIR_V2_DPI_STAGES_MAX; stage++)
+    {
+        merged.values[stage] = CorsairV2DpiPrefer(software.values[stage], hardware.values[stage]);
+        merged.colors[stage] = CorsairV2DpiPrefer(software.colors[stage], hardware.colors[stage]);
+    }
+
+    return merged;
+}
+
 int CorsairV2DpiIndicatorDots(int stage, int dot_count)
 {
     if(stage < 0)

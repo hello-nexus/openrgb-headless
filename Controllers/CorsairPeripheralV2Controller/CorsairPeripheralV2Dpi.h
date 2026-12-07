@@ -71,6 +71,32 @@ unsigned int CorsairV2DpiPressedButtons(const unsigned char* report, int length,
 int CorsairV2DpiNextStage(int current, unsigned int enabled_mask, int direction, bool wrap);
 
 /*---------------------------------------------------------*\
+| Stage properties as read from the mouse, each one the     |
+|   value or REFUSED                                        |
+\*---------------------------------------------------------*/
+typedef struct
+{
+    unsigned int    index;
+    unsigned int    mask;
+    unsigned int    values[CORSAIR_V2_DPI_STAGES_MAX];
+    unsigned int    colors[CORSAIR_V2_DPI_STAGES_MAX];
+}   corsair_v2_dpi_table;
+
+/*---------------------------------------------------------*\
+| Fills a table with REFUSED in every property              |
+\*---------------------------------------------------------*/
+void CorsairV2DpiTableRefused(corsair_v2_dpi_table* table);
+
+/*---------------------------------------------------------*\
+| Merges the software mode read with the read taken before  |
+|   the switch to software mode.  A software read that      |
+|   answered the mask is returned as it is.  Otherwise each |
+|   property is the software value when answered, else the |
+|   hardware mode value.                                    |
+\*---------------------------------------------------------*/
+corsair_v2_dpi_table CorsairV2DpiMergeTables(const corsair_v2_dpi_table& software, const corsair_v2_dpi_table& hardware);
+
+/*---------------------------------------------------------*\
 | Returns the stages to step through.  When the mouse       |
 |   answers the enabled stage mask (raw_mask is not         |
 |   REFUSED) that mask limited to the stage range.  When    |

@@ -65,6 +65,13 @@
 #define CORSAIR_V2_DPI_LOG_REPORTS      5
 #define CORSAIR_V2_DPI_LOG_EVERY        50
 
+/*---------------------------------------------------------*\
+| Host DPI: most pending replies dropped before a property  |
+|   read, and the mode property read for the log            |
+\*---------------------------------------------------------*/
+#define CORSAIR_V2_DPI_DRAIN_MAX        16
+#define CORSAIR_V2_PROP_MODE            0x03
+
 enum corsair_v2_cmd
 {
     CORSAIR_V2_CMD_SET                  = 0x01,     /* Command for setting values       */
@@ -144,6 +151,8 @@ private:
     unsigned char                   StartTransaction(uint8_t opt1);
     void                            StopTransaction(uint8_t opt1);
 
+    unsigned int                    ReadDpiProperty(uint8_t prop, std::string* log);
+    void                            ReadDpiTable(corsair_v2_dpi_table* table, unsigned int* active, bool with_mode, const char* label);
     void                            ApplyDpiIndicator(std::vector<RGBColor>& values);
     void                            DpiThread();
     void                            StepDpi(int direction);
@@ -169,6 +178,7 @@ private:
     unsigned int                    dpi_values[CORSAIR_V2_DPI_STAGES_MAX];
     RGBColor                        dpi_colors[CORSAIR_V2_DPI_STAGES_MAX];
     unsigned int                    dpi_presses         = 0;
+    corsair_v2_dpi_table            dpi_hw_table;
     std::vector<RGBColor>           last_frame;
 
     uint8_t                         write_cmd           = CORSAIR_V2_WRITE_WIRED_ID;
