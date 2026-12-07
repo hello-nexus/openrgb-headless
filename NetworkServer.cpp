@@ -18,6 +18,7 @@
 #include "LogManager.h"
 #include "NetworkServer.h"
 #include "NexusCooling.h"
+#include "NexusDpiStages.h"
 #include "StringUtils.h"
 
 #ifndef _WIN32
@@ -175,6 +176,7 @@ static bool IsDeviceWritePacket(unsigned int pkt_id)
         case NET_PACKET_ID_RGBCONTROLLER_UPDATEZONEMODE:
         case NET_PACKET_ID_RGBCONTROLLER_RESIZEZONE:
         case NET_PACKET_ID_NEXUS_COOLING_SET_DUTIES:
+        case NET_PACKET_ID_NEXUS_DPI_SET_STAGES:
         case NET_PACKET_ID_REQUEST_RESCAN_DEVICES:
         case NET_PACKET_ID_PROFILEMANAGER_LOAD_PROFILE:
             return(true);
@@ -1821,6 +1823,11 @@ void NetworkServer::ListenThreadFunction(NetworkClientInfo* client_info)
                 status = ProcessRequest_NexusCooling(client_info, header.pkt_id, header.pkt_size, data, header.pkt_dev_id);
                 break;
 
+            case NET_PACKET_ID_NEXUS_DPI_GET_INFO:
+            case NET_PACKET_ID_NEXUS_DPI_SET_STAGES:
+                status = ProcessRequest_NexusDpi(client_info, header.pkt_id, header.pkt_size, data, header.pkt_dev_id);
+                break;
+
             case NET_PACKET_ID_NEXUS_WRITE_HEALTH:
                 status = ProcessRequest_NexusWriteHealth(client_info, header.pkt_dev_id);
                 break;
@@ -3125,6 +3132,56 @@ NetPacketStatus NetworkServer::ProcessRequest_NexusCooling(NetworkClientInfo* cl
     NetPacketHeader reply_hdr;
 
     InitNetPacketHeader(&reply_hdr, controller_id, NET_PACKET_ID_NEXUS_COOLING_GET_STATUS, (unsigned int)payload.size());
+
+    send_in_progress.lock();
+    send(client_info->client_sock, (const char *)&reply_hdr, sizeof(NetPacketHeader), MSG_NOSIGNAL);
+    send(client_info->client_sock, (const char *)payload.data(), (int)payload.size(), MSG_NOSIGNAL);
+    send_in_progress.unlock();
+
+    return(NET_PACKET_STATUS_OK);
+}
+
+NetPacketStatus NetworkServer::ProcessRequest_NexusDpi(NetworkClientInfo* client_info, unsigned int packet_id, unsigned int data_size, unsigned char* data_ptr, unsigned int controller_id)
+{
+    if(client_info->client_protocol_version < 6)
+    {
+        return(NET_PACKET_STATUS_ERROR_UNSUPPORTED);
+    }
+
+    std::shared_lock<std::shared_mutex> ids_lock(controller_ids_mutex);
+
+    bool            controller_idx_valid;
+    unsigned int    controller_idx  = index_from_id_locked(controller_id, client_info->client_protocol_version, &controller_idx_valid);
+
+    if(!controller_idx_valid || controller_idx >= controllers.size())
+    {
+        return(NET_PACKET_STATUS_ERROR_INVALID_ID);
+    }
+
+    NexusDpiDevice* dpi = dynamic_cast<NexusDpiDevice*>(controllers[controller_idx]);
+
+    if(dpi == nullptr || !dpi->NexusDpiAvailable())
+    {
+        return(NET_PACKET_STATUS_ERROR_UNSUPPORTED);
+    }
+
+    if(packet_id == NET_PACKET_ID_NEXUS_DPI_SET_STAGES)
+    {
+        return(dpi->NexusDpiSetStages(data_ptr, data_size) ? NET_PACKET_STATUS_OK : NET_PACKET_STATUS_ERROR_INVALID_DATA);
+    }
+
+    std::vector<unsigned char> payload;
+
+    if(!dpi->NexusDpiGetInfo(payload))
+    {
+        return(NET_PACKET_STATUS_ERROR_GENERIC);
+    }
+
+    ids_lock.unlock();
+
+    NetPacketHeader reply_hdr;
+
+    InitNetPacketHeader(&reply_hdr, controller_id, NET_PACKET_ID_NEXUS_DPI_GET_INFO, (unsigned int)payload.size());
 
     send_in_progress.lock();
     send(client_info->client_sock, (const char *)&reply_hdr, sizeof(NetPacketHeader), MSG_NOSIGNAL);

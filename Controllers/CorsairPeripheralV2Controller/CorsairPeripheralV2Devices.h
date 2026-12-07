@@ -13,6 +13,7 @@
 #include "RGBController.h"
 #include "RGBControllerKeyNames.h"
 #include "KeyboardLayoutManager.h"
+#include "CorsairPeripheralV2Dpi.h"
 
 #define CORSAIR_ZONES_MAX               6
 
@@ -143,6 +144,9 @@ typedef struct
     uint8_t                             indicator_first;
     uint8_t                             indicator_count;
     bool                                wrap;
+    corsair_v2_dpi_limits               limits;
+    const corsair_v2_host_stage*        default_stages;
+    uint8_t                             default_count;
 }   corsair_v2_dpi_device;
 
 extern const unsigned int CORSAIR_V2_DPI_DEVICE_COUNT;

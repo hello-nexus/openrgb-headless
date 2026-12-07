@@ -298,6 +298,7 @@ private:
     NetPacketStatus                     ProcessRequest_SettingsManager_SaveSettings(NetworkClientInfo* client_info);
 
     NetPacketStatus                     ProcessRequest_NexusCooling(NetworkClientInfo* client_info, unsigned int packet_id, unsigned int data_size, unsigned char* data_ptr, unsigned int controller_id);
+    NetPacketStatus                     ProcessRequest_NexusDpi(NetworkClientInfo* client_info, unsigned int packet_id, unsigned int data_size, unsigned char* data_ptr, unsigned int controller_id);
     NetPacketStatus                     ProcessRequest_NexusWriteHealth(NetworkClientInfo* client_info, unsigned int controller_id);
     NetPacketStatus                     ProcessRequest_NexusGracefulExit(NetworkClientInfo* client_info, unsigned int dev_id, unsigned int data_size, unsigned char* data_ptr);
     bool                                WaitForControllerQueues(std::chrono::steady_clock::time_point deadline);

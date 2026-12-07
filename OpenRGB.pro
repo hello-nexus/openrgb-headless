@@ -160,6 +160,7 @@ HEADERS +=                                                                      
     NetworkProtocol.h                                                                           \
     NetworkServer.h                                                                             \
     NexusCooling.h                                                                              \
+    NexusDpiStages.h                                                                            \
     ProfileManager.h                                                                            \
     ResourceManager.h                                                                           \
     ResourceManagerCallback.h                                                                   \

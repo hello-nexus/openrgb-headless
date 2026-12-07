@@ -10,6 +10,8 @@
 
 #pragma once
 
+#include <vector>
+
 /*---------------------------------------------------------*\
 | In software lighting mode the firmware stops acting on    |
 |   the DPI buttons and only reports them.  Reports arrive  |
@@ -30,18 +32,13 @@
 /*---------------------------------------------------------*\
 | DPI properties: stored DPI and indicator color of stage n |
 |   at the FIRST property + n, the active stage index, the  |
-|   enabled stage mask (bit n = stage n), active DPI, X, Y. |
-|   The properties from XY_FIRST up to the first color are  |
-|   believed to hold separate stage X and Y values; they    |
-|   are only read for the log.                              |
+|   enabled stage mask (bit n = stage n), active DPI X, Y.  |
 \*---------------------------------------------------------*/
 #define CORSAIR_V2_PROP_DPI_STAGE_FIRST     0x18
 #define CORSAIR_V2_PROP_DPI_INDEX           0x1E
 #define CORSAIR_V2_PROP_DPI_MASK            0x1F
-#define CORSAIR_V2_PROP_DPI                 0x20
 #define CORSAIR_V2_PROP_DPI_X               0x21
 #define CORSAIR_V2_PROP_DPI_Y               0x22
-#define CORSAIR_V2_PROP_DPI_STAGE_XY_FIRST  0x23
 #define CORSAIR_V2_PROP_DPI_COLOR_FIRST     0x2F
 
 /*---------------------------------------------------------*\
@@ -97,14 +94,11 @@ void CorsairV2DpiTableRefused(corsair_v2_dpi_table* table);
 corsair_v2_dpi_table CorsairV2DpiMergeTables(const corsair_v2_dpi_table& software, const corsair_v2_dpi_table& hardware);
 
 /*---------------------------------------------------------*\
-| Returns the stages to step through.  When the mouse       |
-|   answers the enabled stage mask (raw_mask is not         |
-|   REFUSED) that mask limited to the stage range.  When    |
-|   it refuses the mask, every stage whose stored DPI in    |
-|   stage_values (CORSAIR_V2_DPI_STAGES_MAX entries) was    |
-|   answered and is not 0.                                  |
+| Returns the stages to step through: the enabled stage     |
+|   mask limited to the stage range, or none when the mouse |
+|   refused it (raw_mask is REFUSED).                       |
 \*---------------------------------------------------------*/
-unsigned int CorsairV2DpiStageMask(unsigned int raw_mask, const unsigned int* stage_values);
+unsigned int CorsairV2DpiStageMask(unsigned int raw_mask);
 
 /*---------------------------------------------------------*\
 | Number of indicator dots lit for a stage: stage n lights  |
@@ -118,3 +112,64 @@ int CorsairV2DpiIndicatorDots(int stage, int dot_count);
 |   (0x00BBGGRR).                                           |
 \*---------------------------------------------------------*/
 unsigned int CorsairV2DpiColor(unsigned int value);
+
+/*---------------------------------------------------------*\
+| Host DPI stages set by Nexus for a mouse that refuses the |
+|   stage properties.  color is an RGBColor value.          |
+\*---------------------------------------------------------*/
+typedef struct
+{
+    unsigned int    dpi;
+    unsigned int    color;
+}   corsair_v2_host_stage;
+
+typedef struct
+{
+    unsigned int    min_dpi;
+    unsigned int    max_dpi;
+    unsigned int    step_dpi;
+    unsigned int    max_stages;
+}   corsair_v2_dpi_limits;
+
+/*---------------------------------------------------------*\
+| Nexus DPI packet bodies, all little endian.               |
+|                                                           |
+| SET_STAGES body:                                          |
+|   u8 version (1), u8 count (0 clears the host stages),    |
+|   then count entries of 8 bytes:                          |
+|   u32 dpi, u8 red, u8 green, u8 blue, u8 reserved (0).    |
+|                                                           |
+| GET_INFO reply body:                                      |
+|   u8 version (1)                                          |
+|   u8 flags, bit 0 host stages needed (the mouse reports   |
+|     no stages of its own), bit 1 host stages active       |
+|   u8 max_stages, u8 stage_count (host stages set)         |
+|   u32 min_dpi, u32 max_dpi, u32 step_dpi                  |
+|   i32 current_stage (-1 unknown)                          |
+|   u8 own_count (stages the mouse reports itself)          |
+|   u8 default_count (default stages)                     |
+|   u16 reserved (0)                                        |
+|   then stage_count + default_count + own_count entries    |
+|   of 8 bytes in that order, same layout as above.         |
+\*---------------------------------------------------------*/
+#define CORSAIR_V2_NEXUS_DPI_VERSION        1
+#define CORSAIR_V2_NEXUS_DPI_FLAG_NEEDED    0x01
+#define CORSAIR_V2_NEXUS_DPI_FLAG_ACTIVE    0x02
+#define CORSAIR_V2_NEXUS_DPI_ENTRY_SIZE     8
+#define CORSAIR_V2_NEXUS_DPI_INFO_HEADER    24
+
+/*---------------------------------------------------------*\
+| Validates a SET_STAGES body against the mouse limits and  |
+|   fills stages (limits->max_stages entries).  Returns the |
+|   stage count, or -1 when the body is malformed, has the |
+|   wrong version or length, too many stages, or a DPI     |
+|   outside min_dpi..max_dpi or off the step grid.          |
+\*---------------------------------------------------------*/
+int CorsairV2DpiParseStages(const unsigned char* payload, unsigned int size, const corsair_v2_dpi_limits* limits, corsair_v2_host_stage* stages);
+
+/*---------------------------------------------------------*\
+| Builds a GET_INFO reply body                              |
+\*---------------------------------------------------------*/
+void CorsairV2DpiBuildInfo(std::vector<unsigned char>& payload, const corsair_v2_dpi_limits* limits, bool needed, bool active, int current_stage,
+                           const corsair_v2_host_stage* host, int host_count, const corsair_v2_host_stage* defaults, int default_count,
+                           const corsair_v2_host_stage* own, int own_count);

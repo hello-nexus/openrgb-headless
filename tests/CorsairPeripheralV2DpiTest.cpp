@@ -7,7 +7,8 @@
 |   without wrap, the stage mask with and without the       |
 |   mouse's enabled stage mask, merging the software mode   |
 |   read with the hardware mode read, the indicator dot     |
-|   count and the stage color conversion.                   |
+|   count and the stage color conversion, and the Nexus      |
+|   host stage packet bodies (validation, wire bytes).      |
 |                                                           |
 |   Build and run from the repository root:                 |
 |     c++ -std=c++17                                        |
@@ -23,6 +24,7 @@
 
 #include <cstdio>
 #include <cstring>
+#include <vector>
 #include "CorsairPeripheralV2Dpi.h"
 
 static int failures = 0;
@@ -110,19 +112,10 @@ static void TestStageMask()
 {
     const unsigned int R = CORSAIR_V2_DPI_REFUSED;
 
-    unsigned int some[CORSAIR_V2_DPI_STAGES_MAX]    = { 800, R, 1600, 0, 3200, R };
-    unsigned int refused[CORSAIR_V2_DPI_STAGES_MAX] = { R, R, R, R, R, R };
-    unsigned int zero[CORSAIR_V2_DPI_STAGES_MAX]    = { 0, 0, 0, 0, 0, 0 };
-    unsigned int all[CORSAIR_V2_DPI_STAGES_MAX]     = { 400, 800, 1200, 1600, 3200, 6400 };
-
-    Check(CorsairV2DpiStageMask(R, some)    == 0x15, "refused mask uses the stages with a stored DPI");
-    Check(CorsairV2DpiStageMask(R, refused) == 0x00, "refused mask and refused stages give no stage");
-    Check(CorsairV2DpiStageMask(R, zero)    == 0x00, "refused mask and zero stage DPI give no stage");
-    Check(CorsairV2DpiStageMask(R, all)     == 0x3F, "refused mask and every stage stored gives every stage");
-
-    Check(CorsairV2DpiStageMask(0x05, all)  == 0x05, "answered mask ignores the stage DPI");
-    Check(CorsairV2DpiStageMask(0x00, all)  == 0x00, "answered empty mask stays empty");
-    Check(CorsairV2DpiStageMask(0xFFFFFFC3, refused) == 0x03, "answered mask limited to the stage range");
+    Check(CorsairV2DpiStageMask(R)          == 0x00, "refused mask gives no stage");
+    Check(CorsairV2DpiStageMask(0x05)       == 0x05, "answered mask used");
+    Check(CorsairV2DpiStageMask(0x00)       == 0x00, "answered empty mask stays empty");
+    Check(CorsairV2DpiStageMask(0xFFFFFFC3) == 0x03, "answered mask limited to the stage range");
 }
 
 static void TestMergeTables()
@@ -180,22 +173,24 @@ static void TestMergeTables()
     Check(merged.colors[0] == R, "answered software mask takes no hardware color");
 
     /*---------------------------------------------------------*\
-    | Both refused: everything stays refused, so the stage DPI  |
-    |   fallback and then host DPI off apply                    |
+    | A software mask with a refused index takes the hardware   |
+    |   index                                                   |
+    \*---------------------------------------------------------*/
+    CorsairV2DpiTableRefused(&software);
+    software.mask       = 0x03;
+    hardware.index      = 1;
+    merged = CorsairV2DpiMergeTables(software, hardware);
+    Check(merged.index == 1 && merged.mask == 0x03, "answered software mask takes the hardware index when its own is refused");
+
+    /*---------------------------------------------------------*\
+    | Both refused: everything stays refused, so there are no   |
+    |   mouse stages and the stages come from Nexus             |
     \*---------------------------------------------------------*/
     CorsairV2DpiTableRefused(&software);
     CorsairV2DpiTableRefused(&hardware);
     merged = CorsairV2DpiMergeTables(software, hardware);
     Check(merged.index == R && merged.mask == R, "both refused stays refused");
-    Check(CorsairV2DpiStageMask(merged.mask, merged.values) == 0, "both refused gives no stage");
-
-    /*---------------------------------------------------------*\
-    | Hardware mask refused, hardware stage DPI present         |
-    \*---------------------------------------------------------*/
-    hardware.values[0]  = 800;
-    hardware.values[3]  = 1600;
-    merged = CorsairV2DpiMergeTables(software, hardware);
-    Check(CorsairV2DpiStageMask(merged.mask, merged.values) == 0x09, "no mask anywhere uses the merged stage DPI");
+    Check(CorsairV2DpiStageMask(merged.mask) == 0, "both refused gives no stage");
 }
 
 static void TestIndicator()
@@ -211,6 +206,105 @@ static void TestIndicator()
     Check(CorsairV2DpiColor(0xFF00FF00) == 0x0000FF00, "top byte dropped");
 }
 
+static void PutEntry(std::vector<unsigned char>& body, unsigned int dpi, unsigned char r, unsigned char g, unsigned char b)
+{
+    body.push_back(dpi & 0xFF);
+    body.push_back((dpi >> 8) & 0xFF);
+    body.push_back((dpi >> 16) & 0xFF);
+    body.push_back((dpi >> 24) & 0xFF);
+    body.push_back(r);
+    body.push_back(g);
+    body.push_back(b);
+    body.push_back(0);
+}
+
+static void TestHostStages()
+{
+    const corsair_v2_dpi_limits limits = { 100, 18000, 1, 6 };
+    corsair_v2_host_stage       stages[6];
+
+    /*---------------------------------------------------------*\
+    | Wire bytes of a SET_STAGES body                           |
+    \*---------------------------------------------------------*/
+    std::vector<unsigned char> body = { 1, 2 };
+
+    PutEntry(body, 800, 0x11, 0x22, 0x33);
+    PutEntry(body, 18000, 0, 255, 0);
+    Check(body.size() == 18, "two stage body is 18 bytes");
+    Check(CorsairV2DpiParseStages(body.data(), (unsigned int)body.size(), &limits, stages) == 2, "valid body parsed");
+    Check(stages[0].dpi == 800 && stages[1].dpi == 18000, "stage DPI parsed");
+    Check(stages[0].color == 0x00332211, "stage color is 0x00BBGGRR");
+    Check(stages[1].color == 0x0000FF00, "green stage color");
+
+    std::vector<unsigned char> clear = { 1, 0 };
+    Check(CorsairV2DpiParseStages(clear.data(), 2, &limits, stages) == 0, "empty list clears");
+
+    /*---------------------------------------------------------*\
+    | Rejected bodies                                           |
+    \*---------------------------------------------------------*/
+    Check(CorsairV2DpiParseStages(body.data(), 17, &limits, stages) == -1, "short body rejected");
+    Check(CorsairV2DpiParseStages(body.data(), 19, &limits, stages) == -1, "long body rejected");
+    Check(CorsairV2DpiParseStages(body.data(), 1, &limits, stages) == -1, "body without a count rejected");
+    Check(CorsairV2DpiParseStages(nullptr, 0, &limits, stages) == -1, "empty body rejected");
+
+    std::vector<unsigned char> version = body;
+    version[0] = 2;
+    Check(CorsairV2DpiParseStages(version.data(), (unsigned int)version.size(), &limits, stages) == -1, "unknown version rejected");
+
+    std::vector<unsigned char> low = { 1, 1 };
+    PutEntry(low, 99, 0, 0, 0);
+    Check(CorsairV2DpiParseStages(low.data(), (unsigned int)low.size(), &limits, stages) == -1, "DPI below the minimum rejected");
+
+    std::vector<unsigned char> high = { 1, 1 };
+    PutEntry(high, 18001, 0, 0, 0);
+    Check(CorsairV2DpiParseStages(high.data(), (unsigned int)high.size(), &limits, stages) == -1, "DPI above the maximum rejected");
+
+    std::vector<unsigned char> many = { 1, 7 };
+    for(int i = 0; i < 7; i++)
+    {
+        PutEntry(many, 800, 0, 0, 0);
+    }
+    Check(CorsairV2DpiParseStages(many.data(), (unsigned int)many.size(), &limits, stages) == -1, "more stages than the mouse has rejected");
+
+    const corsair_v2_dpi_limits stepped = { 100, 1000, 50, 3 };
+    std::vector<unsigned char> grid = { 1, 1 };
+    PutEntry(grid, 125, 0, 0, 0);
+    Check(CorsairV2DpiParseStages(grid.data(), (unsigned int)grid.size(), &stepped, stages) == -1, "DPI off the step grid rejected");
+    grid = { 1, 1 };
+    PutEntry(grid, 150, 0, 0, 0);
+    Check(CorsairV2DpiParseStages(grid.data(), (unsigned int)grid.size(), &stepped, stages) == 1, "DPI on the step grid accepted");
+
+    /*---------------------------------------------------------*\
+    | GET_INFO reply bytes                                      |
+    \*---------------------------------------------------------*/
+    corsair_v2_host_stage host[2]       = { { 800, 0x00FFFF00 }, { 1600, 0x000000FF } };
+    corsair_v2_host_stage defaults[1]   = { { 1000, 0x00FFFF00 } };
+    std::vector<unsigned char> info;
+
+    CorsairV2DpiBuildInfo(info, &limits, true, true, 1, host, 2, defaults, 1, nullptr, 0);
+    Check(info.size() == 24 + 3 * 8, "info length");
+    Check(info[0] == 1 && info[1] == 0x03 && info[2] == 6 && info[3] == 2, "info version, flags, max stages, count");
+    Check(info[4] == 100 && info[8] == (18000 & 0xFF) && info[9] == (18000 >> 8) && info[12] == 1, "info limits");
+    Check(info[16] == 1 && info[17] == 0 && info[18] == 0 && info[19] == 0, "info current stage");
+    Check(info[20] == 0 && info[21] == 1, "info own and default counts");
+    Check(info[24] == (800 & 0xFF) && info[25] == (800 >> 8) && info[28] == 0x00 && info[29] == 0xFF && info[30] == 0xFF, "info first host stage entry");
+    Check(info[40] == (1000 & 0xFF) && info[41] == (1000 >> 8), "info default entry follows host entries");
+
+    CorsairV2DpiBuildInfo(info, &limits, false, false, -1, nullptr, 0, nullptr, 0, host, 1);
+    Check(info[1] == 0x00 && info[16] == 0xFF && info[19] == 0xFF, "unknown current stage is -1");
+    Check(info[20] == 1 && info.size() == 24 + 8, "own stage entry reported");
+
+    /*---------------------------------------------------------*\
+    | Host stages step without wrap, a stage per entry          |
+    \*---------------------------------------------------------*/
+    unsigned int mask = (1u << 3) - 1;
+    Check(CorsairV2DpiNextStage(0, mask, 1, false) == 1, "host up 0 -> 1");
+    Check(CorsairV2DpiNextStage(2, mask, 1, false) == 2, "host up stops at the last stage");
+    Check(CorsairV2DpiNextStage(0, mask, -1, false) == 0, "host down stops at the first stage");
+    Check(CorsairV2DpiNextStage(0, 0, 1, false) == 0, "cleared stages stay put");
+    Check(CorsairV2DpiIndicatorDots(0, 3) == 1 && CorsairV2DpiIndicatorDots(5, 3) == 3, "indicator dots follow the stage");
+}
+
 int main()
 {
     TestPressedButtons();
@@ -218,6 +312,7 @@ int main()
     TestStageMask();
     TestMergeTables();
     TestIndicator();
+    TestHostStages();
 
     if(failures == 0)
     {
