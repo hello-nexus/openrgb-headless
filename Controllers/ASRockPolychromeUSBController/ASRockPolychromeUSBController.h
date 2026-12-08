@@ -105,7 +105,7 @@ class PolychromeUSBController
 public:
     unsigned char   zone_led_count[8];
 
-    PolychromeUSBController(hid_device* dev_handle, const char* path);
+    PolychromeUSBController(hid_device* dev_handle, const char* path, bool verify_layout = false);
     ~PolychromeUSBController();
 
     unsigned int                                GetChannelCount();
@@ -113,6 +113,7 @@ public:
     std::string                                 GetDeviceName();
     const std::vector<PolychromeDeviceInfo>&    GetPolychromeDevices() const;
     std::string                                 GetSerialString();
+    bool                                        LayoutOk() const;
     PolychromeZoneInfo                          GetZoneConfig (unsigned char zone);
 
     void                                        WriteZone
@@ -162,8 +163,11 @@ private:
     unsigned char configtable[12];
     bool          rgswapconfig[8] = { 0 };
     bool          layout_logged   = false;
+    bool          verify_layout   = false;
+    bool          layout_ok       = true;
 
     void SetDeviceInfo(bool nova_quirk);
     void ReadConfigTables();
+    void ReadReply(unsigned char* usb_buf, unsigned char cfg);
     void Commit();
 };

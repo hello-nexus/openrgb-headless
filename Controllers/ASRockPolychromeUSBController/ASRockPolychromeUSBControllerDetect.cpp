@@ -25,6 +25,7 @@
 \*---------------------------------------------------------*/
 #define ASROCK_MOTHERBOARD_1_PID                    0x01A2
 #define ASROCK_DESKMINI_ADDRESSABLE_LED_STRIP_PID   0x01A6
+#define ASROCK_LED_CONTROLLER_01A1_PID              0x01A1
 
 DetectedControllers DetectPolychromeUSBControllers(hid_device_info* info, const std::string& /*name*/)
 {
@@ -44,5 +45,37 @@ DetectedControllers DetectPolychromeUSBControllers(hid_device_info* info, const 
     return(detected_controllers);
 }
 
+/*---------------------------------------------------------*\
+| 01A1 ("WPM USB") has no confirmed protocol: control it    |
+| only when its config reply reads as the Polychrome layout |
+\*---------------------------------------------------------*/
+DetectedControllers DetectPolychromeUSB01A1Controllers(hid_device_info* info, const std::string& /*name*/)
+{
+    DetectedControllers detected_controllers;
+    hid_device*         dev;
+
+    dev = hid_open_path(info->path);
+
+    if(dev)
+    {
+        PolychromeUSBController* controller = new PolychromeUSBController(dev, info->path, true);
+
+        if(controller->LayoutOk())
+        {
+            RGBController_PolychromeUSB* rgb_controller = new RGBController_PolychromeUSB(controller);
+
+            detected_controllers.push_back(rgb_controller);
+        }
+        else
+        {
+            delete controller;
+            hid_close(dev);
+        }
+    }
+
+    return(detected_controllers);
+}
+
 REGISTER_HID_DETECTOR("ASRock Polychrome USB",                  DetectPolychromeUSBControllers, ASROCK_VID, ASROCK_MOTHERBOARD_1_PID);
 REGISTER_HID_DETECTOR("ASRock Deskmini Addressable LED Strip",  DetectPolychromeUSBControllers, ASROCK_VID, ASROCK_DESKMINI_ADDRESSABLE_LED_STRIP_PID);
+REGISTER_HID_DETECTOR("ASRock Polychrome USB 01A1",             DetectPolychromeUSB01A1Controllers, ASROCK_VID, ASROCK_LED_CONTROLLER_01A1_PID);

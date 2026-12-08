@@ -12,6 +12,7 @@
 
 #include <algorithm>
 #include <cctype>
+#include <cstdio>
 #include <cstring>
 #include "ASRockPolychromeUSBController.h"
 #include "dmiinfo.h"
@@ -42,11 +43,12 @@ const char* polychrome_USB_zone_names[] =
     "Addressable Header 3/Audio",
 };
 
-PolychromeUSBController::PolychromeUSBController(hid_device* dev_handle, const char* path)
+PolychromeUSBController::PolychromeUSBController(hid_device* dev_handle, const char* path, bool verify_layout)
 {
     DMIInfo       dmi;
 
-    dev         = dev_handle;
+    dev                 = dev_handle;
+    this->verify_layout = verify_layout;
     device_name = "ASRock " + dmi.getMainboard();
     location    = path;
 
@@ -77,6 +79,11 @@ std::string PolychromeUSBController::GetDeviceName()
     return(device_name);
 }
 
+bool PolychromeUSBController::LayoutOk() const
+{
+    return(layout_ok);
+}
+
 std::string PolychromeUSBController::GetSerialString()
 {
     wchar_t serial_string[128];
@@ -97,6 +104,44 @@ void PolychromeUSBController::SetDeviceInfo(bool nova_quirk)
     int                  pcb_firmware_count = -1;
 
     ReadConfigTables();
+
+    /*---------------------------------------------------------*\
+    | A controller with an unconfirmed protocol must answer in  |
+    | the Polychrome layout before anything is written to it:   |
+    | every count a real size or 0x1E, and one zone available.  |
+    \*---------------------------------------------------------*/
+    if(verify_layout)
+    {
+        bool any_zone = false;
+
+        for(unsigned int idx = 0; idx < POLYCHROME_USB_ZONE_MAX_NUM; idx++)
+        {
+            if(configtable[idx] != POLYCHROME_USB_ZONE_UNAVAILABLE && configtable[idx] > POLYCHROME_USB_ZONE_ADDRESSABLE_MAX)
+            {
+                layout_ok = false;
+            }
+
+            if(configtable[idx] != POLYCHROME_USB_ZONE_UNAVAILABLE && ((configtable[9] >> idx) & 1))
+            {
+                any_zone = true;
+            }
+        }
+
+        if(!any_zone)
+        {
+            layout_ok = false;
+        }
+
+        LOG_WARNING("[ASRock Polychrome USB] unverified controller: LEDCOUNT %u %u %u %u %u %u %u %u, availability 0x%02X, RGSwap 0x%02X, layout %s",
+                    configtable[0], configtable[1], configtable[2], configtable[3],
+                    configtable[4], configtable[5], configtable[6], configtable[7], configtable[9], configtable[8],
+                    layout_ok ? "matches, enabling control" : "does not match, leaving the device untouched");
+
+        if(!layout_ok)
+        {
+            return;
+        }
+    }
 
     LOG_WARNING("[ASRock Polychrome USB] board '%s', LEDCOUNT table %u %u %u %u %u %u %u %u, availability 0x%02X, RGSwap 0x%02X",
                 device_name.c_str(), configtable[0], configtable[1], configtable[2], configtable[3],
@@ -639,7 +684,7 @@ void PolychromeUSBController::ReadConfigTables()
     | Read response                                         |
     \*-----------------------------------------------------*/
     memset(usb_buf, 0x00, sizeof(usb_buf));
-    hid_read(dev, usb_buf, 64);
+    ReadReply(usb_buf, POLYCHROME_USB_LEDCOUNT_CFG);
 
     /*-----------------------------------------------------*\
     | Reads in format: RGB1, RGB2, ARGB1, ARGB2, PCH, IO,   |
@@ -660,7 +705,7 @@ void PolychromeUSBController::ReadConfigTables()
 
     hid_write(dev, usb_buf, 65);
     memset(usb_buf, 0x00, sizeof(usb_buf));
-    hid_read(dev, usb_buf, 64);
+    ReadReply(usb_buf, POLYCHROME_USB_RGSWAP_CFG);
 
     /*-----------------------------------------------------*\
     | Reads bitwise in format: AUDIO/ARGB3, PCB, IO, PCH,   |
@@ -681,7 +726,7 @@ void PolychromeUSBController::ReadConfigTables()
 
     hid_write(dev, usb_buf, 64);
     memset(usb_buf, 0x00, sizeof(usb_buf));
-    hid_read(dev, usb_buf, 64);
+    ReadReply(usb_buf, 0x01);
 
     /*-----------------------------------------------------*\
     | Reads bitwise in format: AUDIO/ARGB3, PCB, IO, PCH,   |
@@ -693,6 +738,38 @@ void PolychromeUSBController::ReadConfigTables()
     configtable[8]=rgswap;
     configtable[9]=header1;
     return;
+}
+
+void PolychromeUSBController::ReadReply(unsigned char* usb_buf, unsigned char cfg)
+{
+    if(!verify_layout)
+    {
+        hid_read(dev, usb_buf, 64);
+        return;
+    }
+
+    /*---------------------------------------------------------*\
+    | An unverified controller may never answer: bound the wait |
+    | so detection cannot hang, and log the raw reply.          |
+    \*---------------------------------------------------------*/
+    int len = hid_read_timeout(dev, usb_buf, 64, 1000);
+
+    std::string hex;
+    char        byte_str[4];
+
+    for(int idx = 0; idx < len && idx < 16; idx++)
+    {
+        snprintf(byte_str, sizeof(byte_str), " %02X", usb_buf[idx]);
+        hex += byte_str;
+    }
+
+    LOG_WARNING("[ASRock Polychrome USB] unverified controller: read header 0x%02X -> %d bytes:%s", cfg, len, hex.c_str());
+
+    if(len < 12)
+    {
+        memset(usb_buf, 0x00, 64);
+        layout_ok = false;
+    }
 }
 
 void PolychromeUSBController::Commit()
