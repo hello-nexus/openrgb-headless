@@ -60,6 +60,41 @@ void i2c_smbus_nvapi::LogFailure(NV_STATUS ret, char read_write, u8 addr, int re
     }
 }
 
+void i2c_smbus_nvapi::SetPort(u8 new_port)
+{
+    port = new_port;
+}
+
+u8 i2c_smbus_nvapi::GetPort()
+{
+    return(port);
+}
+
+/*---------------------------------------------------------*\
+| Read-only transfer on an explicit port, bypassing the     |
+| failure log. reg < 0 does a plain read with no register   |
+| pointer write. Returns the NvAPI status, 0 on ACK.        |
+\*---------------------------------------------------------*/
+s32 i2c_smbus_nvapi::DiagRead(u8 diag_port, u8 addr, int reg, int size, u8* data)
+{
+    unsigned int unknown = 0;
+    NV_I2C_INFO_V3 i2c_data;
+    uint8_t reg_byte = (uint8_t)reg;
+
+    i2c_data.i2c_reg_address = (reg < 0) ? NULL : &reg_byte;
+    i2c_data.reg_addr_size   = (reg < 0) ? 0 : 1;
+    i2c_data.data            = data;
+    i2c_data.size            = size;
+    i2c_data.is_ddc_port     = 0;
+    i2c_data.port_id         = diag_port;
+    i2c_data.is_port_id_set  = 1;
+    i2c_data.i2c_speed       = 0xFFFF;
+    i2c_data.i2c_speed_khz   = NV_I2C_SPEED::NVAPI_I2C_SPEED_DEFAULT;
+    i2c_data.i2c_dev_address = (addr << 1);
+
+    return(NvAPI_I2CReadEx(handle, &i2c_data, &unknown));
+}
+
 s32 i2c_smbus_nvapi::i2c_smbus_xfer(u8 addr, char read_write, u8 command, int mode, i2c_smbus_data* data)
 {
     NV_STATUS ret;
@@ -79,7 +114,7 @@ s32 i2c_smbus_nvapi::i2c_smbus_xfer(u8 addr, char read_write, u8 command, int mo
 
     // Always use GPU port 1 - this is where RGB controllers are attached
 	i2c_data.is_ddc_port = 0;
-    i2c_data.port_id = 1;
+    i2c_data.port_id = port;
 	i2c_data.is_port_id_set = 1;
 
     // Use default speed
@@ -185,7 +220,7 @@ s32 i2c_smbus_nvapi::i2c_xfer(u8 addr, char read_write, int* size, u8* data)
 
     // Always use GPU port 1 - this is where RGB controllers are attached
 	i2c_data.is_ddc_port = 0;
-    i2c_data.port_id = 1;
+    i2c_data.port_id = port;
 	i2c_data.is_port_id_set = 1;
 
     // Use default speed
