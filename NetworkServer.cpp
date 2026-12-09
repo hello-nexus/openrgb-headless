@@ -1268,11 +1268,25 @@ void NetworkServer::ControllerListenThread(NetworkServerControllerThread* this_t
                 NetworkServerControllerThreadQueueEntry queue_entry;
                 NetPacketStatus                         status      = NET_PACKET_STATUS_OK;
 
+                /*-----------------------------------------*\
+                | Read the exit release flag under the      |
+                | queue lock: the release sets it, then     |
+                | checks busy under this lock, so an entry  |
+                | is either handled before it deletes any   |
+                | controller or dropped here                |
+                \*-----------------------------------------*/
                 this_thread->queue_mutex.lock();
                 queue_entry = this_thread->queue.front();
                 this_thread->queue.pop();
-                this_thread->busy = true;
+                bool dropped = exit_release_started;
+                this_thread->busy = !dropped;
                 this_thread->queue_mutex.unlock();
+
+                if(dropped)
+                {
+                    delete[] queue_entry.data;
+                    continue;
+                }
 
                 /*-----------------------------------------*\
                 | Resolve this thread's controller and drop |
@@ -3416,8 +3430,8 @@ int NetworkServer::ReleaseControllersBeforeExit(std::chrono::steady_clock::time_
     | hands its device back (a Corsair V2 peripheral        |
     | otherwise stays in software mode, with its onboard    |
     | buttons and lighting dead, until it is replugged).    |
-    | Queued updates stay held, so the only writes are the  |
-    | destructors' own. The deletes run on workers and are  |
+    | Queued updates are dropped, so the only writes are    |
+    | the destructors' own. The deletes run on workers and are  |
     | waited for only up to the budget: a wedged device     |
     | cannot hold the exit past it. A release still running |
     | then may be cut mid-transaction, which its own exit   |
@@ -3440,6 +3454,36 @@ int NetworkServer::ReleaseControllersBeforeExit(std::chrono::steady_clock::time_
     | reach are being deleted                               |
     \*-----------------------------------------------------*/
     exit_release_started = true;
+
+    /*-----------------------------------------------------*\
+    | A drain that ran out of time leaves updates queued,   |
+    | and a handler may still be running one against its    |
+    | controller. Drop the queued ones and wait for the     |
+    | running ones, so no handler can reach a controller    |
+    | being deleted. A handler still running at the budget  |
+    | means no release.                                     |
+    \*-----------------------------------------------------*/
+    controller_threads_mutex.lock_shared();
+
+    for(std::size_t thread_idx = 0; thread_idx < controller_threads.size(); thread_idx++)
+    {
+        std::lock_guard<std::mutex> queue_lock(controller_threads[thread_idx]->queue_mutex);
+
+        while(!controller_threads[thread_idx]->queue.empty())
+        {
+            delete[] controller_threads[thread_idx]->queue.front().data;
+            controller_threads[thread_idx]->queue.pop();
+        }
+    }
+
+    controller_threads_mutex.unlock_shared();
+
+    if(!WaitForControllerQueues(exit_deadline))
+    {
+        LOG_WARNING("[%s] Graceful exit: a device update is still being handled, devices left as they are", NETWORKSERVER);
+
+        return(exit_code);
+    }
 
     std::shared_ptr<ControllerReleaseProgress> progress = DetectionManager::get()->ReleaseControllersForExit(exit_deadline);
 
