@@ -284,6 +284,10 @@ static void TestHostStages()
     CorsairV2DpiBuildInfo(info, &limits, true, true, 1, host, 2, defaults, 1, nullptr, 0);
     Check(info.size() == 24 + 3 * 8, "info length");
     Check(info[0] == 1 && info[1] == 0x03 && info[2] == 6 && info[3] == 2, "info version, flags, max stages, count");
+    const corsair_v2_dpi_limits big = { 100, 18000, 1, 200 };
+    std::vector<unsigned char> capped;
+    CorsairV2DpiBuildInfo(capped, &big, true, false, -1, nullptr, 0, nullptr, 0, nullptr, 0);
+    Check(capped[2] == 6, "info max stages capped at the stage slots");
     Check(info[4] == 100 && info[8] == (18000 & 0xFF) && info[9] == (18000 >> 8) && info[12] == 1, "info limits");
     Check(info[16] == 1 && info[17] == 0 && info[18] == 0 && info[19] == 0, "info current stage");
     Check(info[20] == 0 && info[21] == 1, "info own and default counts");

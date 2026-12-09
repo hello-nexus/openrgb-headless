@@ -229,7 +229,7 @@ void CorsairV2DpiBuildInfo(std::vector<unsigned char>& payload, const corsair_v2
     payload.clear();
     payload.push_back(CORSAIR_V2_NEXUS_DPI_VERSION);
     payload.push_back((unsigned char)((needed ? CORSAIR_V2_NEXUS_DPI_FLAG_NEEDED : 0) | (active ? CORSAIR_V2_NEXUS_DPI_FLAG_ACTIVE : 0)));
-    payload.push_back((unsigned char)limits->max_stages);
+    payload.push_back((unsigned char)((limits->max_stages < CORSAIR_V2_DPI_STAGES_MAX) ? limits->max_stages : CORSAIR_V2_DPI_STAGES_MAX));
     payload.push_back((unsigned char)host_count);
     CorsairV2DpiPutU32(payload, limits->min_dpi);
     CorsairV2DpiPutU32(payload, limits->max_dpi);

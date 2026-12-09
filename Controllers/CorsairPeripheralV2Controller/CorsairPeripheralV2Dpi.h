@@ -167,11 +167,12 @@ bool CorsairV2DpiFrameIsBlack(const unsigned int* colors, unsigned int count);
 
 /*---------------------------------------------------------*\
 | Validates a SET_STAGES body against the mouse limits and  |
-|   fills stages (at most CORSAIR_V2_DPI_STAGES_MAX entries,  |
-|   whatever limits->max_stages says).  Returns the |
-|   stage count, or -1 when the body is malformed, has the |
-|   wrong version or length, too many stages, or a DPI     |
-|   outside min_dpi..max_dpi or off the step grid.          |
+|   fills stages (at most CORSAIR_V2_DPI_STAGES_MAX entries |
+|   whatever limits->max_stages says).  Returns the stage   |
+|   count, or -1 when the body is malformed, has the wrong  |
+|   version or length, too many stages, or a DPI outside    |
+|   min_dpi..max_dpi or off the step grid.  The info reply  |
+|   reports the same capped maximum.                        |
 \*---------------------------------------------------------*/
 int CorsairV2DpiParseStages(const unsigned char* payload, unsigned int size, const corsair_v2_dpi_limits* limits, corsair_v2_host_stage* stages);
 
