@@ -49,10 +49,13 @@ private:
     /*-----------------------------------------------------*\
     | Register path (cards without per-LED Direct): once a  |
     | full update has put the card in static mode, a Direct |
-    | color change writes only the registers that changed   |
+    | color change writes only the registers that changed.  |
+    | An all-ones value is no real color and means unknown  |
     \*-----------------------------------------------------*/
+    static constexpr RGBColor REGISTER_DIRECT_COLOR_UNKNOWN = 0xFFFFFFFF;
+
     bool                register_direct_ready   = false;
-    RGBColor            register_direct_color   = 0;
+    RGBColor            register_direct_color   = REGISTER_DIRECT_COLOR_UNKNOWN;
 
     /*-----------------------------------------------------*\
     | Per-LED Direct frames go to a worker that writes the  |
