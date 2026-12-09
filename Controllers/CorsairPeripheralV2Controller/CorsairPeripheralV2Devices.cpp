@@ -2055,11 +2055,11 @@ const corsair_v2_device** corsair_v2_device_list = corsair_v2_device_list_data;
 |  firmware, DPI up stops at the last stage and down at the first.          |
 |                                                                           |
 |  These mice refuse the stage properties, so the stages come from Nexus.   |
-|  Limits: Corsair lists 100 to 18000 DPI in 1 DPI steps (product page,     |
-|  PixArt PAW3392), six stage slots as in the mouse's property map.         |
+|  Limits: the DPI range and step are from Corsair's product page for the   |
+|  PixArt PAW3392; the stage slots follow the mouse's property map.         |
 |  Default stages: cyan indicator dots, as the Corsair manual's DPI stage   |
-|  status table shows; the first DPI is the 1000 DPI a Dark Core RGB Pro   |
-|  reported at power on.  The other two are chosen, not sourced.            |
+|  status table shows; the first DPI is the one a Dark Core RGB Pro         |
+|  reported at power on.  The others are chosen, not sourced.               |
 \*-------------------------------------------------------------------------*/
 static const corsair_v2_host_stage dark_core_pro_default_stages[] =
 {

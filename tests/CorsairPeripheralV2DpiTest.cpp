@@ -303,6 +303,27 @@ static void TestHostStages()
     Check(CorsairV2DpiNextStage(0, mask, -1, false) == 0, "host down stops at the first stage");
     Check(CorsairV2DpiNextStage(0, 0, 1, false) == 0, "cleared stages stay put");
     Check(CorsairV2DpiIndicatorDots(0, 3) == 1 && CorsairV2DpiIndicatorDots(5, 3) == 3, "indicator dots follow the stage");
+
+    /*---------------------------------------------------------*\
+    | A black frame keeps the dots dark; any lit LED does not   |
+    \*---------------------------------------------------------*/
+    unsigned int frame[12] = { 0 };
+    Check(CorsairV2DpiFrameIsBlack(frame, 12), "all zero frame is black");
+    Check(CorsairV2DpiFrameIsBlack(frame, 0), "empty frame is black");
+    frame[3] = 0x000001;
+    Check(!CorsairV2DpiFrameIsBlack(frame, 12), "one lit LED is not black");
+
+    /*---------------------------------------------------------*\
+    | The parse never exceeds the stage slots, even when the    |
+    |   device table claims more                                |
+    \*---------------------------------------------------------*/
+    const corsair_v2_dpi_limits large = { 100, 18000, 1, 200 };
+    std::vector<unsigned char> seven = { 1, 7 };
+    for(int i = 0; i < 7; i++)
+    {
+        PutEntry(seven, 800, 0, 0, 0);
+    }
+    Check(CorsairV2DpiParseStages(seven.data(), (unsigned int)seven.size(), &large, stages) == -1, "stage count above the slots rejected despite a larger table limit");
 }
 
 int main()

@@ -159,8 +159,16 @@ typedef struct
 #define CORSAIR_V2_NEXUS_DPI_INFO_HEADER    24
 
 /*---------------------------------------------------------*\
+| True when every LED of a frame is off.  An all black      |
+|   frame is the lights-off and shutdown blackout, so the   |
+|   DPI dots stay dark in it too.                           |
+\*---------------------------------------------------------*/
+bool CorsairV2DpiFrameIsBlack(const unsigned int* colors, unsigned int count);
+
+/*---------------------------------------------------------*\
 | Validates a SET_STAGES body against the mouse limits and  |
-|   fills stages (limits->max_stages entries).  Returns the |
+|   fills stages (at most CORSAIR_V2_DPI_STAGES_MAX entries,  |
+|   whatever limits->max_stages says).  Returns the |
 |   stage count, or -1 when the body is malformed, has the |
 |   wrong version or length, too many stages, or a DPI     |
 |   outside min_dpi..max_dpi or off the step grid.          |

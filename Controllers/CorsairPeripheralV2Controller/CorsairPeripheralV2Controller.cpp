@@ -370,6 +370,17 @@ bool CorsairPeripheralV2Controller::SetAddress(uint8_t address, unsigned int val
     uint8_t buffer[CORSAIR_V2_PACKET_SIZE];
     uint8_t read[CORSAIR_V2_PACKET_SIZE];
 
+    if(!skip_reads)
+    {
+        for(int i = 0; i < CORSAIR_V2_DPI_DRAIN_MAX; i++)
+        {
+            if(hid_read_timeout(dev, read, pkt_size, 0) <= 0)
+            {
+                break;
+            }
+        }
+    }
+
     memset(buffer, 0, CORSAIR_V2_PACKET_SIZE);
     memset(read, 0, CORSAIR_V2_PACKET_SIZE);
 
@@ -871,11 +882,20 @@ void CorsairPeripheralV2Controller::StopHostDpi()
 | The DPI dots show the current stage in its color whenever |
 |   the host steps stages, over whatever the user's         |
 |   lighting sets there: the indicator is not a lighting    |
-|   LED while host DPI is active.                           |
+|   LED while host DPI is active, except in a black frame.  |
 \*---------------------------------------------------------*/
 void CorsairPeripheralV2Controller::ApplyDpiIndicator(std::vector<RGBColor>& values)
 {
     if(dpi_device == nullptr || dpi_stage < 0 || dpi_mask == 0)
+    {
+        return;
+    }
+
+    /*---------------------------------------------------------*\
+    | A black frame is lights off or the shutdown blackout:     |
+    |   the dots stay dark with the rest                        |
+    \*---------------------------------------------------------*/
+    if(CorsairV2DpiFrameIsBlack(values.data(), (unsigned int)values.size()))
     {
         return;
     }
@@ -1045,7 +1065,8 @@ bool CorsairPeripheralV2Controller::NexusDpiGetInfo(std::vector<unsigned char>& 
         }
     }
 
-    CorsairV2DpiBuildInfo(payload, &dpi_device->limits, dpi_host_stages, dpi_host_stages && dpi_stages_set, dpi_stage,
+    CorsairV2DpiBuildInfo(payload, &dpi_device->limits, dpi_host_stages, dpi_host_stages && dpi_stages_set,
+                          (dpi_host_stages && !dpi_stages_set) ? -1 : dpi_stage,
                           host, host_count, dpi_device->default_stages, dpi_device->default_count, own, own_count);
 
     return true;

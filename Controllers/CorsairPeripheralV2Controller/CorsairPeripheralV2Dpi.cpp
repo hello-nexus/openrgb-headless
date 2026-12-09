@@ -176,6 +176,19 @@ static void CorsairV2DpiPutU32(std::vector<unsigned char>& payload, unsigned int
     }
 }
 
+bool CorsairV2DpiFrameIsBlack(const unsigned int* colors, unsigned int count)
+{
+    for(unsigned int i = 0; i < count; i++)
+    {
+        if((colors[i] & 0x00FFFFFF) != 0)
+        {
+            return false;
+        }
+    }
+
+    return true;
+}
+
 int CorsairV2DpiParseStages(const unsigned char* payload, unsigned int size, const corsair_v2_dpi_limits* limits, corsair_v2_host_stage* stages)
 {
     if(payload == nullptr || size < 2 || payload[0] != CORSAIR_V2_NEXUS_DPI_VERSION)
@@ -185,7 +198,9 @@ int CorsairV2DpiParseStages(const unsigned char* payload, unsigned int size, con
 
     unsigned int count = payload[1];
 
-    if(count > limits->max_stages || size != 2 + count * CORSAIR_V2_NEXUS_DPI_ENTRY_SIZE)
+    unsigned int max_count = (limits->max_stages < CORSAIR_V2_DPI_STAGES_MAX) ? limits->max_stages : CORSAIR_V2_DPI_STAGES_MAX;
+
+    if(count > max_count || size != 2 + count * CORSAIR_V2_NEXUS_DPI_ENTRY_SIZE)
     {
         return -1;
     }
