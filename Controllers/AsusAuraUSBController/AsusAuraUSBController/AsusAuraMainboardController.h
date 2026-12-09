@@ -20,8 +20,19 @@ enum
 {
     AURA_MAINBOARD_CONTROL_MODE_EFFECT            = 0x35,     /* Effect control mode                  */
     AURA_MAINBOARD_CONTROL_MODE_EFFECT_COLOR      = 0x36,     /* Effect color control mode            */
+    AURA_MAINBOARD_CONTROL_MODE_ARGB_ENABLE       = 0x38,     /* Gen2 header enable                   */
     AURA_MAINBOARD_CONTROL_MODE_CHANNEL_LENGTH    = 0x3B,     /* Direct channel LED count             */
     AURA_MAINBOARD_CONTROL_MODE_COMMIT            = 0x3F,     /* Commit mode                          */
+};
+
+enum
+{
+    AURA_CONFIG_HEADER_PROTOCOL                   = 0x04,     /* Config table protocol of header 1    */
+    AURA_CONFIG_HEADER_STRIDE                     = 6,        /* Config table bytes per header        */
+    AURA_CONFIG_HEADER_ENTRIES                    = 4,        /* Header entries in the config table   */
+    AURA_HEADER_PROTOCOL_GEN2                     = 0x02,     /* Config table Gen2 header protocol    */
+    AURA_GEN2_EFFECT_CHANNEL                      = 0x10,     /* Effect channel of Gen2 header 1      */
+    AURA_GEN2_SUBCHANNEL                          = 0x01,     /* Direct subchannel of Gen2 headers    */
 };
 
 class AuraMainboardController : public AuraUSBController
@@ -87,6 +98,8 @@ private:
         unsigned char   channel,
         unsigned short  led_count
         );
+
+    void SendArgbEnable();
 
     void SetGen1();
 };
