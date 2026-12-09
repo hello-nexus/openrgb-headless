@@ -135,17 +135,50 @@ void RGBController_PalitGPUv2::SetupZones()
     colors[0] =  ToRGBColor(red, grn, blu);
 }
 
+/*---------------------------------------------------------*\
+| The mode, control and speed registers are not rewritten   |
+| per frame: only on the first frame after construction, a  |
+| mode update or a failed write. After that a frame writes  |
+| the three color registers only when the color changed     |
+\*---------------------------------------------------------*/
 void RGBController_PalitGPUv2::DeviceUpdateLEDs()
 {
-    for(unsigned int color : colors)
+    if(colors.empty())
     {
-        unsigned char red = RGBGetRValue(color);
-        unsigned char grn = RGBGetGValue(color);
-        unsigned char blu = RGBGetBValue(color);
-
-        controller->SetLEDColors(red, grn, blu);
-        controller->SetMode(PALIT_V2_MODE_STATIC, 0x2);
+        return;
     }
+
+    RGBColor      color = colors[0];
+    unsigned char red   = RGBGetRValue(color);
+    unsigned char grn   = RGBGetGValue(color);
+    unsigned char blu   = RGBGetBValue(color);
+
+    if(state_written)
+    {
+        if(color == written_color)
+        {
+            return;
+        }
+
+        state_written = controller->SetLEDColors(red, grn, blu);
+        written_color = color;
+        return;
+    }
+
+    bool ok;
+
+    if(modes[active_mode].value == PALIT_V2_MODE_ID_DIRECT)
+    {
+        ok = controller->SetDirect(red, grn, blu, modes[active_mode].brightness);
+    }
+    else
+    {
+        ok = controller->SetLEDColors(red, grn, blu);
+        ok = controller->SetMode(PALIT_V2_MODE_STATIC, 0x2) && ok;
+    }
+
+    state_written = ok;
+    written_color = color;
 }
 
 void RGBController_PalitGPUv2::DeviceUpdateZoneLEDs(int /*zone*/)
@@ -165,6 +198,8 @@ void RGBController_PalitGPUv2::DeviceUpdateMode()
     unsigned char g     = RGBGetGValue(color);
     unsigned char b     = RGBGetBValue(color);
 
+    state_written = false;
+
     switch(modes[active_mode].value)
     {
         case PALIT_V2_MODE_ID_OFF:
@@ -172,7 +207,8 @@ void RGBController_PalitGPUv2::DeviceUpdateMode()
             break;
 
         case PALIT_V2_MODE_ID_DIRECT:
-            controller->SetDirect(r, g, b, modes[active_mode].brightness);
+            state_written = controller->SetDirect(r, g, b, modes[active_mode].brightness);
+            written_color = color;
             break;
 
         case PALIT_V2_MODE_ID_BREATHING:

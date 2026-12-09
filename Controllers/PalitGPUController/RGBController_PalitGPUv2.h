@@ -31,4 +31,7 @@ public:
 
 private:
     PalitGPUv2Controller* controller;
+
+    bool        state_written = false;
+    RGBColor    written_color = 0;
 };

@@ -64,33 +64,43 @@ void PalitGPUv2Controller::WriteI2CData(u8 command, u8 length, u8* data)
     }
 }
 
-void PalitGPUv2Controller::SetLEDColors(unsigned char red, unsigned char green, unsigned char blue, unsigned char color_register)
+bool PalitGPUv2Controller::WriteRegister(unsigned char reg, unsigned char value)
 {
+    return(bus->i2c_smbus_write_byte_data(dev, reg, value) >= 0);
+}
+
+bool PalitGPUv2Controller::SetLEDColors(unsigned char red, unsigned char green, unsigned char blue, unsigned char color_register)
+{
+    bool ok = true;
+
     switch (color_register)
     {
         default:
-            bus->i2c_smbus_write_byte_data(dev, PALIT_V2_RED_REGISTER, red);
-            bus->i2c_smbus_write_byte_data(dev, PALIT_V2_GREEN_REGISTER, green);
-            bus->i2c_smbus_write_byte_data(dev, PALIT_V2_BLUE_REGISTER, blue);
+            ok = WriteRegister(PALIT_V2_RED_REGISTER, red) && ok;
+            ok = WriteRegister(PALIT_V2_GREEN_REGISTER, green) && ok;
+            ok = WriteRegister(PALIT_V2_BLUE_REGISTER, blue) && ok;
             break;
         case PALIT_V2_COLOR_REGISTER_SECONDARY:
-            bus->i2c_smbus_write_byte_data(dev, PALIT_V2_RED_SECONDARY_REGISTER, red);
-            bus->i2c_smbus_write_byte_data(dev, PALIT_V2_GREEN_SECONDARY_REGISTER, green);
-            bus->i2c_smbus_write_byte_data(dev, PALIT_V2_BLUE_SECONDARY_REGISTER, blue);
+            ok = WriteRegister(PALIT_V2_RED_SECONDARY_REGISTER, red) && ok;
+            ok = WriteRegister(PALIT_V2_GREEN_SECONDARY_REGISTER, green) && ok;
+            ok = WriteRegister(PALIT_V2_BLUE_SECONDARY_REGISTER, blue) && ok;
             break;
         case PALIT_V2_COLOR_REGISTER_TERTIARY:
-            bus->i2c_smbus_write_byte_data(dev, PALIT_V2_RED_TERTIARY_REGISTER, red);
-            bus->i2c_smbus_write_byte_data(dev, PALIT_V2_GREEN_TERTIARY_REGISTER, green);
-            bus->i2c_smbus_write_byte_data(dev, PALIT_V2_BLUE_TERTIARY_REGISTER, blue);
+            ok = WriteRegister(PALIT_V2_RED_TERTIARY_REGISTER, red) && ok;
+            ok = WriteRegister(PALIT_V2_GREEN_TERTIARY_REGISTER, green) && ok;
+            ok = WriteRegister(PALIT_V2_BLUE_TERTIARY_REGISTER, blue) && ok;
             break;
     }
+
+    return(ok);
 }
 
-void PalitGPUv2Controller::SetMode(unsigned char mode, unsigned char speed, unsigned char control_mode)
+bool PalitGPUv2Controller::SetMode(unsigned char mode, unsigned char speed, unsigned char control_mode)
 {
-    bus->i2c_smbus_write_byte_data(dev, PALIT_V2_MODE_REGISTER, mode);
-    bus->i2c_smbus_write_byte_data(dev, PALIT_V2_CONTROL_REGISTER, control_mode);
-    bus->i2c_smbus_write_byte_data(dev, PALIT_V2_SPEED_REGISTER, speed);
+    bool ok = WriteRegister(PALIT_V2_MODE_REGISTER, mode);
+    ok = WriteRegister(PALIT_V2_CONTROL_REGISTER, control_mode) && ok;
+    ok = WriteRegister(PALIT_V2_SPEED_REGISTER, speed) && ok;
+    return(ok);
 }
 
 void PalitGPUv2Controller::SetDirection(unsigned char direction)
@@ -143,12 +153,13 @@ void PalitGPUv2Controller::SetStrobe(unsigned char r, unsigned char g, unsigned 
     WriteI2CData(PALIT_V2_MODE_REGISTER, sizeof(strobe), strobe);
 }
 
-void PalitGPUv2Controller::SetDirect(unsigned char red, unsigned char green, unsigned char blue, unsigned char brightness)
+bool PalitGPUv2Controller::SetDirect(unsigned char red, unsigned char green, unsigned char blue, unsigned char brightness)
 {
-    bus->i2c_smbus_write_byte_data(dev, PALIT_V2_MODE_REGISTER, 0);
-    bus->i2c_smbus_write_byte_data(dev, PALIT_V2_CONTROL_REGISTER, 0x01);
-    bus->i2c_smbus_write_byte_data(dev, PALIT_V2_RED_REGISTER, red);
-    bus->i2c_smbus_write_byte_data(dev, PALIT_V2_BLUE_REGISTER, blue);
-    bus->i2c_smbus_write_byte_data(dev, PALIT_V2_GREEN_REGISTER, green);
-    bus->i2c_smbus_write_byte_data(dev, PALIT_V2_BRIGHTNESS_REGISTER, brightness);
+    bool ok = WriteRegister(PALIT_V2_MODE_REGISTER, 0);
+    ok = WriteRegister(PALIT_V2_CONTROL_REGISTER, 0x01) && ok;
+    ok = WriteRegister(PALIT_V2_RED_REGISTER, red) && ok;
+    ok = WriteRegister(PALIT_V2_BLUE_REGISTER, blue) && ok;
+    ok = WriteRegister(PALIT_V2_GREEN_REGISTER, green) && ok;
+    ok = WriteRegister(PALIT_V2_BRIGHTNESS_REGISTER, brightness) && ok;
+    return(ok);
 }

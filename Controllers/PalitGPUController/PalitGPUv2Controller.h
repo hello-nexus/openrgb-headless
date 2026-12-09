@@ -97,14 +97,14 @@ public:
     unsigned char GetLEDRed();
     unsigned char GetLEDGreen();
     unsigned char GetLEDBlue();
-    void          SetLEDColors(unsigned char red, unsigned char green, unsigned char blue, unsigned char color_register = PALIT_V2_COLOR_REGISTER_PRIMARY);
-    void          SetMode(unsigned char mode, unsigned char speed, unsigned char direct_mode = PALIT_V2_STATIC_SOFTWARE);
+    bool          SetLEDColors(unsigned char red, unsigned char green, unsigned char blue, unsigned char color_register = PALIT_V2_COLOR_REGISTER_PRIMARY);
+    bool          SetMode(unsigned char mode, unsigned char speed, unsigned char direct_mode = PALIT_V2_STATIC_SOFTWARE);
     void          SetBreathingSpeed(unsigned int speed);
     void          SetDirection(unsigned char direction);
     void          SetOff();
     void          SetCycle(unsigned char speed);
     void          SetStrobe(unsigned char r, unsigned char g, unsigned char b, unsigned char speed, unsigned char brightness);
-    void          SetDirect(unsigned char red, unsigned char green, unsigned char blue, unsigned char brightness);
+    bool          SetDirect(unsigned char red, unsigned char green, unsigned char blue, unsigned char brightness);
 
 private:
     i2c_smbus_interface *   bus;
@@ -112,4 +112,5 @@ private:
     std::string             name;
 
     void            WriteI2CData(u8 command, u8 length, u8* data);
+    bool            WriteRegister(unsigned char reg, unsigned char value);
 };
