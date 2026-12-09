@@ -3435,6 +3435,15 @@ int NetworkServer::ReleaseControllersBeforeExit(std::chrono::steady_clock::time_
     \*-----------------------------------------------------*/
     std::chrono::steady_clock::time_point release_start = std::chrono::steady_clock::now();
 
+    controller_ids_mutex.lock_shared();
+    bool nothing_to_release = controllers.empty();
+    controller_ids_mutex.unlock_shared();
+
+    if(nothing_to_release)
+    {
+        return(exit_code);
+    }
+
     if(release_start >= exit_deadline)
     {
         LOG_WARNING("[%s] Graceful exit: no budget left to release controllers, devices left as they are", NETWORKSERVER);

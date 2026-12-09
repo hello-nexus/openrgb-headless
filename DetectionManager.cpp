@@ -508,25 +508,23 @@ void DetectionManager::RegisterRGBController(RGBController *rgb_controller, cons
     /*-----------------------------------------------------*\
     | A device the client released on its own is deleted at |
     | once, so its destructor hands it back to its firmware |
-    | while the rest of its detector's devices stay         |
+    | while the rest of its detector's devices stay. Its    |
+    | held entry stays: other controllers may hold the same |
+    | path, and a releaser reads the mode before it writes  |
     \*-----------------------------------------------------*/
     bool released;
 
     {
-        std::lock_guard<std::mutex> released_lock(ReleasedLocationsMutex);
+        std::lock_guard<std::mutex> released_lock(ReleasedDevicesMutex);
 
-        released = (released_locations.count(rgb_controller->GetLocation()) > 0);
+        released = (released_devices.count(NexusReleasedDeviceKey(rgb_controller->GetLocation(), rgb_controller->GetName(), rgb_controller->GetSerial())) > 0);
     }
 
     if(released)
     {
         LOG_INFO("[%s] Releasing %s at %s instead of registering it, the client released it from control", DETECTIONMANAGER, rgb_controller->GetName().c_str(), rgb_controller->GetLocation().c_str());
 
-        std::string path = detection_path.empty() ? rgb_controller->detection_path : detection_path;
-
         delete rgb_controller;
-
-        ForgetHeldDevice(path);
         return;
     }
 
@@ -817,9 +815,9 @@ void DetectionManager::BackgroundDetectDevices()
     detector_settings = ResourceManager::get()->GetSettingsManager()->GetSettings("Detectors");
 
     {
-        std::lock_guard<std::mutex> released_lock(ReleasedLocationsMutex);
+        std::lock_guard<std::mutex> released_lock(ReleasedDevicesMutex);
 
-        released_locations = NexusReleasedLocations(detector_settings);
+        released_devices = NexusReleasedDevices(detector_settings);
     }
 
     /*-----------------------------------------------------*\

@@ -133,25 +133,37 @@ static inline int NexusReleaseExitCode(bool all_released, std::size_t not_starte
 }
 
 /*---------------------------------------------------------*\
-| Detectors.released_locations: the non-empty strings of    |
-|   the array, anything else ignored                        |
+| Detectors.released_devices: one key per object with a     |
+|   non-empty location, built by NexusReleasedDeviceKey;    |
+|   name and serial default to empty, anything else is      |
+|   ignored                                                 |
 \*---------------------------------------------------------*/
-static inline std::set<std::string> NexusReleasedLocations(const nlohmann::json& detector_settings)
+static inline std::string NexusReleasedDeviceKey(const std::string& location, const std::string& name, const std::string& serial)
 {
-    std::set<std::string> locations;
+    return(location + '\n' + name + '\n' + serial);
+}
 
-    if(!detector_settings.is_object() || !detector_settings.contains("released_locations") || !detector_settings["released_locations"].is_array())
+static inline std::set<std::string> NexusReleasedDevices(const nlohmann::json& detector_settings)
+{
+    std::set<std::string> keys;
+
+    if(!detector_settings.is_object() || !detector_settings.contains("released_devices") || !detector_settings["released_devices"].is_array())
     {
-        return(locations);
+        return(keys);
     }
 
-    for(const nlohmann::json& location : detector_settings["released_locations"])
+    for(const nlohmann::json& device : detector_settings["released_devices"])
     {
-        if(location.is_string() && !location.get<std::string>().empty())
+        if(!device.is_object() || !device.contains("location") || !device["location"].is_string() || device["location"].get<std::string>().empty())
         {
-            locations.insert(location.get<std::string>());
+            continue;
         }
+
+        std::string name    = (device.contains("name") && device["name"].is_string()) ? device["name"].get<std::string>() : "";
+        std::string serial  = (device.contains("serial") && device["serial"].is_string()) ? device["serial"].get<std::string>() : "";
+
+        keys.insert(NexusReleasedDeviceKey(device["location"].get<std::string>(), name, serial));
     }
 
-    return(locations);
+    return(keys);
 }

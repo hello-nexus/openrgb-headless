@@ -6,7 +6,7 @@
 |   split, the release groups, the held device list a later |
 |   daemon reads to release a device an earlier one never   |
 |   released, the Corsair V2 hand-back packets, the exit    |
-|   code of a release and the released locations setting.  |
+|   code of a release and the released devices setting.    |
 |                                                           |
 |   Build from the repository root:                         |
 |     c++ -std=c++17 (INCPATH of the generated Makefile)    |
@@ -368,17 +368,27 @@ static void TestReleaseExitCode()
     CHECK(NexusReleaseExitCode(false, 1, 1, 0) == NEXUS_GRACEFUL_EXIT_CODE_RELEASE_CUT);
 }
 
-static void TestReleasedLocations()
+static void TestReleasedDevices()
 {
-    CHECK(NexusReleasedLocations(nlohmann::json::object()).empty());
-    CHECK(NexusReleasedLocations(nlohmann::json()).empty());
-    CHECK(NexusReleasedLocations(nlohmann::json::parse("{\"released_locations\":\"HID: a\"}")).empty());
+    CHECK(NexusReleasedDevices(nlohmann::json::object()).empty());
+    CHECK(NexusReleasedDevices(nlohmann::json()).empty());
+    CHECK(NexusReleasedDevices(nlohmann::json::parse("{\"released_devices\":\"HID: a\"}")).empty());
 
-    std::set<std::string> locations = NexusReleasedLocations(nlohmann::json::parse("{\"released_locations\":[\"HID: a\", \"\", 3, null, \"I2C: b, address 0x58\", \"HID: a\"]}"));
+    std::set<std::string> keys = NexusReleasedDevices(nlohmann::json::parse(
+        "{\"released_devices\":["
+        "{\"location\":\"HID: a\",\"name\":\"Mouse\",\"serial\":\"S1\"},"
+        "{\"location\":\"\",\"name\":\"Empty\"},"
+        "{\"name\":\"No location\"},"
+        "\"HID: b\","
+        "{\"location\":\"I2C: c\"},"
+        "{\"location\":\"HID: a\",\"name\":\"Mouse\",\"serial\":\"S1\"}"
+        "]}"));
 
-    CHECK(locations.size() == 2);
-    CHECK(locations.count("HID: a") == 1);
-    CHECK(locations.count("I2C: b, address 0x58") == 1);
+    CHECK(keys.size() == 2);
+    CHECK(keys.count(NexusReleasedDeviceKey("HID: a", "Mouse", "S1")) == 1);
+    CHECK(keys.count(NexusReleasedDeviceKey("I2C: c", "", "")) == 1);
+    CHECK(keys.count(NexusReleasedDeviceKey("HID: a", "Keyboard", "S1")) == 0);
+    CHECK(keys.count(NexusReleasedDeviceKey("HID: a", "Mouse", "S2")) == 0);
 }
 
 int main()
@@ -390,7 +400,7 @@ int main()
     TestPrune();
     TestCorsairV2Packets();
     TestReleaseExitCode();
-    TestReleasedLocations();
+    TestReleasedDevices();
 
     if(failures == 0)
     {

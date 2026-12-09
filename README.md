@@ -153,7 +153,8 @@ Everything that's not GUI-bound:
   client should reclaim a bus mutex as after a kill). Exit code 5 means the
   release was asked for but left a controller unreleased without cutting a
   call (no budget left, a packet handler still running, or a delete not
-  started before the deadline), so the client should ask again later.
+  started before the deadline), so the client should ask again later; with
+  no controller to release the drain's code stands.
 
   A daemon without this packet answers it with an unsupported ACK, which is how
   a client detects it; a daemon older than the flags field ignores it and only
@@ -180,11 +181,13 @@ Everything that's not GUI-bound:
   `tests/ReleaseOnExitTest.cpp` checks the request, the release groups, the
   list and the Corsair V2 packets.
 - **Release of single devices**: the `Detectors` settings object takes a
-  `released_locations` array of controller locations, read at each detection
-  start. A controller whose location is in it is deleted as it registers, so
-  its destructor hands the device back while the other devices of its detector
-  stay in control. A client pushes the array with the other detector settings
-  and then rescans, which closes every controller and detects again.
+  `released_devices` array of `{location, name, serial}` objects (location
+  required), read at each detection start. A controller whose location, name
+  and serial all match one is deleted as it registers, so its destructor
+  hands the device back while the other devices of its detector stay in
+  control; its held entry is kept, since other controllers may share the
+  path. A client pushes the array with the other detector settings and then
+  rescans, which closes every controller and detects again.
 
 ## License
 

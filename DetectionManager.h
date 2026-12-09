@@ -360,12 +360,12 @@ private:
     std::mutex                                  HeldDevicesMutex;
 
     /*-----------------------------------------------------*\
-    | Locations of devices the client released from control |
-    | one by one (Detectors.released_locations), read at    |
-    | each detection start                                  |
+    | Devices the client released from control one by one   |
+    | (Detectors.released_devices) as location, name and    |
+    | serial keys, read at each detection start             |
     \*-----------------------------------------------------*/
-    std::set<std::string>                       released_locations;
-    std::mutex                                  ReleasedLocationsMutex;
+    std::set<std::string>                       released_devices;
+    std::mutex                                  ReleasedDevicesMutex;
 
 #ifdef __linux__
     std::vector<CustomUdevRuleBlock>            custom_udev_rules;
