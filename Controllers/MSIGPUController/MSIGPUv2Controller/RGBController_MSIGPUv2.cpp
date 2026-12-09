@@ -722,7 +722,7 @@ void RGBController_MSIGPUv2::DeviceUpdateAll(const mode& current_mode, bool save
     | can skip the unknown register and the brightness. The     |
     | color writes above are unchecked and cannot be read back, |
     | so no cached color is trusted: the first Direct frame     |
-    | rewrites all three channels even when it matches          |
+    | writes all three channels even when it matches            |
     \*---------------------------------------------------------*/
     register_direct_ready = !per_led_protocol && (current_mode.value == MSI_GPU_V2_MODE_STATIC);
     register_direct_color = REGISTER_DIRECT_COLOR_UNKNOWN;
@@ -733,11 +733,10 @@ void RGBController_MSIGPUv2::DeviceUpdateAll(const mode& current_mode, bool save
 | written while the card stays in static mode do not show   |
 | (seen on an RTX 4090 Gaming X Slim), so the card goes to  |
 | idle mode for the write and back to static mode after it. |
-| A changed color writes all three channels, because the    |
-| first full update is unchecked and the card cannot be     |
-| read back, so a channel it missed would stay stale. An    |
-| unchanged color writes nothing. A failed write sends the  |
-| next frame through the full sequence again                |
+| Only the channels that changed are written, all of them   |
+| while the cached color is unknown; an unchanged color     |
+| writes nothing. A failed write sends the next frame       |
+| through the full sequence again                           |
 \*---------------------------------------------------------*/
 void RGBController_MSIGPUv2::UpdateRegisterDirectColor(RGBColor color)
 {
@@ -746,11 +745,24 @@ void RGBController_MSIGPUv2::UpdateRegisterDirectColor(RGBColor color)
         return;
     }
 
+    const bool color_unknown = (register_direct_color == REGISTER_DIRECT_COLOR_UNKNOWN);
+
     bool ok = controller->MSIGPURegisterWriteLogged(MSI_GPU_V2_REG_MODE, MSI_GPU_V2_MODE_IDLE);
 
-    ok = controller->MSIGPURegisterWriteLogged(MSI_GPU_V2_REG_R1, RGBGetRValue(color)) && ok;
-    ok = controller->MSIGPURegisterWriteLogged(MSI_GPU_V2_REG_G1, RGBGetGValue(color)) && ok;
-    ok = controller->MSIGPURegisterWriteLogged(MSI_GPU_V2_REG_B1, RGBGetBValue(color)) && ok;
+    if(color_unknown || RGBGetRValue(color) != RGBGetRValue(register_direct_color))
+    {
+        ok = controller->MSIGPURegisterWriteLogged(MSI_GPU_V2_REG_R1, RGBGetRValue(color)) && ok;
+    }
+
+    if(color_unknown || RGBGetGValue(color) != RGBGetGValue(register_direct_color))
+    {
+        ok = controller->MSIGPURegisterWriteLogged(MSI_GPU_V2_REG_G1, RGBGetGValue(color)) && ok;
+    }
+
+    if(color_unknown || RGBGetBValue(color) != RGBGetBValue(register_direct_color))
+    {
+        ok = controller->MSIGPURegisterWriteLogged(MSI_GPU_V2_REG_B1, RGBGetBValue(color)) && ok;
+    }
 
     ok = controller->MSIGPURegisterWriteLogged(MSI_GPU_V2_REG_MODE, MSI_GPU_V2_MODE_STATIC) && ok;
 
@@ -928,8 +940,9 @@ void RGBController_MSIGPUv2::DeviceUpdateLEDs()
     | The full register sequence is seven writes with a 20 ms   |
     | wait after each, too slow for a client streaming colors.  |
     | On the register path, after the first full update a       |
-    | Direct color change writes idle mode, the three color     |
-    | registers and static mode again                           |
+    | Direct color change writes only idle mode, the color      |
+    | registers that changed (all of them on the first change)  |
+    | and static mode again                                     |
     \*---------------------------------------------------------*/
     if(per_led_protocol && modes[active_mode].value == MSI_GPU_V2_MODE_STATIC)
     {
