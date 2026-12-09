@@ -153,8 +153,7 @@ Everything that's not GUI-bound:
   client should reclaim a bus mutex as after a kill). Exit code 5 means the
   release was asked for but left a controller unreleased without cutting a
   call (no budget left, a packet handler still running, or a delete not
-  started before the deadline), so the client should ask again later; with
-  no controller to release the drain's code stands.
+  started before the deadline), so the client should ask again later.
 
   A daemon without this packet answers it with an unsupported ACK, which is how
   a client detects it; a daemon older than the flags field ignores it and only
