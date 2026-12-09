@@ -505,6 +505,31 @@ void DetectionManager::RegisterRGBController(RGBController *rgb_controller, cons
         return;
     }
 
+    /*-----------------------------------------------------*\
+    | A device the client released on its own is deleted at |
+    | once, so its destructor hands it back to its firmware |
+    | while the rest of its detector's devices stay         |
+    \*-----------------------------------------------------*/
+    bool released;
+
+    {
+        std::lock_guard<std::mutex> released_lock(ReleasedLocationsMutex);
+
+        released = (released_locations.count(rgb_controller->GetLocation()) > 0);
+    }
+
+    if(released)
+    {
+        LOG_INFO("[%s] Releasing %s at %s instead of registering it, the client released it from control", DETECTIONMANAGER, rgb_controller->GetName().c_str(), rgb_controller->GetLocation().c_str());
+
+        std::string path = detection_path.empty() ? rgb_controller->detection_path : detection_path;
+
+        delete rgb_controller;
+
+        ForgetHeldDevice(path);
+        return;
+    }
+
     registration_count++;
 
     LOG_INFO("[%s] Registering RGB controller %s", DETECTIONMANAGER, rgb_controller->GetName().c_str());
@@ -790,6 +815,12 @@ void DetectionManager::BackgroundDetectDevices()
     | device strings                                        |
     \*-----------------------------------------------------*/
     detector_settings = ResourceManager::get()->GetSettingsManager()->GetSettings("Detectors");
+
+    {
+        std::lock_guard<std::mutex> released_lock(ReleasedLocationsMutex);
+
+        released_locations = NexusReleasedLocations(detector_settings);
+    }
 
     /*-----------------------------------------------------*\
     | Check HID safe mode setting                           |

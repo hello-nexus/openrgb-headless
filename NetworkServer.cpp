@@ -161,12 +161,6 @@ NetworkClientInfo::~NetworkClientInfo()
 #define NEXUS_GRACEFUL_EXIT_IN_FLIGHT_CAP_MS    3000
 
 /*---------------------------------------------------------*\
-| Exit code of a graceful exit cut short while a controller |
-| was still releasing                                       |
-\*---------------------------------------------------------*/
-#define NEXUS_GRACEFUL_EXIT_CODE_RELEASE_CUT    4
-
-/*---------------------------------------------------------*\
 | Packets that write to a device, refused while a graceful  |
 | exit drains                                               |
 \*---------------------------------------------------------*/
@@ -3445,7 +3439,7 @@ int NetworkServer::ReleaseControllersBeforeExit(std::chrono::steady_clock::time_
     {
         LOG_WARNING("[%s] Graceful exit: no budget left to release controllers, devices left as they are", NETWORKSERVER);
 
-        return(exit_code);
+        return(NEXUS_GRACEFUL_EXIT_CODE_RELEASE_SKIPPED);
     }
 
     /*-----------------------------------------------------*\
@@ -3468,7 +3462,7 @@ int NetworkServer::ReleaseControllersBeforeExit(std::chrono::steady_clock::time_
     {
         LOG_WARNING("[%s] Graceful exit: a device update is still being handled, devices left as they are", NETWORKSERVER);
 
-        return(exit_code);
+        return(NEXUS_GRACEFUL_EXIT_CODE_RELEASE_SKIPPED);
     }
 
     std::shared_ptr<ControllerReleaseProgress> progress = DetectionManager::get()->ReleaseControllersForExit(exit_deadline);
@@ -3507,12 +3501,7 @@ int NetworkServer::ReleaseControllersBeforeExit(std::chrono::steady_clock::time_
         LOG_WARNING("[%s] Graceful exit: released %u of %u controllers in %lld ms, %u not started, still releasing: %s", NETWORKSERVER, (unsigned int)done, (unsigned int)total, release_ms, (unsigned int)(total - done - running), in_flight.c_str());
     }
 
-    if(running > 0)
-    {
-        return(NEXUS_GRACEFUL_EXIT_CODE_RELEASE_CUT);
-    }
-
-    return(exit_code);
+    return(NexusReleaseExitCode(released, skipped, running, exit_code));
 }
 
 NetPacketStatus NetworkServer::ProcessRequest_RGBController_ResizeZone(NetworkClientInfo* client_info, unsigned int data_size, unsigned char* data_ptr, unsigned int controller_id)

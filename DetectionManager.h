@@ -21,6 +21,7 @@
 #include <map>
 #include <memory>
 #include <mutex>
+#include <set>
 #include <string>
 #include <thread>
 #include <vector>
@@ -357,6 +358,14 @@ private:
     HeldDevices                                 held_devices;
     bool                                        held_devices_loaded;
     std::mutex                                  HeldDevicesMutex;
+
+    /*-----------------------------------------------------*\
+    | Locations of devices the client released from control |
+    | one by one (Detectors.released_locations), read at    |
+    | each detection start                                  |
+    \*-----------------------------------------------------*/
+    std::set<std::string>                       released_locations;
+    std::mutex                                  ReleasedLocationsMutex;
 
 #ifdef __linux__
     std::vector<CustomUdevRuleBlock>            custom_udev_rules;

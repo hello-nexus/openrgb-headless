@@ -12,13 +12,24 @@
 
 #pragma once
 
+#include <cstddef>
 #include <cstdint>
+#include <set>
 #include <string>
+#include <nlohmann/json.hpp>
 
 /*---------------------------------------------------------*\
 | Bits of the request's flags field                         |
 \*---------------------------------------------------------*/
 #define NEXUS_GRACEFUL_EXIT_FLAG_RELEASE_CONTROLLERS    0x00000001u
+
+/*---------------------------------------------------------*\
+| Exit codes of a graceful exit asked to release: 4 when a  |
+| release was still running at the deadline, 5 when one     |
+| was left unreleased without cutting a call                |
+\*---------------------------------------------------------*/
+#define NEXUS_GRACEFUL_EXIT_CODE_RELEASE_CUT        4
+#define NEXUS_GRACEFUL_EXIT_CODE_RELEASE_SKIPPED    5
 
 typedef struct
 {
@@ -99,4 +110,48 @@ static inline std::string ExitReleaseGroupKey(const std::string& detection_path,
     }
 
     return("own:" + unique_key);
+}
+
+/*---------------------------------------------------------*\
+| Exit code once a release was attempted: a cut release     |
+|   wins over an incomplete one, which wins over the        |
+|   drain's own code                                        |
+\*---------------------------------------------------------*/
+static inline int NexusReleaseExitCode(bool all_released, std::size_t not_started, std::size_t running, int drain_code)
+{
+    if(running > 0)
+    {
+        return(NEXUS_GRACEFUL_EXIT_CODE_RELEASE_CUT);
+    }
+
+    if(!all_released || not_started > 0)
+    {
+        return(NEXUS_GRACEFUL_EXIT_CODE_RELEASE_SKIPPED);
+    }
+
+    return(drain_code);
+}
+
+/*---------------------------------------------------------*\
+| Detectors.released_locations: the non-empty strings of    |
+|   the array, anything else ignored                        |
+\*---------------------------------------------------------*/
+static inline std::set<std::string> NexusReleasedLocations(const nlohmann::json& detector_settings)
+{
+    std::set<std::string> locations;
+
+    if(!detector_settings.is_object() || !detector_settings.contains("released_locations") || !detector_settings["released_locations"].is_array())
+    {
+        return(locations);
+    }
+
+    for(const nlohmann::json& location : detector_settings["released_locations"])
+    {
+        if(location.is_string() && !location.get<std::string>().empty())
+        {
+            locations.insert(location.get<std::string>());
+        }
+    }
+
+    return(locations);
 }

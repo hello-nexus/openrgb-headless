@@ -5,7 +5,8 @@
 |   firmware: the graceful exit request and its budget      |
 |   split, the release groups, the held device list a later |
 |   daemon reads to release a device an earlier one never   |
-|   released, and the Corsair V2 hand-back packets.         |
+|   released, the Corsair V2 hand-back packets, the exit    |
+|   code of a release and the released locations setting.  |
 |                                                           |
 |   Build from the repository root:                         |
 |     c++ -std=c++17 (INCPATH of the generated Makefile)    |
@@ -357,6 +358,29 @@ static void TestCorsairV2Packets()
     CHECK(CorsairV2ReleasePacketSize(4096, 0) == CORSAIR_V2_RELEASE_MAX_SIZE);
 }
 
+static void TestReleaseExitCode()
+{
+    CHECK(NexusReleaseExitCode(true, 0, 0, 0) == 0);
+    CHECK(NexusReleaseExitCode(true, 0, 0, 3) == 3);
+    CHECK(NexusReleaseExitCode(false, 0, 0, 0) == NEXUS_GRACEFUL_EXIT_CODE_RELEASE_SKIPPED);
+    CHECK(NexusReleaseExitCode(true, 2, 0, 0) == NEXUS_GRACEFUL_EXIT_CODE_RELEASE_SKIPPED);
+    CHECK(NexusReleaseExitCode(true, 2, 0, 3) == NEXUS_GRACEFUL_EXIT_CODE_RELEASE_SKIPPED);
+    CHECK(NexusReleaseExitCode(false, 1, 1, 0) == NEXUS_GRACEFUL_EXIT_CODE_RELEASE_CUT);
+}
+
+static void TestReleasedLocations()
+{
+    CHECK(NexusReleasedLocations(nlohmann::json::object()).empty());
+    CHECK(NexusReleasedLocations(nlohmann::json()).empty());
+    CHECK(NexusReleasedLocations(nlohmann::json::parse("{\"released_locations\":\"HID: a\"}")).empty());
+
+    std::set<std::string> locations = NexusReleasedLocations(nlohmann::json::parse("{\"released_locations\":[\"HID: a\", \"\", 3, null, \"I2C: b, address 0x58\", \"HID: a\"]}"));
+
+    CHECK(locations.size() == 2);
+    CHECK(locations.count("HID: a") == 1);
+    CHECK(locations.count("I2C: b, address 0x58") == 1);
+}
+
 int main()
 {
     TestRequest();
@@ -365,6 +389,8 @@ int main()
     TestUnwritableList();
     TestPrune();
     TestCorsairV2Packets();
+    TestReleaseExitCode();
+    TestReleasedLocations();
 
     if(failures == 0)
     {
