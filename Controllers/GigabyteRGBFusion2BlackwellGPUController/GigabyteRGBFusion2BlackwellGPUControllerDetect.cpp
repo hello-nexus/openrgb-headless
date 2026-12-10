@@ -32,7 +32,7 @@ bool TestForGigabyteRGBFusion2BlackwellGPUController(i2c_smbus_interface* bus, u
     uint8_t data_pkt[write_sz] = { 0x10, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00 };
     uint8_t data_readpkt[read_sz] = {};
 
-    int write_res = bus->i2c_write_block(address, write_sz, data_pkt);
+    res = bus->i2c_write_block(address, write_sz, data_pkt);
 
     pass = true;
 
@@ -58,16 +58,8 @@ bool TestForGigabyteRGBFusion2BlackwellGPUController(i2c_smbus_interface* bus, u
             text.append(str);
         }
 
-        /*-------------------------------------------------*\
-        | Warning level: the daemon log file keeps only     |
-        | warnings, and only PCI-matched cards reach here   |
-        \*-------------------------------------------------*/
-        LOG_WARNING("[%s] %s at address 0x%02X not detected: write status %d, read status %d. Expected 0x01 0x01/0x02 0x01 [0x*] but received:%s", GIGABYTEGPU_CONTROLLER_NAME3, bus->info.device_name, address, write_res, res, text.c_str());
+        LOG_DEBUG("[%s] at address 0x%02X invalid. Expected 0x01 0x01/0x02 0x01 [0x*] but received:%s", GIGABYTEGPU_CONTROLLER_NAME3, address, text.c_str());
         pass = false;
-    }
-    else
-    {
-        LOG_INFO("[%s] %s at address 0x%02X detected: write status %d, read status %d", GIGABYTEGPU_CONTROLLER_NAME3, bus->info.device_name, address, write_res, res);
     }
 
     return(pass);
