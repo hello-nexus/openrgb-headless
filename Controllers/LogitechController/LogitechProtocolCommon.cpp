@@ -109,10 +109,11 @@ int getWirelessDevice(usages device_usages, uint16_t pid, wireless_map *wireless
                 LOG_INFO("Connected Device Index %i:\tVirtualID=%04X\t\t%02X %02X %02X %02X %02X %02X %02X", i, wireless_PID, devices.buffer[0], devices.buffer[1], devices.buffer[2], devices.buffer[3], devices.buffer[4], devices.buffer[5], devices.buffer[6]);
 
                 /*-----------------------------------------------------------------*\
-                | We need to read the receiver from the HID device queue but        |
-                |    there is no need to add it as it's own device                  |
+                | Only a device connection notification (sub id 0x41, slot 1..6)    |
+                | names a device. The register ACK and a timed-out, zero-filled     |
+                | read are not devices.                                             |
                 \*-----------------------------------------------------------------*/
-                if(devices.device_index != LOGITECH_RECEIVER_DEVICE_INDEX)
+                if(devices.feature_index == 0x41 && devices.device_index >= 1 && devices.device_index <= 6)
                 {
                     wireless_devices->emplace(wireless_PID, devices.device_index);
 
@@ -136,9 +137,87 @@ int getWirelessDevice(usages device_usages, uint16_t pid, wireless_map *wireless
         {
             LOG_WARNING("No devices were found connected to receiver!");
         }
+
+        /*-----------------------------------------------------------------*\
+        | Fewer connection notifications than connected devices: read the   |
+        | slots from the receiver's pairing registers instead. A receiver   |
+        | that rejects the read adds nothing.                               |
+        \*-----------------------------------------------------------------*/
+        if(device_count > 1 && wireless_devices->size() < device_count - 1)
+        {
+            for(uint8_t slot = 1; slot <= 6; slot++)
+            {
+                uint16_t wpid = getWirelessDevicePairedPID(device_usages, slot);
+
+                if(wpid != 0 && wireless_devices->find(wpid) == wireless_devices->end())
+                {
+                    LOG_WARNING("Connection notification missing; pairing register slot %u VirtualID=%04X", slot, wpid);
+                    wireless_devices->emplace(wpid, slot);
+
+                    if(online_out)
+                    {
+                        online_out->emplace(slot, true);
+                    }
+                }
+            }
+        }
     }
 
     return((int)wireless_devices->size());
+}
+
+/*---------------------------------------------------------*\
+| GET_LONG_REGISTER 0xB5 sub 0x20+N-1 (pairing info):       |
+| data[3..4] is the slot's wireless PID, big endian. 0 when |
+| the slot is empty or the receiver rejects the read.       |
+\*---------------------------------------------------------*/
+uint16_t getWirelessDevicePairedPID(usages device_usages, uint8_t device_index)
+{
+    usages::iterator find_usage = device_usages.find(1);
+
+    if(find_usage == device_usages.end() || device_index < 1)
+    {
+        return 0;
+    }
+
+    hid_device* dev_use1 = find_usage->second;
+    const uint8_t sub    = (uint8_t)(0x20 + device_index - 1);
+
+    shortFAPrequest get_pairing;
+    get_pairing.init(LOGITECH_RECEIVER_DEVICE_INDEX, LOGITECH_GET_LONG_REGISTER_REQUEST);
+    get_pairing.feature_command = 0xB5;
+    get_pairing.data[0]         = sub;
+
+    hid_write(dev_use1, get_pairing.buffer, get_pairing.size());
+
+    for(int reads = 0; reads < 8; reads++)
+    {
+        blankFAPmessage response;
+        response.init();
+
+        int rd = hid_read_timeout(dev_use1, response.buffer, response.size(), LOGITECH_PROTOCOL_TIMEOUT);
+
+        if(rd <= 0)
+        {
+            break;
+        }
+
+        if(response.feature_index == 0x8F && response.feature_command == LOGITECH_GET_LONG_REGISTER_REQUEST)
+        {
+            break;
+        }
+
+        if(response.feature_index   != LOGITECH_GET_LONG_REGISTER_REQUEST ||
+           response.feature_command != 0xB5                               ||
+           response.data[0]         != sub)
+        {
+            continue;
+        }
+
+        return (uint16_t)((response.data[3] << 8) | response.data[4]);
+    }
+
+    return 0;
 }
 
 std::string getWirelessDeviceName(usages device_usages, uint8_t device_index)

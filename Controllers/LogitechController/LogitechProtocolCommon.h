@@ -285,6 +285,7 @@ struct logitech_led
 };
 
 int getWirelessDevice(usages _usages, uint16_t pid, wireless_map *wireless_devices, std::map<uint8_t, bool> *online_out = nullptr);    //Helper function needed outside of class; online_out (optional) reports per-index link state
+uint16_t    getWirelessDevicePairedPID(usages _usages, uint8_t device_index);                                                          //Receiver pairing register (0xB5 sub 0x2N); 0 when empty or rejected
 std::string getWirelessDeviceName(usages _usages, uint8_t device_index);                                                               //Receiver-stored device codename (reg 0xB5 sub 0x4N); works while the device is asleep
 std::string getWirelessDeviceSerial(usages _usages, uint8_t device_index);                                                             //Receiver-stored device serial (extended pairing info reg 0xB5 sub 0x3N); works while the device is asleep, and matches the device's own HID++ unit id
 
