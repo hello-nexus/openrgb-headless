@@ -10,6 +10,7 @@
 \*---------------------------------------------------------*/
 
 #include <LogitechProtocolCommon.h>
+#include <chrono>
 
 const char* logitech_led_locations[] =
 {
@@ -109,11 +110,11 @@ int getWirelessDevice(usages device_usages, uint16_t pid, wireless_map *wireless
                 LOG_INFO("Connected Device Index %i:\tVirtualID=%04X\t\t%02X %02X %02X %02X %02X %02X %02X", i, wireless_PID, devices.buffer[0], devices.buffer[1], devices.buffer[2], devices.buffer[3], devices.buffer[4], devices.buffer[5], devices.buffer[6]);
 
                 /*-----------------------------------------------------------------*\
-                | Only a device connection notification (sub id 0x41, slot 1..6)    |
-                | names a device. The register ACK and a timed-out, zero-filled     |
-                | read are not devices.                                             |
+                | Only a device connection notification (sub id 0x41) names a       |
+                | device. The register ACK and a timed-out, zero-filled read are    |
+                | not devices.                                                      |
                 \*-----------------------------------------------------------------*/
-                if(devices.feature_index == 0x41 && devices.device_index >= 1 && devices.device_index <= 6)
+                if(devices.feature_index == 0x41 && devices.device_index != 0 && devices.device_index != LOGITECH_RECEIVER_DEVICE_INDEX)
                 {
                     wireless_devices->emplace(wireless_PID, devices.device_index);
 
@@ -147,9 +148,21 @@ int getWirelessDevice(usages device_usages, uint16_t pid, wireless_map *wireless
         {
             for(uint8_t slot = 1; slot <= 6; slot++)
             {
+                bool known = false;
+
+                for(wireless_map::iterator wd = wireless_devices->begin(); wd != wireless_devices->end(); wd++)
+                {
+                    known = known || (wd->second == slot);
+                }
+
+                if(known)
+                {
+                    continue;
+                }
+
                 uint16_t wpid = getWirelessDevicePairedPID(device_usages, slot);
 
-                if(wpid != 0 && wireless_devices->find(wpid) == wireless_devices->end())
+                if(wpid != 0)
                 {
                     LOG_WARNING("Connection notification missing; pairing register slot %u VirtualID=%04X", slot, wpid);
                     wireless_devices->emplace(wpid, slot);
@@ -173,48 +186,55 @@ int getWirelessDevice(usages device_usages, uint16_t pid, wireless_map *wireless
 \*---------------------------------------------------------*/
 uint16_t getWirelessDevicePairedPID(usages device_usages, uint8_t device_index)
 {
-    usages::iterator find_usage = device_usages.find(1);
+    usages::iterator find_short = device_usages.find(1);
 
-    if(find_usage == device_usages.end() || device_index < 1)
+    if(find_short == device_usages.end() || device_index < 1)
     {
         return 0;
     }
 
-    hid_device* dev_use1 = find_usage->second;
-    const uint8_t sub    = (uint8_t)(0x20 + device_index - 1);
+    /*-----------------------------------------------------*\
+    | The request goes out as a short report; the reply is  |
+    | a long report, which Windows delivers only to the     |
+    | long collection (usage 2). An error stays short.      |
+    \*-----------------------------------------------------*/
+    usages::iterator find_long = device_usages.find(2);
+    hid_device* dev_short      = find_short->second;
+    hid_device* dev_long       = (find_long != device_usages.end()) ? find_long->second : dev_short;
+    const uint8_t sub          = (uint8_t)(0x20 + device_index - 1);
 
     shortFAPrequest get_pairing;
     get_pairing.init(LOGITECH_RECEIVER_DEVICE_INDEX, LOGITECH_GET_LONG_REGISTER_REQUEST);
     get_pairing.feature_command = 0xB5;
     get_pairing.data[0]         = sub;
 
-    hid_write(dev_use1, get_pairing.buffer, get_pairing.size());
+    hid_write(dev_short, get_pairing.buffer, get_pairing.size());
 
-    for(int reads = 0; reads < 8; reads++)
+    std::chrono::steady_clock::time_point deadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(LOGITECH_PROTOCOL_TIMEOUT);
+
+    while(std::chrono::steady_clock::now() < deadline)
     {
-        blankFAPmessage response;
-        response.init();
+        hid_device* handles[2] = { dev_long, dev_short };
 
-        int rd = hid_read_timeout(dev_use1, response.buffer, response.size(), LOGITECH_PROTOCOL_TIMEOUT);
-
-        if(rd <= 0)
+        for(hid_device* handle : handles)
         {
-            break;
-        }
+            unsigned char rpt[64] = {};
 
-        if(response.feature_index == 0x8F && response.feature_command == LOGITECH_GET_LONG_REGISTER_REQUEST)
-        {
-            break;
-        }
+            if(hid_read_timeout(handle, rpt, sizeof(rpt), 10) <= 0 || rpt[1] != LOGITECH_RECEIVER_DEVICE_INDEX)
+            {
+                continue;
+            }
 
-        if(response.feature_index   != LOGITECH_GET_LONG_REGISTER_REQUEST ||
-           response.feature_command != 0xB5                               ||
-           response.data[0]         != sub)
-        {
-            continue;
-        }
+            if(rpt[2] == 0x8F && rpt[3] == LOGITECH_GET_LONG_REGISTER_REQUEST && rpt[4] == 0xB5)
+            {
+                return 0;
+            }
 
-        return (uint16_t)((response.data[3] << 8) | response.data[4]);
+            if(rpt[2] == LOGITECH_GET_LONG_REGISTER_REQUEST && rpt[3] == 0xB5 && rpt[4] == sub)
+            {
+                return (uint16_t)((rpt[7] << 8) | rpt[8]);
+            }
+        }
     }
 
     return 0;
