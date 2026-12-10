@@ -542,17 +542,8 @@ int LogitechHIDPP20Controller::SendAcked
     std::lock_guard<std::recursive_mutex> transaction_guard(transaction_mutex);
 
     /*-----------------------------------------------------*\
-    | A function this device has never answered, on a link  |
-    | that has answered other calls, is not a frame lost on |
-    | the wire: the firmware does not implement it or does  |
-    | not acknowledge it. Once one call has spent the whole |
-    | budget finding that out, later calls to it use the    |
-    | probe budget instead of spending the reliable one     |
-    | every time, which holds the device thread (and the    |
-    | controller lock it runs under) for seconds per call.  |
-    | A function that has answered once is never latched,   |
-    | so a link that drops and returns keeps full retries.  |
-    | Guarded by the transaction mutex held here.           |
+    | A function that never answered on a link that answers |
+    | other calls is unimplemented, not lost: probe budget  |
     \*-----------------------------------------------------*/
     const uint16_t          fn_key = (uint16_t)((feat_idx << 8) | function);
     const HIDPP20RetryPolicy& policy = (unanswered_functions.count(fn_key) != 0) ? HIDPP20_POLICY_PROBE
