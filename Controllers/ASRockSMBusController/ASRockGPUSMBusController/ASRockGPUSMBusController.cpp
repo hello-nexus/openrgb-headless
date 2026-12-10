@@ -257,20 +257,6 @@ void ASRockGPUSMBusController::SetChannelMode(uint8_t channel_idx, uint8_t mode,
     {
         std::this_thread::sleep_for(5ms);
     }
-
-    /*-----------------------------------------------------*\
-    | Give the MCU time to handle the packet, writes fail   |
-    | until it is done, the Direct mode outputs all LEDs    |
-    | first (about 19 ms)                                   |
-    \*-----------------------------------------------------*/
-    if(mode == ASROCK_GPU_MODE_DIRECT)
-    {
-        std::this_thread::sleep_for(20ms);
-    }
-    else
-    {
-        std::this_thread::sleep_for(5ms);
-    }
 }
 
 void ASRockGPUSMBusController::SaveConfig()
