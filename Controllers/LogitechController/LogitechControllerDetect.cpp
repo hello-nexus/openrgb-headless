@@ -668,22 +668,12 @@ usages BundleLogitechUsages(hid_device_info* info)
 /*---------------------------------------------------------*\
 | Paired slots owned by a legacy controller: the virtual    |
 | PID the receiver reports for the slot, mapped to the      |
-| name its legacy detector registers under. Those           |
-| per-device detectors are registered on Linux only (see    |
-| "Linux Lightspeed Detection" below). Where they are not   |
-| registered nothing else claims the slot, so HID++ 2.0     |
-| owns every entry there. That is settled by the platform,  |
-| not by a Settings lookup: a name that was never           |
-| registered is absent from Settings and would read as      |
-| enabled. A wireless PID with no legacy detector does not  |
-| belong here.                                              |
+| name its legacy detector registers under. A slot is       |
+| left to legacy only while that detector is enabled,       |
+| turn it off in Settings and the slot comes here on the    |
+| next detection, same as the wired nodes. A wireless       |
+| PID with no legacy detector does not belong here.         |
 \*---------------------------------------------------------*/
-#ifdef __linux__
-static constexpr bool hidpp20_legacy_slot_detectors_registered = true;
-#else
-static constexpr bool hidpp20_legacy_slot_detectors_registered = false;
-#endif
-
 static const std::map<uint16_t, const char*> hidpp20_legacy_wireless_pids =
 {
     { 0x4053, "Logitech G900 Wireless Gaming Mouse"      },
@@ -698,32 +688,13 @@ static const std::map<uint16_t, const char*> hidpp20_legacy_wireless_pids =
 };
 
 /*---------------------------------------------------------*\
-| Does HID++ 2.0 own this slot because no legacy detector   |
-| exists for it on this platform? The receiver detector     |
-| below leaves these slots out so a slot never has two      |
-| drivers.                                                  |
-\*---------------------------------------------------------*/
-static bool HIDPP20OwnsSlotWithoutLegacy(uint16_t dev_pid)
-{
-    return(!hidpp20_legacy_slot_detectors_registered
-        && hidpp20_legacy_wireless_pids.find(dev_pid) != hidpp20_legacy_wireless_pids.end());
-}
-
-/*---------------------------------------------------------*\
 | Is the legacy controller that owns this slot still        |
-| enabled? Only where its detector is registered. Detectors |
-| are enabled unless Settings says otherwise, which is also |
-| what DetectionManager assumes for a detector it has not   |
-| seen before. Turn it off in Settings and the slot comes   |
-| here on the next detection, same as the wired nodes.      |
+| enabled? Detectors are enabled unless Settings says       |
+| otherwise, which is also what DetectionManager            |
+| assumes for a detector it has not seen before.            |
 \*---------------------------------------------------------*/
 static bool HIDPP20SlotOwnedByLegacy(uint16_t dev_pid, std::string& detector_name)
 {
-    if(!hidpp20_legacy_slot_detectors_registered)
-    {
-        return(false);
-    }
-
     std::map<uint16_t, const char*>::const_iterator legacy = hidpp20_legacy_wireless_pids.find(dev_pid);
 
     if(legacy == hidpp20_legacy_wireless_pids.end())
@@ -1696,24 +1667,7 @@ DetectedControllers DetectLogitechLightspeedReceiver(hid_device_info* info, cons
     usages              device_usages   = BundleLogitechUsages(info);
 
     wireless_map        wireless_devices;
-    getWirelessDevice(device_usages, dev_pid, &wireless_devices);
-
-    /*-----------------------------------------------------------------*\
-    | Slots HID++ 2.0 owns on this platform are not ours to drive       |
-    \*-----------------------------------------------------------------*/
-    for(wireless_map::iterator wd = wireless_devices.begin(); wd != wireless_devices.end();)
-    {
-        if(HIDPP20OwnsSlotWithoutLegacy(wd->first))
-        {
-            wd = wireless_devices.erase(wd);
-        }
-        else
-        {
-            ++wd;
-        }
-    }
-
-    unsigned int        device_count    = (unsigned int)wireless_devices.size();
+    unsigned int        device_count    = getWirelessDevice(device_usages, dev_pid, &wireless_devices);
 
     /*-----------------------------------------------------------------*\
     | Lightspeed Receivers will only have one paired /connected device  |
