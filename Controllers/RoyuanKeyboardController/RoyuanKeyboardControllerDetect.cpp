@@ -25,46 +25,41 @@
 #define ROYUAN_SKYLOONG_GK68HE_PRO_PID              0x5029
 #define ROYUAN_VGN_NEON75HE_PID                     0x502D
 
+static bool IsDukharoVN66(const wchar_t* product)
+{
+    return((product != nullptr) && ((wcsstr(product, L"Dukharo") != nullptr) || (wcsstr(product, L"VN66") != nullptr)));
+}
+
 DetectedControllers DetectRoyuanAkkoKeyboardControllers(hid_device_info* info, const std::string&)
 {
     DetectedControllers detected_controllers;
-
-    if(info->interface_number == 0)
-    {
-        if(info->product_string != nullptr && (wcsstr(info->product_string, L"Dukharo") != nullptr || wcsstr(info->product_string, L"VN66") != nullptr))
-        {
-            return(detected_controllers);
-        }
-    }
-
     hid_device*         dev;
 
     dev = hid_open_path(info->path);
 
     if(dev)
     {
-        RoyuanKeyboardProfile profile = RoyuanKeyboardProfile::AkkoBSeries();
+        bool vn66 = IsDukharoVN66(info->product_string);
 
-        if(info->product_string != nullptr && (wcsstr(info->product_string, L"Dukharo") != nullptr || wcsstr(info->product_string, L"VN66") != nullptr))
-        {
-            profile = RoyuanKeyboardProfile::DukharoVN66();
-        }
-        else
+        if(!vn66 && (info->product_string == nullptr))
         {
             wchar_t prod_str[256] = { 0 };
-            if(hid_get_product_string(dev, prod_str, 256) == 0)
-            {
-                if(wcsstr(prod_str, L"Dukharo") != nullptr || wcsstr(prod_str, L"VN66") != nullptr)
-                {
-                    if(info->interface_number == 0)
-                    {
-                        hid_close(dev);
-                        return(detected_controllers);
-                    }
-                    profile = RoyuanKeyboardProfile::DukharoVN66();
-                }
-            }
+
+            vn66 = (hid_get_product_string(dev, prod_str, 256) == 0) && IsDukharoVN66(prod_str);
         }
+
+        /*-----------------------------------------------------*\
+        | Both detectors match PID 4003: the VN66 is driven on  |
+        | its vendor interface 1, every other board on          |
+        | interface 0, so each keyboard is opened once          |
+        \*-----------------------------------------------------*/
+        if(info->interface_number != (vn66 ? 1 : 0))
+        {
+            hid_close(dev);
+            return(detected_controllers);
+        }
+
+        RoyuanKeyboardProfile profile = vn66 ? RoyuanKeyboardProfile::DukharoVN66() : RoyuanKeyboardProfile::AkkoBSeries();
 
         RoyuanKeyboardController* controller = new RoyuanKeyboardController(dev, info->path, profile);
 
