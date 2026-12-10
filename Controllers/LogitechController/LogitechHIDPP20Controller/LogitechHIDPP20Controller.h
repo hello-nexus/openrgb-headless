@@ -1166,6 +1166,7 @@ private:
     bool                    link_answered = false;          // any call has been answered on this link
     std::set<uint16_t>      answered_functions;             // (feature index << 8 | function) that answered once
     std::set<uint16_t>      unanswered_functions;           // never answered, spent a full budget unanswered
+    void                    ResetAnswerHistory();
 
     /*-----------------------------------------------------*\
     | Power management state                                |

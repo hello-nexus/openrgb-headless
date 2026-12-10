@@ -820,7 +820,7 @@ int LogitechHIDPP20Controller::SendAcked
     \*-----------------------------------------------------*/
     if(last_result == 0)
     {
-        if(link_answered && answered_functions.count(fn_key) == 0)
+        if(link_answered && last_error == 0 && answered_functions.count(fn_key) == 0)
         {
             unanswered_functions.insert(fn_key);
         }
@@ -2252,6 +2252,7 @@ void LogitechHIDPP20Controller::EnumerateFeatures(uint8_t feature_set_idx)
 {
     caps.feature_map.clear();
     caps.feature_map_complete = false;
+    ResetAnswerHistory();
 
     /*-----------------------------------------------------*\
     | Root (0x0000) is always at index 0                    |
@@ -6458,6 +6459,7 @@ void LogitechHIDPP20Controller::ReprobeSubDevice()
     \*-----------------------------------------------------*/
     caps.feature_map.clear();
     caps.feature_map_complete = false;
+    ResetAnswerHistory();
     caps.has_zone_effects     = false;
     caps.has_perkey            = false;
     caps.has_effect_cards      = false;
@@ -6617,8 +6619,22 @@ bool LogitechHIDPP20Controller::ReclaimSWControl(const char* reason, bool force)
     return false;
 }
 
+/*---------------------------------------------------------*\
+| Feature indices can change across a link change, so the   |
+| SendAcked answer history keyed by them starts over        |
+\*---------------------------------------------------------*/
+void LogitechHIDPP20Controller::ResetAnswerHistory()
+{
+    std::lock_guard<std::recursive_mutex> transaction_guard(transaction_mutex);
+
+    link_answered = false;
+    answered_functions.clear();
+    unanswered_functions.clear();
+}
+
 void LogitechHIDPP20Controller::ReconnectDevice()
 {
+    ResetAnswerHistory();
     /*-----------------------------------------------------*\
     | Called by power thread when a WirelessStatus          |
     | reconnect event arrives. Race the firmware            |
@@ -6693,6 +6709,7 @@ void LogitechHIDPP20Controller::RediscoverFeatures()
 
     caps.feature_map.clear();
     caps.feature_map_complete = false;
+    ResetAnswerHistory();
     caps.has_zone_effects      = false;
     caps.has_perkey             = false;
     caps.has_effect_cards       = false;
