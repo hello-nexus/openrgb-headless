@@ -1505,7 +1505,7 @@ static const corsair_v2_device k70_rgb_pro_optical_device =
     },
     &corsair_k70_pro_layout,
     0x5F,
-    1025
+    65
 };
 
 /*-------------------------------------------------------------*\
