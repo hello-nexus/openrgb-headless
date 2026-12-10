@@ -16,6 +16,7 @@
 #include <string>
 #include <vector>
 #include <map>
+#include <set>
 #include <mutex>
 #include <memory>
 #include <thread>
@@ -1158,6 +1159,13 @@ private:
     std::atomic<bool>       pending_power_check;    // device broadcast 0x1004, re-read its status
     std::atomic<bool>       device_online;          // false when device is unreachable
     std::atomic<int>        consecutive_timeouts;   // reset on successful response
+
+    /*-----------------------------------------------------*\
+    | SendAcked answer history, guarded by transaction_mutex|
+    \*-----------------------------------------------------*/
+    bool                    link_answered = false;          // any call has been answered on this link
+    std::set<uint16_t>      answered_functions;             // (feature index << 8 | function) that answered once
+    std::set<uint16_t>      unanswered_functions;           // never answered, spent a full budget unanswered
 
     /*-----------------------------------------------------*\
     | Power management state                                |

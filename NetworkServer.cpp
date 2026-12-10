@@ -940,20 +940,12 @@ void NetworkServer::SetControllers(std::vector<RGBController *> new_controllers)
     controller_ids_mutex.unlock();
 
     /*-----------------------------------------------------*\
-    | Loop through the remaining threads in the old list    |
-    | and shut them down, their controller IDs are no       |
-    | longer valid.                                         |
-    \*-----------------------------------------------------*/
-    for(std::size_t controller_thread_old_idx = 0; controller_thread_old_idx < controller_threads_old.size(); controller_thread_old_idx++)
-    {
-        controller_threads_old[controller_thread_old_idx]->online   = false;
-        WakeListenThread(controller_threads_old[controller_thread_old_idx]);
-        controller_threads_old[controller_thread_old_idx]->thread->join();
-        delete controller_threads_old[controller_thread_old_idx]->thread;
-    }
-
-    /*-----------------------------------------------------*\
-    | Unlock the controller threads mutex                   |
+    | Unlock the controller threads mutex. The removed      |
+    | threads are no longer in the list, so no packet is    |
+    | routed to them; joining them below with the mutex     |
+    | held would let a thread stuck behind a hung device    |
+    | write stop every client's packets, for every          |
+    | controller, until that write ends.                    |
     \*-----------------------------------------------------*/
     controller_threads_mutex.unlock();
 
@@ -971,6 +963,22 @@ void NetworkServer::SetControllers(std::vector<RGBController *> new_controllers)
     | controller packet processing                          |
     \*-----------------------------------------------------*/
     controller_updating = false;
+
+    /*-----------------------------------------------------*\
+    | Loop through the remaining threads in the old list    |
+    | and shut them down, their controller IDs are no       |
+    | longer valid. Packet processing has resumed, so a     |
+    | thread stuck behind a hung device pauses nobody. This |
+    | still finishes before this function returns, which    |
+    | is what keeps their controllers alive.                |
+    \*-----------------------------------------------------*/
+    for(std::size_t controller_thread_old_idx = 0; controller_thread_old_idx < controller_threads_old.size(); controller_thread_old_idx++)
+    {
+        controller_threads_old[controller_thread_old_idx]->online   = false;
+        WakeListenThread(controller_threads_old[controller_thread_old_idx]);
+        controller_threads_old[controller_thread_old_idx]->thread->join();
+        delete controller_threads_old[controller_thread_old_idx]->thread;
+    }
 }
 
 void NetworkServer::SetPluginManager(PluginManagerInterface* plugin_manager_pointer)
@@ -4868,6 +4876,18 @@ void NetworkServer::SendRequest_RGBController_SignalUpdate(RGBController * contr
     if(found)
     {
         /*-------------------------------------------------*\
+        | The controller's access mutex is taken before the |
+        | client list is locked, never inside it. A         |
+        | controller whose device thread sits in a slow     |
+        | write, with a writer queued behind it, makes this |
+        | wait; waiting with ServerClientsMutex held would  |
+        | stall every other controller's updates and every  |
+        | client connect or disconnect. The per-client      |
+        | locks below re-enter this hold.                   |
+        \*-------------------------------------------------*/
+        controller_ptr->AccessMutex.lock_shared();
+
+        /*-------------------------------------------------*\
         | Queue to each connected client with protocol 6+.  |
         | ServerClientsMutex is held across the loop so a   |
         | client cannot be deleted while we enqueue to it.  |
@@ -5054,6 +5074,8 @@ void NetworkServer::SendRequest_RGBController_SignalUpdate(RGBController * contr
         }
 
         ServerClientsMutex.unlock();
+
+        controller_ptr->AccessMutex.unlock_shared();
     }
 }
 

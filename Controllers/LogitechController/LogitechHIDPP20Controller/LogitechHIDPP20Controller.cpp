@@ -518,7 +518,7 @@ int LogitechHIDPP20Controller::SendAcked
     size_t                  send_len,
     uint8_t*                recv_data,
     size_t                  recv_max,
-    const HIDPP20RetryPolicy& policy,
+    const HIDPP20RetryPolicy& requested_policy,
     uint8_t*                hidpp20_error_out
     )
 {
@@ -540,6 +540,23 @@ int LogitechHIDPP20Controller::SendAcked
     | wire while it runs. See TransactionMutex().           |
     \*-----------------------------------------------------*/
     std::lock_guard<std::recursive_mutex> transaction_guard(transaction_mutex);
+
+    /*-----------------------------------------------------*\
+    | A function this device has never answered, on a link  |
+    | that has answered other calls, is not a frame lost on |
+    | the wire: the firmware does not implement it or does  |
+    | not acknowledge it. Once one call has spent the whole |
+    | budget finding that out, later calls to it use the    |
+    | probe budget instead of spending the reliable one     |
+    | every time, which holds the device thread (and the    |
+    | controller lock it runs under) for seconds per call.  |
+    | A function that has answered once is never latched,   |
+    | so a link that drops and returns keeps full retries.  |
+    | Guarded by the transaction mutex held here.           |
+    \*-----------------------------------------------------*/
+    const uint16_t          fn_key = (uint16_t)((feat_idx << 8) | function);
+    const HIDPP20RetryPolicy& policy = (unanswered_functions.count(fn_key) != 0) ? HIDPP20_POLICY_PROBE
+                                                                                : requested_policy;
 
     if(hidpp20_error_out)
     {
@@ -757,6 +774,9 @@ int LogitechHIDPP20Controller::SendAcked
                 }
 
                 consecutive_timeouts.store(0);
+                link_answered = true;
+                answered_functions.insert(fn_key);
+                unanswered_functions.erase(fn_key);
                 return rd;
             }
 
@@ -809,6 +829,11 @@ int LogitechHIDPP20Controller::SendAcked
     \*-----------------------------------------------------*/
     if(last_result == 0)
     {
+        if(link_answered && answered_functions.count(fn_key) == 0)
+        {
+            unanswered_functions.insert(fn_key);
+        }
+
         int timeouts = ++consecutive_timeouts;
 
         if(timeouts >= 10 && device_online.load())
