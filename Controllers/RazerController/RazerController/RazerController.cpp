@@ -1737,8 +1737,8 @@ std::string RazerController::razer_get_firmware()
     struct razer_report response_report         = razer_create_response();
 
     /*---------------------------------------------------------*\
-    | The wireless ARGB controller replies later than the fixed |
-    | read below, so wait for the reply to this command         |
+    | The wireless ARGB controller replies later than a single  |
+    | query waits, so wait for the reply to this command        |
     \*---------------------------------------------------------*/
     if(dev_pid == RAZER_CHROMA_WIRELESS_ARGB_CONTROLLER_PID)
     {
@@ -1773,8 +1773,8 @@ std::string RazerController::razer_get_serial(bool* replied)
     struct razer_report response_report     = razer_create_response();
 
     /*---------------------------------------------------------*\
-    | The wireless ARGB controller replies later than the fixed |
-    | read below, which returned a blank serial or another      |
+    | The wireless ARGB controller replies later than a single  |
+    | query waits, which returns a blank serial or another      |
     | command's reply, so wait for the reply to this command    |
     \*---------------------------------------------------------*/
     if(dev_pid == RAZER_CHROMA_WIRELESS_ARGB_CONTROLLER_PID)
