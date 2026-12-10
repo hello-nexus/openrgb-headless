@@ -138,7 +138,12 @@ static const std::string board_names[] =
     "MSI MEG X870E GODLIKE (MS-7E48)",
     "MSI MEG X870E GODLIKE MAX (MS-7E48)",
     "MSI B850M GAMING WIFI6E (MS-7E87)",
-    "MSI PRO B850-VC EVO WIFI6E (MS-7E56)"
+    "MSI PRO B850-VC EVO WIFI6E (MS-7E56)",
+    "MSI PRO B840-P WIFI (MS-7E57)",
+    "MSI MEG X870E ACE MAX (MS-7E85)",
+    "MSI B850 GAMING PRO WIFI6E (MS-7E89)",
+    "MSI PRO B860-P WIFI (MS-7E41)",
+    "MSI MAG X870E TOMAHAWK MAX WIFI (MS-7E59)"
 };
 
 static const mystic_light_761_config board_configs[] =
@@ -164,7 +169,7 @@ static const mystic_light_761_config board_configs[] =
     { &(board_names[18]), 0,  0,  0, 1, &zone_set1,  MSIMotherboard761Controller::DIRECT_MODE_ZONE_BASED },     // MSI MAG B850 TOMAHAWK MAX WIFI
     { &(board_names[19]), 0,  0,  0, 1, &zone_set1,  MSIMotherboard761Controller::DIRECT_MODE_ZONE_BASED },     // MSI PRO B850M-P WIFI (MS-7E71)
     { &(board_names[20]), 0,  0,  0, 1, &zone_set1,  MSIMotherboard761Controller::DIRECT_MODE_ZONE_BASED },     // MSI MAG Z890 TOMAHAWK WIFI (MS-7E32)
-    { &(board_names[21]), 0,  0,  0, 1, &zone_set1,  MSIMotherboard761Controller::DIRECT_MODE_ZONE_BASED },     // MSI MPG B850 EDGE TI WIFI (MS-7E62)
+    { &(board_names[21]), 0,  10, 0, 1, &zone_set2,  MSIMotherboard761Controller::DIRECT_MODE_ZONE_BASED },     // MSI MPG B850 EDGE TI WIFI (MS-7E62)
     { &(board_names[22]), 0,  0,  0, 1, &zone_set1,  MSIMotherboard761Controller::DIRECT_MODE_ZONE_BASED },     // MSI PRO B850M-VC WIFI6E (MS-7E71)
     { &(board_names[23]), 0,  0,  0, 1, &zone_set1,  MSIMotherboard761Controller::DIRECT_MODE_ZONE_BASED },     // MSI MAG B850 TOMAHAWK WIFI (MS-7E53)
     { &(board_names[24]), 0,  0,  0, 1, &zone_set1,  MSIMotherboard761Controller::DIRECT_MODE_ZONE_BASED },     // MSI MEG Z890 UNIFY-X (MS-7E20)
@@ -184,6 +189,11 @@ static const mystic_light_761_config board_configs[] =
     { &(board_names[38]), 0,  37, 0, 1, &zone_set4,  MSIMotherboard761Controller::DIRECT_MODE_ZONE_BASED },     // MSI MEG X870E GODLIKE MAX (MS-7E48)
     { &(board_names[39]), 0,  0,  0, 1, &zone_set1,  MSIMotherboard761Controller::DIRECT_MODE_ZONE_BASED },     // MSI B850M GAMING WIFI6E (MS-7E87)
     { &(board_names[40]), 0,  0,  0, 1, &zone_set1,  MSIMotherboard761Controller::DIRECT_MODE_ZONE_BASED },     // MSI PRO B850-VC EVO WIFI6E (MS-7E56)
+    { &(board_names[41]), 0,  0,  0, 1, &zone_set1,  MSIMotherboard761Controller::DIRECT_MODE_ZONE_BASED },     // MSI PRO B840-P WIFI (MS-7E57)
+    { &(board_names[42]), 0,  0,  0, 1, &zone_set1,  MSIMotherboard761Controller::DIRECT_MODE_ZONE_BASED },     // MSI MEG X870E ACE MAX (MS-7E85)
+    { &(board_names[43]), 0,  0,  0, 1, &zone_set1,  MSIMotherboard761Controller::DIRECT_MODE_ZONE_BASED },     // MSI B850 GAMING PRO WIFI6E (MS-7E89)
+    { &(board_names[44]), 0,  0,  0, 1, &zone_set1,  MSIMotherboard761Controller::DIRECT_MODE_ZONE_BASED },     // MSI PRO B860-P WIFI (MS-7E41)
+    { &(board_names[45]), 0,  0,  0, 1, &zone_set1,  MSIMotherboard761Controller::DIRECT_MODE_ZONE_BASED },     // MSI MAG X870E TOMAHAWK MAX WIFI (MS-7E59)
 };
 
 enum MSI_ZONE setup_map [] =
