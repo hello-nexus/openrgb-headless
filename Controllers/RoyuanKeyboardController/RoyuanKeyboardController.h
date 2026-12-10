@@ -52,8 +52,15 @@
 #define ROYUAN_AKKO_EFFECT_TRAIN                                  0x17
 #define ROYUAN_AKKO_EFFECT_FIREWORKS                              0x18
 
-#define ROYUAN_AKKO_COLOR_RANDOM                                  0x08
-#define ROYUAN_AKKO_COLOR_SINGLE                                  0x07
+/*---------------------------------------------------------*\
+| Akko B-series color option bytes. Boards on PID 4003 use  |
+| them in opposite senses: the PC75B Plus takes 0x08 as a   |
+| single color, the Dukharo VN66 takes 0x07.                |
+\*---------------------------------------------------------*/
+#define ROYUAN_AKKO_PC75B_COLOR_RANDOM                            0x07
+#define ROYUAN_AKKO_PC75B_COLOR_SINGLE                            0x08
+#define ROYUAN_AKKO_VN66_COLOR_RANDOM                             0x08
+#define ROYUAN_AKKO_VN66_COLOR_SINGLE                             0x07
 
 #define ROYUAN_AKKO_DIRECTION_LEFT                                0x01
 #define ROYUAN_AKKO_DIRECTION_DOWN                                0x02
@@ -127,6 +134,8 @@ struct RoyuanKeyboardProfile
     unsigned char          option_default;
     unsigned char          solid_option_default;
     unsigned char          dazzle_default;
+    unsigned char          color_random             = ROYUAN_AKKO_PC75B_COLOR_RANDOM;
+    unsigned char          color_single             = ROYUAN_AKKO_PC75B_COLOR_SINGLE;
     unsigned char          direct_mode_id;
     bool                   reverse_speed;
     bool                   supports_readback;
@@ -158,6 +167,7 @@ public:
     unsigned char           GetSpeed() const;
     unsigned char           GetBrightness() const;
     unsigned char           GetOption() const;
+    const RoyuanKeyboardProfile& GetProfile() const;
     unsigned char           GetDirectModeID() const;
     unsigned char           GetRed() const;
     unsigned char           GetGreen() const;

@@ -57,15 +57,15 @@ RoyuanKeyboardProfile RoyuanKeyboardProfile::AkkoBSeries()
     profile.speed_default                      = ROYUAN_AKKO_SPEED_DEFAULT;
     profile.brightness_max                     = ROYUAN_AKKO_BRIGHTNESS_MAX;
     profile.brightness_default                 = ROYUAN_AKKO_BRIGHTNESS_DEFAULT;
-    profile.option_default                     = ROYUAN_AKKO_COLOR_SINGLE;
+    profile.option_default                     = ROYUAN_AKKO_PC75B_COLOR_SINGLE;
     profile.dazzle_default                     = 0x00;
     profile.direct_mode_id                     = 0x00;
     profile.reverse_speed                      = true;
     profile.supports_readback                  = true;
     profile.supports_direct_mode               = false;
     profile.paced_writes                       = true;
-    profile.solid_option_default               = ROYUAN_AKKO_COLOR_SINGLE;
-    profile.solid_option_overrides_static      = true;
+    profile.solid_option_default               = 0x00;
+    profile.solid_option_overrides_static      = false;
     profile.fallback_name                      = "Akko 3068B Plus / PC75B Plus";
 
     return(profile);
@@ -99,6 +99,11 @@ RoyuanKeyboardProfile RoyuanKeyboardProfile::DukharoVN66()
 {
     RoyuanKeyboardProfile profile              = RoyuanKeyboardProfile::AkkoBSeries();
 
+    profile.option_default                     = ROYUAN_AKKO_VN66_COLOR_SINGLE;
+    profile.solid_option_default               = ROYUAN_AKKO_VN66_COLOR_SINGLE;
+    profile.solid_option_overrides_static      = true;
+    profile.color_random                       = ROYUAN_AKKO_VN66_COLOR_RANDOM;
+    profile.color_single                       = ROYUAN_AKKO_VN66_COLOR_SINGLE;
     profile.fallback_name                      = "ROYUAN Dukharo VN66 Wired";
 
     return(profile);
@@ -233,6 +238,11 @@ unsigned char RoyuanKeyboardController::GetBrightness() const
 unsigned char RoyuanKeyboardController::GetOption() const
 {
     return(current_option);
+}
+
+const RoyuanKeyboardProfile& RoyuanKeyboardController::GetProfile() const
+{
+    return(profile);
 }
 
 unsigned char RoyuanKeyboardController::GetDirectModeID() const

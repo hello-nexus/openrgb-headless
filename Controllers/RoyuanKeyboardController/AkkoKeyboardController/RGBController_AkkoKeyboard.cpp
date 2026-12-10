@@ -330,7 +330,7 @@ RGBController_AkkoKeyboard::RGBController_AkkoKeyboard(RoyuanKeyboardController*
         modes[active_mode].speed = controller->GetSpeed();
     }
 
-    if((modes[active_mode].flags & MODE_FLAG_HAS_RANDOM_COLOR) && ((controller->GetOption() & 0x0F) == ROYUAN_AKKO_COLOR_RANDOM))
+    if((modes[active_mode].flags & MODE_FLAG_HAS_RANDOM_COLOR) && ((controller->GetOption() & 0x0F) == controller->GetProfile().color_random))
     {
         modes[active_mode].color_mode = MODE_COLORS_RANDOM;
     }
@@ -392,7 +392,7 @@ void RGBController_AkkoKeyboard::DeviceUpdateLEDs()
     unsigned char red = RGBGetRValue(colors[0]);
     unsigned char grn = RGBGetGValue(colors[0]);
     unsigned char blu = RGBGetBValue(colors[0]);
-    unsigned char opt = ROYUAN_AKKO_COLOR_RANDOM;
+    unsigned char opt = controller->GetProfile().color_random;
 
     /*-----------------------------------------------------*\
     | Off and Neon have no colour, the vendor software      |
@@ -406,7 +406,7 @@ void RGBController_AkkoKeyboard::DeviceUpdateLEDs()
     }
     else if(modes[active_mode].color_mode == MODE_COLORS_PER_LED)
     {
-        opt = ROYUAN_AKKO_COLOR_SINGLE;
+        opt = controller->GetProfile().color_single;
     }
 
     if(modes[active_mode].flags & MODE_FLAG_HAS_DIRECTION_LR)
