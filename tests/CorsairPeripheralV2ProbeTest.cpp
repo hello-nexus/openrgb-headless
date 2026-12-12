@@ -32,7 +32,10 @@
 #include <cstdio>
 #include <cstring>
 #include <deque>
+#include <fstream>
 #include <functional>
+#include <memory>
+#include <sstream>
 #include <string>
 #include <vector>
 #include <hidapi.h>
@@ -283,9 +286,10 @@ static void TestProbeCleanEndpoint1Fallback()
     CorsairPeripheralV2HWController ctrl((hid_device*)1, "mock", "Corsair K70 RGB TKL",
                                          0x1B1C, CORSAIR_K70_RGB_TKL_PID);
     CHECK(ctrl.IsDeviceSupported());
-    CHECK(CountWrites(CORSAIR_V2_CMD_START_TX, 0, CORSAIR_V2_LIGHT_CTRL2) == 1);
+    CHECK(CountWrites(CORSAIR_V2_CMD_START_TX, 0, CORSAIR_V2_LIGHT_CTRL2) == 2);
     CHECK(CountWrites(CORSAIR_V2_CMD_START_TX, 0, CORSAIR_V2_LIGHT_CTRL1) == 1);
-    CHECK(CountWrites(CORSAIR_V2_CMD_STOP_TX, 1, 0) == 1);
+    CHECK(CountWrites(CORSAIR_V2_CMD_STOP_TX, 1, 0) == 2);
+    CHECK(CountWrites(CORSAIR_V2_CMD_STOP_TX, 1, 1) == 1);
 
     RGBColor green = ToRGBColor(0x00, 0xFF, 0x00);
     std::vector<RGBColor*> colors = { &green };
@@ -293,8 +297,9 @@ static void TestProbeCleanEndpoint1Fallback()
 
     CHECK(CountWrites(CORSAIR_V2_CMD_START_TX, 1, CORSAIR_V2_LIGHT_CTRL1) == 1);
     CHECK(CountWrites(CORSAIR_V2_CMD_START_TX, 1, CORSAIR_V2_LIGHT_CTRL2) == 0);
+    CHECK(CountWrites(CORSAIR_V2_CMD_STOP_TX, 1, 1) == 2);
     CHECK(!LastBlockWriteHasDirectHeader());
-    CHECK(HasWarningLog("[CorsairV2 diag][Corsair K70 RGB TKL] construct: pid=0x1B73 endpoint=0x01 reason=probe_fallback probe_replies=[5] final_reply=5(Unsupported) retries=0"));
+    CHECK(HasWarningLog("[CorsairV2 diag][Corsair K70 RGB TKL] construct: pid=0x1B73 endpoint=0x01 reason=probe_fallback probe_replies=[5] initial_reply=5(Unsupported) close_retry_reply=5(Unsupported) retries=0 fallback_start_tx=0"));
 }
 
 static void TestProbeStaleInputDrained()
@@ -399,8 +404,8 @@ static void TestProbeReadErrorThenFallback()
     CorsairPeripheralV2HWController ctrl((hid_device*)1, "mock", "Corsair K70 RGB TKL",
                                          0x1B1C, CORSAIR_K70_RGB_TKL_PID);
     CHECK(ctrl.IsDeviceSupported());
-    CHECK(probe_attempts == 2);
-    CHECK(CountWrites(CORSAIR_V2_CMD_START_TX, 0, CORSAIR_V2_LIGHT_CTRL2) == 2);
+    CHECK(probe_attempts == 3);
+    CHECK(CountWrites(CORSAIR_V2_CMD_START_TX, 0, CORSAIR_V2_LIGHT_CTRL2) == 3);
     CHECK(CountWrites(CORSAIR_V2_CMD_START_TX, 0, CORSAIR_V2_LIGHT_CTRL1) == 1);
 
     RGBColor c = ToRGBColor(0x10, 0x20, 0x30);
@@ -691,7 +696,7 @@ static void TestWarningLevelEmitsAllDiagLines()
         CHECK(HasWarningLog("[CorsairV2 diag][Corsair K70 RGB PRO V2] LightingControl(0x5F): write=1025 read=1024 reply=0 retries=0"));
         CHECK(HasWarningLog("[CorsairV2 diag][Corsair K70 RGB PRO V2] StartTransaction(1) ep=0x22: write=1025 read=1024 reply=0"));
         CHECK(HasWarningLog("[CorsairV2 diag][Corsair K70 RGB PRO V2] SetLEDs: size=5 pkt=1025 w1=1025 read=1024 reply=0 cont_pkts=0 cont_err=0"));
-        CHECK(HasWarningLog("[CorsairV2 diag][Corsair K70 RGB PRO V2] StopTransaction(0): write=1025 read=1024 reply=0"));
+        CHECK(HasWarningLog("[CorsairV2 diag][Corsair K70 RGB PRO V2] StopTransaction(1): write=1025 read=1024 reply=0"));
     }
 
     /* Destructor SetRenderMode(HW) result must be emitted at LL_WARNING */
@@ -745,7 +750,7 @@ static void TestRateLimitHoldsOverManyFrames()
 
     CHECK(CountWarningLogs("StartTransaction(1)") == CORSAIR_V2_DIAG_INITIAL_FRAMES);
     CHECK(CountWarningLogs("SetLEDs:") == CORSAIR_V2_DIAG_INITIAL_FRAMES);
-    CHECK(CountWarningLogs("StopTransaction(0)") == CORSAIR_V2_DIAG_INITIAL_FRAMES);
+    CHECK(CountWarningLogs("StopTransaction(1)") == CORSAIR_V2_DIAG_INITIAL_FRAMES);
     CHECK((int)g_warning_logs.size() == CORSAIR_V2_DIAG_INITIAL_FRAMES * 3);
 
     /* Inject a persistent failure: first failing frame logs immediately, rest do not flood */
@@ -758,7 +763,7 @@ static void TestRateLimitHoldsOverManyFrames()
 
     CHECK(CountWarningLogs("StartTransaction(1) ep=0x22: write=1025 read=1024 reply=3") == 1);
     CHECK(CountWarningLogs("SetLEDs: size=5 pkt=1025 w1=1025 read=1024 reply=3") == 1);
-    CHECK(CountWarningLogs("StopTransaction(0): write=1025 read=0 reply=none") == 1);
+    CHECK(CountWarningLogs("StopTransaction(1): write=1025 read=0 reply=none") == 1);
     CHECK((int)g_warning_logs.size() == 3);
 
     /* Recover back to healthy: code change logs immediately once, then stays quiet */
@@ -771,7 +776,7 @@ static void TestRateLimitHoldsOverManyFrames()
 
     CHECK(CountWarningLogs("StartTransaction(1) ep=0x22: write=1025 read=1024 reply=0") == 1);
     CHECK(CountWarningLogs("SetLEDs: size=5 pkt=1025 w1=1025 read=1024 reply=0") == 1);
-    CHECK(CountWarningLogs("StopTransaction(0): write=1025 read=1024 reply=0") == 1);
+    CHECK(CountWarningLogs("StopTransaction(1): write=1025 read=1024 reply=0") == 1);
     CHECK((int)g_warning_logs.size() == 3);
 
     /* Flapping state every frame must still respect the per-period change cap */
@@ -785,8 +790,535 @@ static void TestRateLimitHoldsOverManyFrames()
     CHECK((int)g_warning_logs.size() <= CORSAIR_V2_DIAG_MAX_CHANGES);
 }
 
-int main()
+static bool IsSoftwareControllerPid(uint16_t pid)
 {
+    switch(pid)
+    {
+        case CORSAIR_K55_RGB_PRO_PID:
+        case CORSAIR_K57_RGB_WIRED_PID:
+        case CORSAIR_K60_RGB_PRO_PID:
+        case CORSAIR_K60_RGB_PRO_SE_PID:
+        case CORSAIR_K60_RGB_PRO_LP_PID:
+        case CORSAIR_HARPOON_WIRELESS_PID:
+        case CORSAIR_IRONCLAW_WIRELESS_PID:
+        case CORSAIR_IRONCLAW_WIRELESS_SE_PID:
+        case CORSAIR_SLIPSTREAM_IRONCLAW_SE_PID:
+        case CORSAIR_M55_RGB_PRO_PID:
+        case CORSAIR_M65_RGB_ULTRA_WIRED_PID:
+        case CORSAIR_SLIPSTREAM_WIRELESS_PID2:
+        case CORSAIR_SLIPSTREAM_WIRELESS_V2_PID1:
+        case CORSAIR_MM700_PID:
+        case CORSAIR_MM700_3XL_PID:
+            return true;
+        default:
+            return false;
+    }
+}
+
+struct GoldenDeviceSpec
+{
+    uint16_t    detector_pid;
+    uint16_t    resolved_pid;
+    bool        is_sw;
+    uint16_t    list_pkt_size;
+};
+
+struct GoldenPacket
+{
+    char        phase;  /* 'C' construct, 'F' frame, 'D' destruct */
+    Bytes       data;
+};
+
+struct GoldenSession
+{
+    uint16_t                    detector_pid;
+    uint16_t                    resolved_pid;
+    bool                        is_sw;
+    std::vector<GoldenPacket>   packets;
+};
+
+static std::vector<GoldenDeviceSpec> BuildGoldenDeviceSpecs()
+{
+    std::vector<GoldenDeviceSpec> specs;
+    for(unsigned int i = 0; i < CORSAIR_V2_DEVICE_COUNT; i++)
+    {
+        const corsair_v2_device* dev = corsair_v2_device_list[i];
+        specs.push_back({
+            dev->pid,
+            dev->pid,
+            IsSoftwareControllerPid(dev->pid),
+            dev->pkt_size
+        });
+    }
+
+    /* Slipstream receivers resolving to concrete wireless devices */
+    struct SlipstreamPair
+    {
+        uint16_t receiver_pid;
+        uint16_t target_pid;
+        bool     is_sw;
+    };
+    const SlipstreamPair slipstream_cases[] =
+    {
+        { CORSAIR_SLIPSTREAM_WIRELESS_PID1,     CORSAIR_K70_PRO_MINI_WIRELESS_B_PID, false },
+        { CORSAIR_SLIPSTREAM_WIRELESS_V2_PID1,  CORSAIR_HARPOON_WIRELESS_PID,        true  },
+        { CORSAIR_SLIPSTREAM_WIRELESS_PID2,     CORSAIR_DARK_CORE_RGB_PRO_PID,       true  },
+        { CORSAIR_SLIPSTREAM_M75_PID,           CORSAIR_M75_WIRELESS_PID,            false },
+        { CORSAIR_SLIPSTREAM_IRONCLAW_SE_PID,   CORSAIR_IRONCLAW_WIRELESS_SE_PID,    true  },
+    };
+
+    for(const SlipstreamPair& sp : slipstream_cases)
+    {
+        uint16_t target_pkt = CORSAIR_V2_WRITE_SIZE;
+        for(unsigned int i = 0; i < CORSAIR_V2_DEVICE_COUNT; i++)
+        {
+            if(corsair_v2_device_list[i]->pid == sp.target_pid)
+            {
+                target_pkt = corsair_v2_device_list[i]->pkt_size;
+                break;
+            }
+        }
+        specs.push_back({ sp.receiver_pid, sp.target_pid, sp.is_sw, target_pkt });
+    }
+
+    return specs;
+}
+
+static GoldenSession CaptureDeviceWireStream(const GoldenDeviceSpec& spec)
+{
+    ResetMock();
+    const size_t reply_len = (spec.list_pkt_size > CORSAIR_V2_WRITE_SIZE) ? 1024 : 64;
+    const bool   is_k57    = (spec.detector_pid == CORSAIR_K57_RGB_WIRED_PID);
+
+    g_on_write = [spec, reply_len, is_k57](const uint8_t* data, size_t len) -> int
+    {
+        uint8_t cmd = data[2];
+        if(cmd == CORSAIR_V2_CMD_GET && data[3] == 0x12 && spec.detector_pid != spec.resolved_pid)
+        {
+            Bytes r = MakeReply(0, reply_len);
+            r[3] = (uint8_t)(spec.resolved_pid & 0xFF);
+            r[4] = (uint8_t)((spec.resolved_pid >> 8) & 0xFF);
+            g_reads.push_back({ (int)reply_len, r });
+            return (int)len;
+        }
+        if(is_k57)
+        {
+            if(cmd == CORSAIR_V2_CMD_GET && data[3] == 0x11)
+            {
+                g_reads.push_back({ (int)reply_len, MakeReply(0, reply_len) });
+            }
+            return (int)len;
+        }
+        g_reads.push_back({ (int)reply_len, MakeReply(0, reply_len) });
+        return (int)len;
+    };
+
+    /* Use enough LEDs that shorter-report devices also exercise multi-packet BLK_WN writes */
+    constexpr size_t led_count = 24;
+    std::vector<RGBColor> color_storage(led_count);
+    std::vector<RGBColor*> color_ptrs(led_count);
+    for(size_t i = 0; i < led_count; i++)
+    {
+        color_ptrs[i] = &color_storage[i];
+    }
+
+    size_t construct_end = 0;
+    size_t frames_end    = 0;
+
+    {
+        std::unique_ptr<CorsairPeripheralV2Controller> ctrl;
+        if(spec.is_sw)
+        {
+            ctrl.reset(new CorsairPeripheralV2SWController((hid_device*)1, "mock", "Golden Device",
+                                                           0x1B1C, spec.detector_pid));
+        }
+        else
+        {
+            ctrl.reset(new CorsairPeripheralV2HWController((hid_device*)1, "mock", "Golden Device",
+                                                           0x1B1C, spec.detector_pid));
+        }
+
+        CHECK(ctrl->IsDeviceSupported());
+        construct_end = g_writes.size();
+
+        for(int frame = 0; frame < 3; frame++)
+        {
+            for(size_t i = 0; i < led_count; i++)
+            {
+                uint8_t r = (uint8_t)((frame * 67 + i * 11 + 17) & 0xFF);
+                uint8_t g = (uint8_t)((frame * 43 + i * 23 + 31) & 0xFF);
+                uint8_t b = (uint8_t)((frame * 29 + i * 37 + 53) & 0xFF);
+                color_storage[i] = ToRGBColor(r, g, b);
+            }
+            ctrl->SetLedsDirect(color_ptrs);
+        }
+
+        frames_end = g_writes.size();
+    }
+
+    GoldenSession session;
+    session.detector_pid = spec.detector_pid;
+    session.resolved_pid = spec.resolved_pid;
+    session.is_sw        = spec.is_sw;
+
+    for(size_t i = 0; i < g_writes.size(); i++)
+    {
+        char phase = (i < construct_end) ? 'C' : ((i < frames_end) ? 'F' : 'D');
+        session.packets.push_back({ phase, g_writes[i].data });
+    }
+
+    return session;
+}
+
+static bool WriteGoldenFile(const char* path)
+{
+    std::ofstream out(path, std::ios::out | std::ios::trunc);
+    if(!out)
+    {
+        printf("ERROR: cannot open %s for writing\n", path);
+        return false;
+    }
+
+    std::vector<GoldenDeviceSpec> specs = BuildGoldenDeviceSpecs();
+    out << "CV2_GOLDEN_V1 " << specs.size() << "\n";
+
+    for(const GoldenDeviceSpec& spec : specs)
+    {
+        GoldenSession s = CaptureDeviceWireStream(spec);
+        out << "D " << std::hex << s.detector_pid << " " << s.resolved_pid << std::dec
+            << " " << (s.is_sw ? 1 : 0) << " " << s.packets.size() << "\n";
+        for(const GoldenPacket& pkt : s.packets)
+        {
+            size_t trimmed = pkt.data.size();
+            while(trimmed > 0 && pkt.data[trimmed - 1] == 0)
+            {
+                trimmed--;
+            }
+            out << "P " << pkt.phase << " " << pkt.data.size() << " ";
+            for(size_t i = 0; i < trimmed; i++)
+            {
+                char hex[3];
+                snprintf(hex, sizeof(hex), "%02x", pkt.data[i]);
+                out << hex;
+            }
+            if(trimmed == 0)
+            {
+                out << "-";
+            }
+            out << "\n";
+        }
+    }
+
+    return true;
+}
+
+static bool ReadGoldenFile(const char* path, std::vector<GoldenSession>& sessions)
+{
+    std::ifstream in(path);
+    if(!in)
+    {
+        return false;
+    }
+
+    std::string magic;
+    size_t count = 0;
+    if(!(in >> magic >> count) || magic != "CV2_GOLDEN_V1")
+    {
+        return false;
+    }
+
+    sessions.clear();
+    sessions.reserve(count);
+
+    for(size_t i = 0; i < count; i++)
+    {
+        std::string tag;
+        unsigned int det_pid = 0;
+        unsigned int res_pid = 0;
+        int is_sw = 0;
+        size_t pkt_count = 0;
+        if(!(in >> tag >> std::hex >> det_pid >> res_pid >> std::dec >> is_sw >> pkt_count) || tag != "D")
+        {
+            return false;
+        }
+
+        GoldenSession s;
+        s.detector_pid = (uint16_t)det_pid;
+        s.resolved_pid = (uint16_t)res_pid;
+        s.is_sw        = (is_sw != 0);
+        s.packets.reserve(pkt_count);
+
+        for(size_t p = 0; p < pkt_count; p++)
+        {
+            std::string ptag;
+            char phase = 0;
+            size_t full_len = 0;
+            std::string hex;
+            if(!(in >> ptag >> phase >> full_len >> hex) || ptag != "P")
+            {
+                return false;
+            }
+
+            Bytes data(full_len, 0);
+            if(hex != "-")
+            {
+                if(hex.size() % 2 != 0 || hex.size() / 2 > full_len)
+                {
+                    return false;
+                }
+                for(size_t b = 0; b < hex.size() / 2; b++)
+                {
+                    unsigned int byte_val = 0;
+                    sscanf(hex.c_str() + b * 2, "%2x", &byte_val);
+                    data[b] = (uint8_t)byte_val;
+                }
+            }
+            s.packets.push_back({ phase, std::move(data) });
+        }
+
+        sessions.push_back(std::move(s));
+    }
+
+    return true;
+}
+
+static void TestGoldenWireByteStreamAllDevices()
+{
+    std::vector<GoldenSession> golden;
+    const char* golden_path = "tests/CorsairPeripheralV2GoldenBefore.txt";
+    bool loaded = ReadGoldenFile(golden_path, golden);
+    CHECK(loaded);
+    if(!loaded)
+    {
+        printf("FAIL: could not load golden file %s\n", golden_path);
+        return;
+    }
+
+    std::vector<GoldenDeviceSpec> specs = BuildGoldenDeviceSpecs();
+    CHECK(golden.size() == specs.size());
+    if(golden.size() != specs.size())
+    {
+        return;
+    }
+
+    int total_stop_tx_diff_verified = 0;
+
+    for(size_t idx = 0; idx < specs.size(); idx++)
+    {
+        const GoldenSession& before = golden[idx];
+        GoldenSession after = CaptureDeviceWireStream(specs[idx]);
+
+        CHECK(before.detector_pid == after.detector_pid);
+        CHECK(before.resolved_pid == after.resolved_pid);
+        CHECK(before.is_sw == after.is_sw);
+        CHECK(before.packets.size() == after.packets.size());
+        if(before.packets.size() != after.packets.size())
+        {
+            printf("FAIL: packet count mismatch for pid 0x%04X (before=%zu after=%zu)\n",
+                   specs[idx].detector_pid, before.packets.size(), after.packets.size());
+            continue;
+        }
+
+        int frame_stop_tx_count = 0;
+        for(size_t p = 0; p < before.packets.size(); p++)
+        {
+            const GoldenPacket& bp = before.packets[p];
+            const GoldenPacket& ap = after.packets[p];
+
+            CHECK(bp.phase == ap.phase);
+            CHECK(bp.data.size() == ap.data.size());
+            if(bp.data.size() != ap.data.size())
+            {
+                continue;
+            }
+
+            bool is_frame_stop_tx = (ap.phase == 'F'
+                                     && ap.data.size() >= 5
+                                     && ap.data[2] == CORSAIR_V2_CMD_STOP_TX);
+
+            if(is_frame_stop_tx)
+            {
+                frame_stop_tx_count++;
+                total_stop_tx_diff_verified++;
+                CHECK(bp.data[4] == 0x00);
+                CHECK(ap.data[4] == 0x01);
+
+                Bytes patched = bp.data;
+                patched[4] = 0x01;
+                CHECK(patched == ap.data);
+            }
+            else
+            {
+                if(bp.data != ap.data)
+                {
+                    printf("FAIL: unexpected wire diff for pid 0x%04X phase=%c pkt=%zu\n",
+                           specs[idx].detector_pid, ap.phase, p);
+                    g_failures++;
+                }
+            }
+        }
+
+        /* One SetLEDs StopTransaction packet per rendered frame */
+        CHECK(frame_stop_tx_count == 3);
+    }
+
+    CHECK(total_stop_tx_diff_verified == (int)(specs.size() * 3));
+}
+
+static void TestProbeBusyReplyThenCloseAndRetrySucceeds()
+{
+    ResetMock();
+    bool handle_1_open = true;
+    g_on_write = [&handle_1_open](const uint8_t* data, size_t len) -> int
+    {
+        uint8_t cmd = data[2];
+        if(cmd == CORSAIR_V2_CMD_STOP_TX && data[4] == 1)
+        {
+            handle_1_open = false;
+            g_reads.push_back({ 1024, MakeReply(0, 1024) });
+        }
+        else if(cmd == CORSAIR_V2_CMD_START_TX && data[3] == 0 && data[4] == CORSAIR_V2_LIGHT_CTRL2)
+        {
+            g_reads.push_back({ 1024, MakeReply(handle_1_open ? 3 : 0, 1024) });
+        }
+        else
+        {
+            g_reads.push_back({ 1024, MakeReply(0, 1024) });
+        }
+        return (int)len;
+    };
+
+    CorsairPeripheralV2HWController ctrl((hid_device*)1, "mock", "Corsair K70 RGB PRO V2",
+                                         0x1B1C, CORSAIR_K70_RGB_PRO_V2_PID);
+    CHECK(ctrl.IsDeviceSupported());
+    CHECK(!handle_1_open);
+    CHECK(CountWrites(CORSAIR_V2_CMD_START_TX, 0, CORSAIR_V2_LIGHT_CTRL2) == 2);
+    CHECK(CountWrites(CORSAIR_V2_CMD_START_TX, 0, CORSAIR_V2_LIGHT_CTRL1) == 0);
+    CHECK(CountWrites(CORSAIR_V2_CMD_STOP_TX, 1, 0) == 2);
+    CHECK(CountWrites(CORSAIR_V2_CMD_STOP_TX, 1, 1) == 1);
+    CHECK(HasWarningLog("[CorsairV2 diag][Corsair K70 RGB PRO V2] construct: pid=0x1BB3 endpoint=0x22 reason=probe_close_retry_ok probe_replies=[3] initial_reply=3(Failed) close_retry_reply=0 retries=0"));
+
+    RGBColor red = ToRGBColor(0xFF, 0x00, 0x00);
+    std::vector<RGBColor*> colors = { &red };
+    ctrl.SetLedsDirect(colors);
+
+    CHECK(CountWrites(CORSAIR_V2_CMD_START_TX, 1, CORSAIR_V2_LIGHT_CTRL2) == 1);
+    CHECK(CountWrites(CORSAIR_V2_CMD_START_TX, 1, CORSAIR_V2_LIGHT_CTRL1) == 0);
+    CHECK(CountWrites(CORSAIR_V2_CMD_STOP_TX, 1, 1) == 2);
+    CHECK(LastBlockWriteHasDirectHeader());
+}
+
+static void TestProbeBothEndpointsRefuseKeepsEndpoint2()
+{
+    ResetMock();
+    g_on_write = [](const uint8_t* data, size_t len) -> int
+    {
+        uint8_t cmd = data[2];
+        if(cmd == CORSAIR_V2_CMD_START_TX && data[3] == 0)
+        {
+            g_reads.push_back({ 1024, MakeReply(3, 1024) });
+        }
+        else
+        {
+            g_reads.push_back({ 1024, MakeReply(0, 1024) });
+        }
+        return (int)len;
+    };
+
+    CorsairPeripheralV2HWController ctrl((hid_device*)1, "mock", "Corsair K70 RGB PRO V2",
+                                         0x1B1C, CORSAIR_K70_RGB_PRO_V2_PID);
+    CHECK(ctrl.IsDeviceSupported());
+    CHECK(CountWrites(CORSAIR_V2_CMD_START_TX, 0, CORSAIR_V2_LIGHT_CTRL2) == 2);
+    CHECK(CountWrites(CORSAIR_V2_CMD_START_TX, 0, CORSAIR_V2_LIGHT_CTRL1) == 1);
+    CHECK(CountWrites(CORSAIR_V2_CMD_STOP_TX, 1, 0) == 2);
+    CHECK(CountWrites(CORSAIR_V2_CMD_STOP_TX, 1, 1) == 1);
+    CHECK(HasWarningLog("[CorsairV2 diag][Corsair K70 RGB PRO V2] construct: pid=0x1BB3 endpoint=0x22 reason=probe_both_refused probe_replies=[3] initial_reply=3(Failed) close_retry_reply=3(Failed) retries=0 fallback_start_tx=3"));
+
+    RGBColor c = ToRGBColor(0x22, 0x44, 0x66);
+    std::vector<RGBColor*> colors = { &c };
+    ctrl.SetLedsDirect(colors);
+
+    CHECK(CountWrites(CORSAIR_V2_CMD_START_TX, 1, CORSAIR_V2_LIGHT_CTRL2) == 1);
+    CHECK(CountWrites(CORSAIR_V2_CMD_START_TX, 1, CORSAIR_V2_LIGHT_CTRL1) == 0);
+    CHECK(LastBlockWriteHasDirectHeader());
+}
+
+static void TestProbeCloseRetryTimeoutKeepsEndpoint2()
+{
+    ResetMock();
+    int ep2_probes = 0;
+    g_on_write = [&ep2_probes](const uint8_t* data, size_t len) -> int
+    {
+        uint8_t cmd = data[2];
+        if(cmd == CORSAIR_V2_CMD_START_TX && data[3] == 0 && data[4] == CORSAIR_V2_LIGHT_CTRL2)
+        {
+            ep2_probes++;
+            if(ep2_probes == 1)
+            {
+                g_reads.push_back({ 1024, MakeReply(3, 1024) });
+            }
+            else
+            {
+                g_reads.push_back({ 0, {} }); /* timeout on close-and-retry */
+            }
+        }
+        else
+        {
+            g_reads.push_back({ 1024, MakeReply(0, 1024) });
+        }
+        return (int)len;
+    };
+
+    CorsairPeripheralV2HWController ctrl((hid_device*)1, "mock", "Corsair K70 RGB PRO V2",
+                                         0x1B1C, CORSAIR_K70_RGB_PRO_V2_PID);
+    CHECK(ctrl.IsDeviceSupported());
+    CHECK(ep2_probes == 2);
+    CHECK(CountWrites(CORSAIR_V2_CMD_START_TX, 0, CORSAIR_V2_LIGHT_CTRL1) == 0);
+    CHECK(HasWarningLog("[CorsairV2 diag][Corsair K70 RGB PRO V2] construct: pid=0x1BB3 endpoint=0x22 reason=probe_close_retry_no_reply probe_replies=[3] initial_reply=3(Failed) close_retry_reply=-1 retries=0"));
+
+    RGBColor c = ToRGBColor(0x01, 0x02, 0x03);
+    std::vector<RGBColor*> colors = { &c };
+    ctrl.SetLedsDirect(colors);
+    CHECK(CountWrites(CORSAIR_V2_CMD_START_TX, 1, CORSAIR_V2_LIGHT_CTRL2) == 1);
+    CHECK(LastBlockWriteHasDirectHeader());
+}
+
+static void TestSetLedsClosesHandle1NotHandle0()
+{
+    ResetMock();
+    g_on_write = [](const uint8_t*, size_t len) -> int
+    {
+        g_reads.push_back({ 1024, MakeReply(0, 1024) });
+        return (int)len;
+    };
+
+    CorsairPeripheralV2HWController ctrl((hid_device*)1, "mock", "Corsair K70 RGB PRO V2",
+                                         0x1B1C, CORSAIR_K70_RGB_PRO_V2_PID);
+    CHECK(ctrl.IsDeviceSupported());
+
+    g_writes.clear();
+    RGBColor c = ToRGBColor(0xAA, 0xBB, 0xCC);
+    std::vector<RGBColor*> colors = { &c };
+    ctrl.SetLedsDirect(colors);
+    ctrl.SetLedsDirect(colors);
+
+    CHECK(CountWrites(CORSAIR_V2_CMD_START_TX, 1, CORSAIR_V2_LIGHT_CTRL2) == 2);
+    CHECK(CountWrites(CORSAIR_V2_CMD_STOP_TX, 1, 1) == 2);
+    CHECK(CountWrites(CORSAIR_V2_CMD_STOP_TX, 1, 0) == 0);
+}
+
+int main(int argc, char** argv)
+{
+    if(argc == 3 && strcmp(argv[1], "--generate-golden") == 0)
+    {
+        if(!WriteGoldenFile(argv[2]))
+        {
+            return 1;
+        }
+        printf("wrote golden file %s\n", argv[2]);
+        return g_failures ? 1 : 0;
+    }
+
     TestProbeCleanEndpoint2();
     TestProbeCleanEndpoint1Fallback();
     TestProbeStaleInputDrained();
@@ -801,6 +1333,11 @@ int main()
     TestInitExhaustedRetriesLogsFailure();
     TestWarningLevelEmitsAllDiagLines();
     TestRateLimitHoldsOverManyFrames();
+    TestProbeBusyReplyThenCloseAndRetrySucceeds();
+    TestProbeBothEndpointsRefuseKeepsEndpoint2();
+    TestProbeCloseRetryTimeoutKeepsEndpoint2();
+    TestSetLedsClosesHandle1NotHandle0();
+    TestGoldenWireByteStreamAllDevices();
 
     if(g_failures)
     {

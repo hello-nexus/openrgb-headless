@@ -185,12 +185,54 @@ CorsairPeripheralV2Controller::CorsairPeripheralV2Controller(hid_device* dev_han
 
                 if(result > 0)
                 {
-                    light_ctrl = CORSAIR_V2_LIGHT_CTRL1;
-                    int fallback_res = StartTransaction(0);
-                    LOG_WARNING("[CorsairV2 diag][%s] construct: pid=0x%04X endpoint=0x%02X reason=probe_fallback probe_replies=[%s] final_reply=%d(%s) retries=%u fallback_start_tx=%d pkt_size=%u write_cmd=0x%02X vid_w=%d vid_r=%d",
-                                device_name.c_str(), device_pid, light_ctrl,
-                                probe_replies.c_str(), result, GetErrorString((uint8_t)result).c_str(),
-                                retries, fallback_res, pkt_size, write_cmd, vid_write_len, report_len);
+                    /*-----------------------------------------------------*\
+                    | A nonzero reply may mean a previous session left a    |
+                    |   transaction handle open; close both handles and     |
+                    |   retry the primary endpoint before considering       |
+                    |   fallback.                                           |
+                    \*-----------------------------------------------------*/
+                    StopTransaction(0);
+                    StopTransaction(1);
+
+                    int retry_res = StartTransaction(0);
+
+                    if(retry_res == 0)
+                    {
+                        LOG_WARNING("[CorsairV2 diag][%s] construct: pid=0x%04X endpoint=0x%02X reason=probe_close_retry_ok probe_replies=[%s] initial_reply=%d(%s) close_retry_reply=0 retries=%u pkt_size=%u write_cmd=0x%02X vid_w=%d vid_r=%d",
+                                    device_name.c_str(), device_pid, light_ctrl,
+                                    probe_replies.c_str(), result, GetErrorString((uint8_t)result).c_str(),
+                                    retries, pkt_size, write_cmd, vid_write_len, report_len);
+                    }
+                    else if(retry_res > 0)
+                    {
+                        light_ctrl = CORSAIR_V2_LIGHT_CTRL1;
+                        int fallback_res = StartTransaction(0);
+
+                        if(fallback_res == 0)
+                        {
+                            LOG_WARNING("[CorsairV2 diag][%s] construct: pid=0x%04X endpoint=0x%02X reason=probe_fallback probe_replies=[%s] initial_reply=%d(%s) close_retry_reply=%d(%s) retries=%u fallback_start_tx=0 pkt_size=%u write_cmd=0x%02X vid_w=%d vid_r=%d",
+                                        device_name.c_str(), device_pid, light_ctrl,
+                                        probe_replies.c_str(), result, GetErrorString((uint8_t)result).c_str(),
+                                        retry_res, GetErrorString((uint8_t)retry_res).c_str(),
+                                        retries, pkt_size, write_cmd, vid_write_len, report_len);
+                        }
+                        else
+                        {
+                            light_ctrl = CORSAIR_V2_LIGHT_CTRL2;
+                            LOG_WARNING("[CorsairV2 diag][%s] construct: pid=0x%04X endpoint=0x%02X reason=probe_both_refused probe_replies=[%s] initial_reply=%d(%s) close_retry_reply=%d(%s) retries=%u fallback_start_tx=%d pkt_size=%u write_cmd=0x%02X vid_w=%d vid_r=%d",
+                                        device_name.c_str(), device_pid, light_ctrl,
+                                        probe_replies.c_str(), result, GetErrorString((uint8_t)result).c_str(),
+                                        retry_res, GetErrorString((uint8_t)retry_res).c_str(),
+                                        retries, fallback_res, pkt_size, write_cmd, vid_write_len, report_len);
+                        }
+                    }
+                    else
+                    {
+                        LOG_WARNING("[CorsairV2 diag][%s] construct: pid=0x%04X endpoint=0x%02X reason=probe_close_retry_no_reply probe_replies=[%s] initial_reply=%d(%s) close_retry_reply=%d retries=%u pkt_size=%u write_cmd=0x%02X vid_w=%d vid_r=%d",
+                                    device_name.c_str(), device_pid, light_ctrl,
+                                    probe_replies.c_str(), result, GetErrorString((uint8_t)result).c_str(),
+                                    retry_res, retries, pkt_size, write_cmd, vid_write_len, report_len);
+                    }
                 }
                 else if(result == 0)
                 {
@@ -985,7 +1027,7 @@ void CorsairPeripheralV2Controller::SetLEDs(uint8_t *data, uint16_t data_size)
         }
     }
 
-    StopTransaction(0);
+    StopTransaction(1);
 
     {
         std::lock_guard<std::mutex> lock(diag_mutex);
