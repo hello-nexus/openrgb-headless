@@ -40,10 +40,10 @@
 #include "CorsairPeripheralV2HardwareController.h"
 #include "CorsairPeripheralV2SoftwareController.h"
 
-static std::vector<std::string> g_info_logs;
+static std::vector<std::string> g_warning_logs;
 
 LogManager* LogManager::instance = nullptr;
-LogManager::LogManager() : loglevel(LL_INFO), verbosity(LL_INFO), log_console_enabled(false), print_source(false) {}
+LogManager::LogManager() : loglevel(LL_WARNING), verbosity(LL_WARNING), log_console_enabled(false), print_source(false) {}
 LogManager::~LogManager() {}
 LogManager* LogManager::get()
 {
@@ -52,7 +52,12 @@ LogManager* LogManager::get()
 }
 void LogManager::LogEntry(const char* /*filename*/, int /*line*/, unsigned int level, const char* fmt, ...)
 {
-    if(level != LL_INFO)
+    /* Mirror shipped `--loglevel warning`: drop anything more verbose than LL_WARNING */
+    if(level > loglevel)
+    {
+        return;
+    }
+    if(level != LL_WARNING)
     {
         return;
     }
@@ -61,7 +66,7 @@ void LogManager::LogEntry(const char* /*filename*/, int /*line*/, unsigned int l
     va_start(args, fmt);
     vsnprintf(buf, sizeof(buf), fmt, args);
     va_end(args);
-    g_info_logs.emplace_back(buf);
+    g_warning_logs.emplace_back(buf);
 }
 
 typedef std::vector<uint8_t> Bytes;
@@ -86,14 +91,14 @@ static void ResetMock()
 {
     g_reads.clear();
     g_writes.clear();
-    g_info_logs.clear();
+    g_warning_logs.clear();
     g_read_calls = 0;
     g_on_write   = nullptr;
 }
 
-static bool HasInfoLog(const char* needle)
+static bool HasWarningLog(const char* needle)
 {
-    for(const std::string& line : g_info_logs)
+    for(const std::string& line : g_warning_logs)
     {
         if(line.find(needle) != std::string::npos)
         {
@@ -101,6 +106,19 @@ static bool HasInfoLog(const char* needle)
         }
     }
     return false;
+}
+
+static int CountWarningLogs(const char* needle)
+{
+    int count = 0;
+    for(const std::string& line : g_warning_logs)
+    {
+        if(line.find(needle) != std::string::npos)
+        {
+            count++;
+        }
+    }
+    return count;
 }
 
 static Bytes MakeReply(uint8_t status, size_t len = 64)
@@ -239,9 +257,9 @@ static void TestProbeCleanEndpoint2()
     CHECK(CountWrites(CORSAIR_V2_CMD_START_TX, 1, CORSAIR_V2_LIGHT_CTRL2) == 1);
     CHECK(CountWrites(CORSAIR_V2_CMD_START_TX, 1, CORSAIR_V2_LIGHT_CTRL1) == 0);
     CHECK(LastBlockWriteHasDirectHeader());
-    CHECK(HasInfoLog("Lighting endpoint 22 (probe reply 0, 0 retries)"));
-    CHECK(HasInfoLog("SetRenderMode(SW): reply code 0 (0 retries)"));
-    CHECK(HasInfoLog("LightingControl(0x5F): reply code 0 (0 retries)"));
+    CHECK(HasWarningLog("[CorsairV2 diag][Corsair K70 RGB PRO V2] construct: pid=0x1BB3 endpoint=0x22 reason=probe_ok probe_replies=[0] final_reply=0 retries=0"));
+    CHECK(HasWarningLog("[CorsairV2 diag][Corsair K70 RGB PRO V2] SetRenderMode(SW): write=1025 read=1024 reply=0 retries=0"));
+    CHECK(HasWarningLog("[CorsairV2 diag][Corsair K70 RGB PRO V2] LightingControl(0x5F): write=1025 read=1024 reply=0 retries=0"));
 }
 
 static void TestProbeCleanEndpoint1Fallback()
@@ -276,7 +294,7 @@ static void TestProbeCleanEndpoint1Fallback()
     CHECK(CountWrites(CORSAIR_V2_CMD_START_TX, 1, CORSAIR_V2_LIGHT_CTRL1) == 1);
     CHECK(CountWrites(CORSAIR_V2_CMD_START_TX, 1, CORSAIR_V2_LIGHT_CTRL2) == 0);
     CHECK(!LastBlockWriteHasDirectHeader());
-    CHECK(HasInfoLog("Lighting endpoint 01 (endpoint 22 probe reply 5 (Unsupported), 0 retries)"));
+    CHECK(HasWarningLog("[CorsairV2 diag][Corsair K70 RGB TKL] construct: pid=0x1B73 endpoint=0x01 reason=probe_fallback probe_replies=[5] final_reply=5(Unsupported) retries=0"));
 }
 
 static void TestProbeStaleInputDrained()
@@ -349,7 +367,7 @@ static void TestProbeTimeoutThenRecover()
     ctrl.SetLedsDirect(colors);
     CHECK(CountWrites(CORSAIR_V2_CMD_START_TX, 1, CORSAIR_V2_LIGHT_CTRL2) == 1);
     CHECK(LastBlockWriteHasDirectHeader());
-    CHECK(HasInfoLog("Lighting endpoint 22 (probe reply 0, 2 retries)"));
+    CHECK(HasWarningLog("[CorsairV2 diag][Corsair K70 RGB PRO V2] construct: pid=0x1BB3 endpoint=0x22 reason=probe_ok probe_replies=[-1,-1,0] final_reply=0 retries=2"));
 }
 
 static void TestProbeReadErrorThenFallback()
@@ -420,7 +438,7 @@ static void TestProbeAllTimeoutsKeepsEndpoint2()
     ctrl.SetLedsDirect(colors);
     CHECK(CountWrites(CORSAIR_V2_CMD_START_TX, 1, CORSAIR_V2_LIGHT_CTRL2) == 1);
     CHECK(LastBlockWriteHasDirectHeader());
-    CHECK(HasInfoLog("no valid probe reply after 4 attempts, keeping default"));
+    CHECK(HasWarningLog("[CorsairV2 diag][Corsair K70 RGB PRO V2] construct: pid=0x1BB3 endpoint=0x22 reason=probe_no_reply probe_replies=[-1,-1,-1,-1] attempts=4"));
 }
 
 static void TestPinnedPidsSkipProbe()
@@ -457,14 +475,15 @@ static void TestPinnedPidsSkipProbe()
         CHECK(ctrl.IsDeviceSupported());
         CHECK(CountWrites(CORSAIR_V2_CMD_START_TX, 0, CORSAIR_V2_LIGHT_CTRL2) == 0);
         CHECK(CountWrites(CORSAIR_V2_CMD_START_TX, 0, CORSAIR_V2_LIGHT_CTRL1) == 0);
-        CHECK(HasInfoLog("SetRenderMode(SW): reply code 0 (0 retries)"));
+        CHECK(HasWarningLog("SetRenderMode(SW): write="));
+        CHECK(HasWarningLog("read=64 reply=0 retries=0"));
 
         RGBColor c = ToRGBColor(0xAA, 0xBB, 0xCC);
         std::vector<RGBColor*> colors = { &c };
         ctrl.SetLedsDirect(colors);
         CHECK(CountWrites(CORSAIR_V2_CMD_START_TX, 1, CORSAIR_V2_LIGHT_CTRL2) == 1);
         CHECK(LastBlockWriteHasDirectHeader());
-        CHECK(HasInfoLog("Lighting endpoint 22 (pinned for PID"));
+        CHECK(HasWarningLog("endpoint=0x22 reason=pinned"));
     }
 }
 
@@ -548,11 +567,12 @@ static void TestInitRetriesSetRenderModeAndLightingControl()
         CHECK(ctrl.IsDeviceSupported());
         CHECK(mode_sw_attempts == 3);
         CHECK(light_ctrl_attempts == 2);
-        CHECK(HasInfoLog("SetRenderMode(SW): reply code 0 (2 retries)"));
-        CHECK(HasInfoLog("LightingControl(0x5F): reply code 0 (1 retries)"));
+        CHECK(HasWarningLog("SetRenderMode(SW): write=1025 read=1024 reply=0 retries=2"));
+        CHECK(HasWarningLog("LightingControl(0x5F): write=1025 read=1024 reply=0 retries=1"));
     }
 
     CHECK(mode_hw_attempts == 1);
+    CHECK(HasWarningLog("SetRenderMode(HW): failed write=1025 read=0 attempts=1"));
 }
 
 static void TestProbeShortReadAndWriteFailureRetry()
@@ -588,7 +608,7 @@ static void TestProbeShortReadAndWriteFailureRetry()
     CHECK(probe_attempts == 3);
     CHECK(CountWrites(CORSAIR_V2_CMD_START_TX, 0, CORSAIR_V2_LIGHT_CTRL2) == 3);
     CHECK(CountWrites(CORSAIR_V2_CMD_START_TX, 0, CORSAIR_V2_LIGHT_CTRL1) == 0);
-    CHECK(HasInfoLog("Lighting endpoint 22 (probe reply 0, 2 retries)"));
+    CHECK(HasWarningLog("[CorsairV2 diag][Corsair K70 RGB PRO V2] construct: pid=0x1BB3 endpoint=0x22 reason=probe_ok probe_replies=[-1,-1,0] final_reply=0 retries=2"));
 }
 
 static void TestDrainCapOnChattyDevice()
@@ -644,8 +664,125 @@ static void TestInitExhaustedRetriesLogsFailure()
     CHECK(ctrl.IsDeviceSupported());
     CHECK(CountWrites(CORSAIR_V2_CMD_SET, CORSAIR_V2_VALUE_MODE) == CORSAIR_V2_PROBE_RETRIES);
     CHECK(CountWrites(CORSAIR_V2_CMD_GET, 0x5F) == CORSAIR_V2_PROBE_RETRIES);
-    CHECK(HasInfoLog("SetRenderMode(SW): failed (write=-1, read=-1) after 4 attempts"));
-    CHECK(HasInfoLog("LightingControl(0x5F): failed (write=1025, read=0) after 4 attempts"));
+    CHECK(HasWarningLog("SetRenderMode(SW): failed write=-1 read=-1 attempts=4"));
+    CHECK(HasWarningLog("LightingControl(0x5F): failed write=1025 read=0 attempts=4"));
+}
+
+static void TestWarningLevelEmitsAllDiagLines()
+{
+    ResetMock();
+    g_on_write = [](const uint8_t*, size_t len) -> int
+    {
+        g_reads.push_back({ 1024, MakeReply(0, 1024) });
+        return (int)len;
+    };
+
+    {
+        CorsairPeripheralV2HWController ctrl((hid_device*)1, "mock", "Corsair K70 RGB PRO V2",
+                                             0x1B1C, CORSAIR_K70_RGB_PRO_V2_PID);
+        CHECK(ctrl.IsDeviceSupported());
+
+        RGBColor c = ToRGBColor(0xFF, 0x80, 0x00);
+        std::vector<RGBColor*> colors = { &c };
+        ctrl.SetLedsDirect(colors);
+
+        CHECK(HasWarningLog("[CorsairV2 diag][Corsair K70 RGB PRO V2] construct: pid=0x1BB3 endpoint=0x22"));
+        CHECK(HasWarningLog("[CorsairV2 diag][Corsair K70 RGB PRO V2] SetRenderMode(SW): write=1025 read=1024 reply=0 retries=0"));
+        CHECK(HasWarningLog("[CorsairV2 diag][Corsair K70 RGB PRO V2] LightingControl(0x5F): write=1025 read=1024 reply=0 retries=0"));
+        CHECK(HasWarningLog("[CorsairV2 diag][Corsair K70 RGB PRO V2] StartTransaction(1) ep=0x22: write=1025 read=1024 reply=0"));
+        CHECK(HasWarningLog("[CorsairV2 diag][Corsair K70 RGB PRO V2] SetLEDs: size=5 pkt=1025 w1=1025 read=1024 reply=0 cont_pkts=0 cont_err=0"));
+        CHECK(HasWarningLog("[CorsairV2 diag][Corsair K70 RGB PRO V2] StopTransaction(0): write=1025 read=1024 reply=0"));
+    }
+
+    /* Destructor SetRenderMode(HW) result must be emitted at LL_WARNING */
+    CHECK(HasWarningLog("[CorsairV2 diag][Corsair K70 RGB PRO V2] SetRenderMode(HW): write=1025 read=1024 reply=0 retries=0"));
+}
+
+static void TestRateLimitHoldsOverManyFrames()
+{
+    ResetMock();
+    bool inject_error = false;
+    g_on_write = [&inject_error](const uint8_t* data, size_t len) -> int
+    {
+        uint8_t cmd = data[2];
+        if(inject_error)
+        {
+            if(cmd == CORSAIR_V2_CMD_START_TX && data[3] == 1)
+            {
+                g_reads.push_back({ 1024, MakeReply(3, 1024) });
+                return (int)len;
+            }
+            if(cmd == CORSAIR_V2_CMD_BLK_W1)
+            {
+                g_reads.push_back({ 1024, MakeReply(3, 1024) });
+                return (int)len;
+            }
+            if(cmd == CORSAIR_V2_CMD_STOP_TX)
+            {
+                g_reads.push_back({ 0, {} });
+                return (int)len;
+            }
+        }
+        g_reads.push_back({ 1024, MakeReply(0, 1024) });
+        return (int)len;
+    };
+
+    CorsairPeripheralV2HWController ctrl((hid_device*)1, "mock", "Corsair K70 RGB PRO V2",
+                                         0x1B1C, CORSAIR_K70_RGB_PRO_V2_PID);
+    CHECK(ctrl.IsDeviceSupported());
+
+    /* Drop constructor logs so we count only steady-state frame logs */
+    g_warning_logs.clear();
+
+    RGBColor c = ToRGBColor(0x10, 0x20, 0x30);
+    std::vector<RGBColor*> colors = { &c };
+
+    /* Many identical healthy frames: only the initial burst should log */
+    for(int i = 0; i < 100; i++)
+    {
+        ctrl.SetLedsDirect(colors);
+    }
+
+    CHECK(CountWarningLogs("StartTransaction(1)") == CORSAIR_V2_DIAG_INITIAL_FRAMES);
+    CHECK(CountWarningLogs("SetLEDs:") == CORSAIR_V2_DIAG_INITIAL_FRAMES);
+    CHECK(CountWarningLogs("StopTransaction(0)") == CORSAIR_V2_DIAG_INITIAL_FRAMES);
+    CHECK((int)g_warning_logs.size() == CORSAIR_V2_DIAG_INITIAL_FRAMES * 3);
+
+    /* Inject a persistent failure: first failing frame logs immediately, rest do not flood */
+    g_warning_logs.clear();
+    inject_error = true;
+    for(int i = 0; i < 50; i++)
+    {
+        ctrl.SetLedsDirect(colors);
+    }
+
+    CHECK(CountWarningLogs("StartTransaction(1) ep=0x22: write=1025 read=1024 reply=3") == 1);
+    CHECK(CountWarningLogs("SetLEDs: size=5 pkt=1025 w1=1025 read=1024 reply=3") == 1);
+    CHECK(CountWarningLogs("StopTransaction(0): write=1025 read=0 reply=none") == 1);
+    CHECK((int)g_warning_logs.size() == 3);
+
+    /* Recover back to healthy: code change logs immediately once, then stays quiet */
+    g_warning_logs.clear();
+    inject_error = false;
+    for(int i = 0; i < 50; i++)
+    {
+        ctrl.SetLedsDirect(colors);
+    }
+
+    CHECK(CountWarningLogs("StartTransaction(1) ep=0x22: write=1025 read=1024 reply=0") == 1);
+    CHECK(CountWarningLogs("SetLEDs: size=5 pkt=1025 w1=1025 read=1024 reply=0") == 1);
+    CHECK(CountWarningLogs("StopTransaction(0): write=1025 read=1024 reply=0") == 1);
+    CHECK((int)g_warning_logs.size() == 3);
+
+    /* Flapping state every frame must still respect the per-period change cap */
+    g_warning_logs.clear();
+    for(int i = 0; i < 40; i++)
+    {
+        inject_error = (i % 2 == 0);
+        ctrl.SetLedsDirect(colors);
+    }
+
+    CHECK((int)g_warning_logs.size() <= CORSAIR_V2_DIAG_MAX_CHANGES);
 }
 
 int main()
@@ -662,6 +799,8 @@ int main()
     TestProbeShortReadAndWriteFailureRetry();
     TestDrainCapOnChattyDevice();
     TestInitExhaustedRetriesLogsFailure();
+    TestWarningLevelEmitsAllDiagLines();
+    TestRateLimitHoldsOverManyFrames();
 
     if(g_failures)
     {

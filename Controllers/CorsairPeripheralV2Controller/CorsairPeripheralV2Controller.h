@@ -11,6 +11,8 @@
 
 #pragma once
 
+#include <chrono>
+#include <mutex>
 #include <string>
 #include <vector>
 #include <hidapi.h>
@@ -46,6 +48,9 @@
 #define CORSAIR_V2_PID_RETRY_DELAY      120
 #define CORSAIR_V2_PROBE_RETRIES        4
 #define CORSAIR_V2_PROBE_RETRY_DELAY    25
+#define CORSAIR_V2_DIAG_INITIAL_FRAMES  10
+#define CORSAIR_V2_DIAG_SUMMARY_SECS    60
+#define CORSAIR_V2_DIAG_MAX_CHANGES     12
 
 /*---------------------------------------------------------*\
 | device_index when the PID is not in the device list.      |
@@ -124,6 +129,7 @@ private:
     unsigned int                    GetAddressRetry(uint8_t address);
     int                             StartTransaction(uint8_t opt1);
     void                            StopTransaction(uint8_t opt1);
+    void                            MaybeLogDiagSummary();
 
     hid_device*                     dev;
 
@@ -131,4 +137,32 @@ private:
     bool                            skip_reads          = false;
     std::string                     firmware_version;
     std::string                     location;
+
+    /* Diagnostic rate-limiting state (no protocol effect) */
+    std::mutex                      diag_mutex;
+    std::chrono::steady_clock::time_point diag_last_summary;
+    uint32_t                        diag_total_frames       = 0;
+    uint32_t                        diag_period_frames      = 0;
+    uint32_t                        diag_period_changes     = 0;
+    bool                            diag_start_tx_has_last  = false;
+    int                             diag_start_tx_last_code = 0;
+    uint8_t                         diag_start_tx_last_opt  = 0;
+    uint8_t                         diag_start_tx_last_ep   = 0;
+    uint32_t                        diag_start_tx_ok        = 0;
+    uint32_t                        diag_start_tx_err       = 0;
+    bool                            diag_stop_tx_has_last   = false;
+    int                             diag_stop_tx_last_code  = 0;
+    uint8_t                         diag_stop_tx_last_opt   = 0;
+    uint32_t                        diag_stop_tx_ok         = 0;
+    uint32_t                        diag_stop_tx_err        = 0;
+    bool                            diag_set_leds_has_last  = false;
+    bool                            diag_set_leds_last_wok  = false;
+    bool                            diag_set_leds_last_cok  = false;
+    int                             diag_set_leds_last_code = 0;
+    uint16_t                        diag_set_leds_last_pkt  = 0;
+    uint32_t                        diag_set_leds_w_ok      = 0;
+    uint32_t                        diag_set_leds_w_err     = 0;
+    uint32_t                        diag_set_leds_r_ok      = 0;
+    uint32_t                        diag_set_leds_r_to      = 0;
+    uint32_t                        diag_set_leds_r_err     = 0;
 };
