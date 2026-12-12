@@ -177,11 +177,50 @@ CorsairPeripheralV2Controller::CorsairPeripheralV2Controller(hid_device* dev_han
 
                 if(result > 0)
                 {
-                    light_ctrl = CORSAIR_V2_LIGHT_CTRL1;
-                    StartTransaction(0);
-                    LOG_INFO("[%s] Lighting endpoint %02X (endpoint %02X probe reply %d (%s), %u retries)",
-                             device_name.c_str(), light_ctrl, CORSAIR_V2_LIGHT_CTRL2,
-                             result, GetErrorString((uint8_t)result).c_str(), retries);
+                    /*-----------------------------------------------------*\
+                    | A nonzero reply may mean a previous session left a    |
+                    |   transaction handle open; close both handles and     |
+                    |   retry the primary endpoint before considering       |
+                    |   fallback.                                           |
+                    \*-----------------------------------------------------*/
+                    StopTransaction(0);
+                    StopTransaction(1);
+
+                    int retry_res = StartTransaction(0);
+
+                    if(retry_res == 0)
+                    {
+                        LOG_INFO("[%s] Lighting endpoint %02X (close-and-retry succeeded after probe reply %d (%s), %u retries)",
+                                 device_name.c_str(), light_ctrl,
+                                 result, GetErrorString((uint8_t)result).c_str(), retries);
+                    }
+                    else if(retry_res > 0)
+                    {
+                        light_ctrl = CORSAIR_V2_LIGHT_CTRL1;
+                        int fallback_res = StartTransaction(0);
+
+                        if(fallback_res == 0)
+                        {
+                            LOG_INFO("[%s] Lighting endpoint %02X (endpoint %02X probe reply %d (%s), close-retry reply %d (%s), %u retries)",
+                                     device_name.c_str(), light_ctrl, CORSAIR_V2_LIGHT_CTRL2,
+                                     result, GetErrorString((uint8_t)result).c_str(),
+                                     retry_res, GetErrorString((uint8_t)retry_res).c_str(), retries);
+                        }
+                        else
+                        {
+                            light_ctrl = CORSAIR_V2_LIGHT_CTRL2;
+                            LOG_INFO("[%s] Lighting endpoint %02X (both endpoints refused: initial %d (%s), close-retry %d (%s), fallback %d, keeping default)",
+                                     device_name.c_str(), light_ctrl,
+                                     result, GetErrorString((uint8_t)result).c_str(),
+                                     retry_res, GetErrorString((uint8_t)retry_res).c_str(), fallback_res);
+                        }
+                    }
+                    else
+                    {
+                        LOG_INFO("[%s] Lighting endpoint %02X (close-and-retry got no valid reply after probe reply %d (%s), keeping default)",
+                                 device_name.c_str(), light_ctrl,
+                                 result, GetErrorString((uint8_t)result).c_str());
+                    }
                 }
                 else if(result == 0)
                 {
@@ -656,7 +695,7 @@ void CorsairPeripheralV2Controller::SetLEDs(uint8_t *data, uint16_t data_size)
         remaining          -= copy_bytes;
     }
 
-    StopTransaction(0);
+    StopTransaction(1);
 }
 
 void CorsairPeripheralV2Controller::UpdateHWMode(uint16_t mode, corsair_v2_color /*color_mode*/, uint8_t /*speed*/,
