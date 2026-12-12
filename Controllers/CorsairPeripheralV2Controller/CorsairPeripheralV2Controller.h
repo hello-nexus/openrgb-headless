@@ -44,6 +44,8 @@
 \*---------------------------------------------------------*/
 #define CORSAIR_V2_PID_RETRIES          8
 #define CORSAIR_V2_PID_RETRY_DELAY      120
+#define CORSAIR_V2_PROBE_RETRIES        4
+#define CORSAIR_V2_PROBE_RETRY_DELAY    25
 
 /*---------------------------------------------------------*\
 | device_index when the PID is not in the device list.      |
@@ -120,7 +122,7 @@ private:
     void                            ClearPacketBuffer();
     unsigned int                    GetAddress(uint8_t address);
     unsigned int                    GetAddressRetry(uint8_t address);
-    unsigned char                   StartTransaction(uint8_t opt1);
+    int                             StartTransaction(uint8_t opt1);
     void                            StopTransaction(uint8_t opt1);
 
     hid_device*                     dev;

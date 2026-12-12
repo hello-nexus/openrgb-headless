@@ -137,6 +137,8 @@ CorsairPeripheralV2Controller::CorsairPeripheralV2Controller(hid_device* dev_han
     |   direct lighting only renders through endpoint 2, so     |
     |   it must stay on CORSAIR_V2_LIGHT_CTRL2.                 |
     \*---------------------------------------------------------*/
+    ClearPacketBuffer();
+
     if(light_ctrl == CORSAIR_V2_LIGHT_CTRL2)
     {
         switch(device_pid)
@@ -147,20 +149,60 @@ CorsairPeripheralV2Controller::CorsairPeripheralV2Controller(hid_device* dev_han
             case CORSAIR_K70_PRO_MINI_WIRELESS_B_PID:
             case CORSAIR_K70_PRO_MINI_WIRELESS_W_PID:
             case CORSAIR_K65_MINI_PID:
-                LOG_DEBUG("[%s] Lighting Endpoint pinned to %02X for K100", device_name.c_str(), light_ctrl);
+                LOG_INFO("[%s] Lighting endpoint %02X (pinned for PID %04X)",
+                         device_name.c_str(), light_ctrl, device_pid);
                 break;
 
             default:
-                uint8_t result  = StartTransaction(0);
+            {
+                int          result  = -1;
+                unsigned int retries = 0;
+
+                for(unsigned int attempt = 0; attempt < CORSAIR_V2_PROBE_RETRIES; attempt++)
+                {
+                    retries = attempt;
+                    result  = StartTransaction(0);
+
+                    if(result >= 0)
+                    {
+                        break;
+                    }
+
+                    if(attempt + 1 < CORSAIR_V2_PROBE_RETRIES)
+                    {
+                        std::this_thread::sleep_for(std::chrono::milliseconds(CORSAIR_V2_PROBE_RETRY_DELAY));
+                        ClearPacketBuffer();
+                    }
+                }
+
                 if(result > 0)
                 {
                     light_ctrl = CORSAIR_V2_LIGHT_CTRL1;
                     StartTransaction(0);
+                    LOG_INFO("[%s] Lighting endpoint %02X (endpoint %02X probe reply %d (%s), %u retries)",
+                             device_name.c_str(), light_ctrl, CORSAIR_V2_LIGHT_CTRL2,
+                             result, GetErrorString((uint8_t)result).c_str(), retries);
                 }
+                else if(result == 0)
+                {
+                    LOG_INFO("[%s] Lighting endpoint %02X (probe reply 0, %u retries)",
+                             device_name.c_str(), light_ctrl, retries);
+                }
+                else
+                {
+                    LOG_INFO("[%s] Lighting endpoint %02X (no valid probe reply after %u attempts, keeping default)",
+                             device_name.c_str(), light_ctrl, CORSAIR_V2_PROBE_RETRIES);
+                }
+
                 StopTransaction(0);
-                LOG_DEBUG("[%s] Lighting Endpoint set to %02X", device_name.c_str(), light_ctrl);
                 break;
+            }
         }
+    }
+    else
+    {
+        LOG_INFO("[%s] Lighting endpoint %02X (pinned for PID %04X)",
+                 device_name.c_str(), light_ctrl, device_pid);
     }
 }
 
@@ -251,11 +293,61 @@ void CorsairPeripheralV2Controller::SetRenderMode(corsair_v2_device_mode mode)
     buffer[3]   = CORSAIR_V2_VALUE_MODE;
     buffer[5]   = mode;
 
-    hid_write(dev, buffer, pkt_size);
-
-    if(!skip_reads)
+    if(skip_reads)
     {
-        hid_read_timeout(dev, buffer, pkt_size, CORSAIR_V2_TIMEOUT);
+        hid_write(dev, buffer, pkt_size);
+        if(mode == CORSAIR_V2_MODE_SW)
+        {
+            LOG_INFO("[%s] SetRenderMode(SW): skipped read", device_name.c_str());
+        }
+        return;
+    }
+
+    unsigned int max_attempts = (mode == CORSAIR_V2_MODE_SW) ? CORSAIR_V2_PROBE_RETRIES : 1;
+    uint8_t      reply[CORSAIR_V2_PACKET_SIZE];
+    int          write_len    = -1;
+    int          read_len     = -1;
+    unsigned int retries      = 0;
+
+    for(unsigned int attempt = 0; attempt < max_attempts; attempt++)
+    {
+        retries   = attempt;
+        write_len = hid_write(dev, buffer, pkt_size);
+
+        if(write_len >= 0)
+        {
+            memset(reply, 0, CORSAIR_V2_PACKET_SIZE);
+            read_len = hid_read_timeout(dev, reply, pkt_size, CORSAIR_V2_TIMEOUT);
+
+            if(read_len >= 3)
+            {
+                break;
+            }
+        }
+        else
+        {
+            read_len = -1;
+        }
+
+        if(attempt + 1 < max_attempts)
+        {
+            std::this_thread::sleep_for(std::chrono::milliseconds(CORSAIR_V2_PROBE_RETRY_DELAY));
+            ClearPacketBuffer();
+        }
+    }
+
+    if(mode == CORSAIR_V2_MODE_SW)
+    {
+        if(read_len >= 3)
+        {
+            LOG_INFO("[%s] SetRenderMode(SW): reply code %d (%u retries)",
+                     device_name.c_str(), reply[2], retries);
+        }
+        else
+        {
+            LOG_INFO("[%s] SetRenderMode(SW): failed (write=%d, read=%d) after %u attempts",
+                     device_name.c_str(), write_len, read_len, max_attempts);
+        }
     }
 }
 
@@ -275,11 +367,54 @@ void CorsairPeripheralV2Controller::LightingControl(uint8_t opt1)
     buffer[3]   = opt1;
     buffer[5]   = 0x00;
 
-    hid_write(dev, buffer, pkt_size);
-
-    if(!skip_reads)
+    if(skip_reads)
     {
-        hid_read_timeout(dev, buffer, pkt_size, CORSAIR_V2_TIMEOUT);
+        hid_write(dev, buffer, pkt_size);
+        LOG_INFO("[%s] LightingControl(0x%02X): skipped read", device_name.c_str(), opt1);
+        return;
+    }
+
+    uint8_t      reply[CORSAIR_V2_PACKET_SIZE];
+    int          write_len = -1;
+    int          read_len  = -1;
+    unsigned int retries   = 0;
+
+    for(unsigned int attempt = 0; attempt < CORSAIR_V2_PROBE_RETRIES; attempt++)
+    {
+        retries   = attempt;
+        write_len = hid_write(dev, buffer, pkt_size);
+
+        if(write_len >= 0)
+        {
+            memset(reply, 0, CORSAIR_V2_PACKET_SIZE);
+            read_len = hid_read_timeout(dev, reply, pkt_size, CORSAIR_V2_TIMEOUT);
+
+            if(read_len >= 3)
+            {
+                break;
+            }
+        }
+        else
+        {
+            read_len = -1;
+        }
+
+        if(attempt + 1 < CORSAIR_V2_PROBE_RETRIES)
+        {
+            std::this_thread::sleep_for(std::chrono::milliseconds(CORSAIR_V2_PROBE_RETRY_DELAY));
+            ClearPacketBuffer();
+        }
+    }
+
+    if(read_len >= 3)
+    {
+        LOG_INFO("[%s] LightingControl(0x%02X): reply code %d (%u retries)",
+                 device_name.c_str(), opt1, reply[2], retries);
+    }
+    else
+    {
+        LOG_INFO("[%s] LightingControl(0x%02X): failed (write=%d, read=%d) after %u attempts",
+                 device_name.c_str(), opt1, write_len, read_len, CORSAIR_V2_PROBE_RETRIES);
     }
 }
 
@@ -345,7 +480,7 @@ unsigned int CorsairPeripheralV2Controller::GetAddress(uint8_t address)
     return temp;
 }
 
-unsigned char CorsairPeripheralV2Controller::StartTransaction(uint8_t opt1)
+int CorsairPeripheralV2Controller::StartTransaction(uint8_t opt1)
 {
     uint8_t buffer[CORSAIR_V2_PACKET_SIZE];
 
@@ -356,14 +491,28 @@ unsigned char CorsairPeripheralV2Controller::StartTransaction(uint8_t opt1)
     buffer[3]   = opt1;
     buffer[4]   = light_ctrl;
 
-    hid_write(dev, buffer, pkt_size);
+    int written = hid_write(dev, buffer, pkt_size);
 
-    if(!skip_reads)
+    if(skip_reads)
     {
-        hid_read_timeout(dev, buffer, pkt_size, CORSAIR_V2_TIMEOUT);
+        return 0;
     }
 
-    return buffer[2];
+    if(written < 0)
+    {
+        return -1;
+    }
+
+    uint8_t reply[CORSAIR_V2_PACKET_SIZE];
+    memset(reply, 0, CORSAIR_V2_PACKET_SIZE);
+
+    int read_len = hid_read_timeout(dev, reply, pkt_size, CORSAIR_V2_TIMEOUT);
+    if(read_len < 3)
+    {
+        return -1;
+    }
+
+    return reply[2];
 }
 
 void CorsairPeripheralV2Controller::StopTransaction(uint8_t opt1)
@@ -393,17 +542,20 @@ void CorsairPeripheralV2Controller::ClearPacketBuffer()
     }
 
     /*---------------------------------------------------------*\
-    | Must stay signed: hid_read_timeout() returns -1 on error; |
-    |   an unsigned result would never exit this loop           |
+    | Must stay signed: hid_read_timeout() returns a negative   |
+    |   value on error; an unsigned result would never exit.    |
+    |   Bound the drain so a chatty device cannot stall init.   |
     \*---------------------------------------------------------*/
-    int     result          = 0;
     uint8_t buffer[CORSAIR_V2_PACKET_SIZE];
 
-    do
+    for(int drained = 0; drained < 32; drained++)
     {
-        result = hid_read_timeout(dev, buffer, pkt_size, CORSAIR_V2_TIMEOUT_SHORT);
+        int result = hid_read_timeout(dev, buffer, pkt_size, CORSAIR_V2_TIMEOUT_SHORT);
+        if(result <= 0)
+        {
+            break;
+        }
     }
-    while(result > 0);
 }
 
 void CorsairPeripheralV2Controller::SetLEDs(uint8_t *data, uint16_t data_size)
