@@ -9,6 +9,7 @@
 
 #include "DDR5DirectAccessor.h"
 #include "LogManager.h"
+#include "SPDMutex.h"
 
 using namespace std::chrono_literals;
 
@@ -19,10 +20,24 @@ DDR5DirectAccessor::DDR5DirectAccessor(i2c_smbus_interface *bus, uint8_t spd_add
 
 DDR5DirectAccessor::~DDR5DirectAccessor()
 {
+    if(current_page != 0 && current_page != 0xFF)
+    {
+        ScopedSmbusMutex guard;
+        if(guard.is_acquired())
+        {
+            restore_page0();
+        }
+    }
 }
 
 bool DDR5DirectAccessor::isAvailable(i2c_smbus_interface *bus, uint8_t spd_addr)
 {
+    ScopedSmbusMutex guard;
+    if(!guard.is_acquired())
+    {
+        return false;
+    }
+
     bool retry = true;
 
     while(true)
@@ -85,10 +100,21 @@ uint8_t DDR5DirectAccessor::at(uint16_t addr)
         return 0xFF;
     }
 
+    ScopedSmbusMutex guard;
+    if(!guard.is_acquired())
+    {
+        return 0xFF;
+    }
+
     /*-----------------------------------------------------*\
     | Switch to the page containing address                 |
     \*-----------------------------------------------------*/
-    set_page(addr >> SPD_DDR5_EEPROM_PAGE_SHIFT);
+    uint8_t page = (uint8_t)(addr >> SPD_DDR5_EEPROM_PAGE_SHIFT);
+    if(!set_page(page))
+    {
+        restore_page0();
+        return 0xFF;
+    }
 
     /*-----------------------------------------------------*\
     | Calculate offset                                      |
@@ -98,25 +124,66 @@ uint8_t DDR5DirectAccessor::at(uint16_t addr)
     /*-----------------------------------------------------*\
     | Read value at address                                 |
     \*-----------------------------------------------------*/
-    uint32_t value = bus->i2c_smbus_read_byte_data(address, offset);
+    s32 value = bus->i2c_smbus_read_byte_data(address, offset);
 
     std::this_thread::sleep_for(SPD_IO_DELAY);
 
     /*-----------------------------------------------------*\
+    | Always restore page 0 before releasing the SMBus lock |
+    \*-----------------------------------------------------*/
+    if(page != 0 || current_page != 0)
+    {
+        restore_page0();
+    }
+
+    /*-----------------------------------------------------*\
     | Return value                                          |
     \*-----------------------------------------------------*/
-    return((uint8_t)value);
+    return(value < 0 ? 0xFF : (uint8_t)value);
 }
 
-void DDR5DirectAccessor::set_page(uint8_t page)
+bool DDR5DirectAccessor::set_page(uint8_t page)
 {
     /*-----------------------------------------------------*\
-    | Switch page if not already active                     |
+    | Re-read hardware MR11 instead of trusting cache       |
     \*-----------------------------------------------------*/
-    if(current_page != page)
+    int hw_page = bus->i2c_smbus_read_byte_data(address, SPD_DDR5_MREG_VIRTUAL_PAGE);
+    std::this_thread::sleep_for(SPD_IO_DELAY);
+
+    if(hw_page >= 0 && (hw_page & SPD_DDR5_PAGE_MASK) == page)
     {
-        bus->i2c_smbus_write_byte_data(address, SPD_DDR5_MREG_VIRTUAL_PAGE, page);
         current_page = page;
-        std::this_thread::sleep_for(SPD_IO_DELAY);
+        return true;
     }
+
+    s32 res = bus->i2c_smbus_write_byte_data(address, SPD_DDR5_MREG_VIRTUAL_PAGE, page);
+    std::this_thread::sleep_for(SPD_IO_DELAY);
+    if(res < 0)
+    {
+        current_page = 0xFF;
+        return false;
+    }
+
+    current_page = page;
+    return true;
+}
+
+void DDR5DirectAccessor::restore_page0()
+{
+    for(int attempt = 0; attempt < SPD_DDR5_RESET_MAX_ATTEMPTS; attempt++)
+    {
+        s32 res = bus->i2c_smbus_write_byte_data(address, SPD_DDR5_MREG_VIRTUAL_PAGE, 0);
+        std::this_thread::sleep_for(SPD_IO_DELAY);
+        if(res >= 0)
+        {
+            int readback = bus->i2c_smbus_read_byte_data(address, SPD_DDR5_MREG_VIRTUAL_PAGE);
+            std::this_thread::sleep_for(SPD_IO_DELAY);
+            if(readback >= 0 && (readback & SPD_DDR5_PAGE_MASK) == 0)
+            {
+                current_page = 0;
+                return;
+            }
+        }
+    }
+    current_page = 0xFF;
 }
