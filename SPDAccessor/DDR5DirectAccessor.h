@@ -28,6 +28,9 @@ class DDR5DirectAccessor : public DDR5Accessor
     static const uint8_t    SPD_DDR5_EEPROM_PAGE_SHIFT  = 7;
     static const uint8_t    SPD_DDR5_EEPROM_PAGE_MASK   = 0x7F;
     static const uint8_t    SPD_DDR5_MREG_VIRTUAL_PAGE  = 0x0B;
+    static const uint8_t    SPD_DDR5_PAGE_MASK          = 0x07;
+    static const int        SPD_DDR5_RESET_MAX_ATTEMPTS = 5;
 
-    void set_page(uint8_t page);
+    bool set_page(uint8_t page);
+    void restore_page0();
 };

@@ -200,7 +200,11 @@ s32 i2c_smbus_pawnio::i2c_smbus_xfer(u8 addr, char read_write, u8 command, int s
     \*-----------------------------------------------------*/
     if(global_smbus_access_handle != NULL)
     {
-        WaitForSingleObject(global_smbus_access_handle, INFINITE);
+        DWORD wait_status = WaitForSingleObject(global_smbus_access_handle, INFINITE);
+        if(wait_status != WAIT_OBJECT_0 && wait_status != WAIT_ABANDONED)
+        {
+            return(-EIO);
+        }
     }
 
     /*-----------------------------------------------------*\
