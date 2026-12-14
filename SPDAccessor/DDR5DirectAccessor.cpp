@@ -20,14 +20,6 @@ DDR5DirectAccessor::DDR5DirectAccessor(i2c_smbus_interface *bus, uint8_t spd_add
 
 DDR5DirectAccessor::~DDR5DirectAccessor()
 {
-    if(current_page != 0 && current_page != 0xFF)
-    {
-        ScopedSmbusMutex guard;
-        if(guard.is_acquired())
-        {
-            restore_page0();
-        }
-    }
 }
 
 bool DDR5DirectAccessor::isAvailable(i2c_smbus_interface *bus, uint8_t spd_addr)

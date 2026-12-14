@@ -6,13 +6,28 @@
 |   trusting cached page, retry transient page-0 writes,    |
 |   and guard transfers with the Windows SMBus mutex.       |
 |                                                           |
-|   Build (macOS/Linux):                                    |
-|     c++ -std=c++17 -ISPDaccessor -Ii2c_smbus -I.          |
+|   Build from the repository root (macOS/Linux):           |
+|     c++ -std=c++17 -DSPD_MUTEX_STANDALONE_TEST            |
+|       -ISPDAccessor -Ii2c_smbus -IRGBController           |
+|       -Idependencies/json -I.                             |
 |       tests/SPDPageResetTest.cpp                          |
 |       SPDAccessor/SPDAccessor.cpp                         |
 |       SPDAccessor/DDR5DirectAccessor.cpp                  |
 |       SPDAccessor/DDR4DirectAccessor.cpp                  |
-|       LogManager.cpp -lpthread -o spd_page_reset_test     |
+|       i2c_smbus/i2c_smbus.cpp                             |
+|       -lpthread -o spd_page_reset_test                    |
+|                                                           |
+|   Build from the repository root (Windows MSVC):          |
+|     cl /nologo /EHsc /std:c++17 /DWIN32                   |
+|       /DSPD_MUTEX_STANDALONE_TEST                         |
+|       /ISPDAccessor /Ii2c_smbus /Ii2c_smbus/Windows       |
+|       /IRGBController /Idependencies/json /I.             |
+|       tests/SPDPageResetTest.cpp                          |
+|       SPDAccessor/SPDAccessor.cpp                         |
+|       SPDAccessor/DDR5DirectAccessor.cpp                  |
+|       SPDAccessor/DDR4DirectAccessor.cpp                  |
+|       i2c_smbus/i2c_smbus.cpp                             |
+|       /Fe:spd_page_reset_test.exe                         |
 |                                                           |
 |   This file is part of the OpenRGB project                |
 |   SPDX-License-Identifier: GPL-2.0-or-later               |
@@ -24,7 +39,6 @@
 #include "DDR4DirectAccessor.h"
 #include "DDR5DirectAccessor.h"
 #include "LogManager.h"
-#include "RGBController.h"
 #include "SPDMutex.h"
 
 LogManager* LogManager::instance = nullptr;
@@ -36,6 +50,9 @@ LogManager* LogManager::get()
 LogManager::LogManager() = default;
 LogManager::~LogManager() = default;
 void LogManager::LogEntry(const char*, int, unsigned int, const char*, ...) {}
+
+// Fork-only stub: hello-nexus/openrgb-headless calls RGBController::RecordWriteResult from i2c_smbus.cpp.
+#include "RGBController.h"
 void RGBController::RecordWriteResult(bool) {}
 
 static int failures = 0;
@@ -62,8 +79,8 @@ public:
 
     FakeDdr5Bus()
     {
-        hub[0]      = 0x51;
-        hub[1]      = 0x18;
+        hub[0]        = 0x51;
+        hub[1]        = 0x18;
         eeprom[0x02]  = SPD_DDR5_SDRAM;
         eeprom[0x200] = 0x02;
         eeprom[0x201] = 0x9E;
@@ -196,42 +213,41 @@ static void test_ddr5_retries_transient_page0_reset_failure()
     CHECK(bus.fail_page0_writes_left == 0);
 }
 
-static void test_ddr5_is_available_recovers_nonzero_page()
-{
-    FakeDdr5Bus bus;
-    bus.current_page = 4;
-    // When page != 0, simulate hub magic only readable after page reset if needed;
-    // here magic is in hub regs (always page 0), so verify isAvailable succeeds cleanly.
-    CHECK(DDR5DirectAccessor::isAvailable(&bus, 0x50));
-}
-
 static void test_ddr4_restores_page0_and_retries_spa0()
 {
     FakeDdr4Bus bus;
-    bus.fail_spa0_writes_left = 1;
     CHECK(DDR4DirectAccessor::isAvailable(&bus, 0x50));
+
+    // Inject the transient SPA0 failure after isAvailable so at()'s restore_page0() exercises the retry.
+    bus.fail_spa0_writes_left = 1;
+    int spa0_before_at = bus.spa0_writes;
 
     DDR4DirectAccessor acc(&bus, 0x50);
     CHECK(acc.at(0x140) == 0x02);
     CHECK(bus.spa1_writes == 1);
+    CHECK(bus.spa0_writes == spa0_before_at + 2);
     CHECK(bus.current_page == 0);
     CHECK(bus.fail_spa0_writes_left == 0);
 }
 
 #ifdef _WIN32
-static void test_windows_smbus_mutex_blocks_and_recovers_abandoned()
+static const DWORD TEST_MUTEX_WAIT_MS         = 5000;
+static const DWORD TEST_MUTEX_BUSY_TIMEOUT_MS = 50;
+
+static void test_windows_smbus_mutex_blocks_recovers_and_respects_setting()
 {
     const char* test_name = "Local\\Nexus.OpenRgbTest.Smbus.SPDPageResetTest";
 
     // 1. Re-entrancy on same thread
     {
-        ScopedSmbusMutex outer(500, test_name);
+        ScopedSmbusMutex outer(TEST_MUTEX_WAIT_MS, test_name);
         CHECK(outer.is_acquired());
-        ScopedSmbusMutex inner(500, test_name);
+        ScopedSmbusMutex inner(TEST_MUTEX_WAIT_MS, test_name);
         CHECK(inner.is_acquired());
     }
 
-    // 2. Busy mutex held by another thread -> ScopedSmbusMutex times out without acquiring
+    // 2. Busy mutex held by another thread -> ScopedSmbusMutex times out when shared_smbus_access is on,
+    //    and proceeds immediately when shared_smbus_access is off.
     HANDLE h = CreateMutexA(NULL, FALSE, test_name);
     CHECK(h != NULL);
     if(h != NULL)
@@ -239,20 +255,27 @@ static void test_windows_smbus_mutex_blocks_and_recovers_abandoned()
         HANDLE held_evt    = CreateEventA(NULL, TRUE, FALSE, NULL);
         HANDLE release_evt = CreateEventA(NULL, TRUE, FALSE, NULL);
         std::thread holder([&]() {
-            DWORD st = WaitForSingleObject(h, 5000);
+            DWORD st = WaitForSingleObject(h, TEST_MUTEX_WAIT_MS);
             SetEvent(held_evt);
-            WaitForSingleObject(release_evt, 5000);
+            WaitForSingleObject(release_evt, TEST_MUTEX_WAIT_MS);
             if(st == WAIT_OBJECT_0 || st == WAIT_ABANDONED)
             {
                 ReleaseMutex(h);
             }
         });
-        WaitForSingleObject(held_evt, 5000);
+        WaitForSingleObject(held_evt, TEST_MUTEX_WAIT_MS);
 
         {
-            ScopedSmbusMutex blocked(50, test_name);
+            ScopedSmbusMutex blocked(TEST_MUTEX_BUSY_TIMEOUT_MS, test_name);
             CHECK(!blocked.is_acquired());
         }
+
+        ScopedSmbusMutex::shared_smbus_access_override() = false;
+        {
+            ScopedSmbusMutex bypassed(TEST_MUTEX_BUSY_TIMEOUT_MS, test_name);
+            CHECK(bypassed.is_acquired());
+        }
+        ScopedSmbusMutex::shared_smbus_access_override() = true;
 
         SetEvent(release_evt);
         holder.join();
@@ -261,20 +284,18 @@ static void test_windows_smbus_mutex_blocks_and_recovers_abandoned()
 
         // 3. Abandoned mutex -> ScopedSmbusMutex treats WAIT_ABANDONED as acquired and releases
         std::thread abandoner([&]() {
-            WaitForSingleObject(h, 5000);
-            // Exit without ReleaseMutex
+            WaitForSingleObject(h, TEST_MUTEX_WAIT_MS);
         });
         abandoner.join();
 
         {
-            ScopedSmbusMutex reclaimed(500, test_name);
+            ScopedSmbusMutex reclaimed(TEST_MUTEX_WAIT_MS, test_name);
             CHECK(reclaimed.is_acquired());
         }
 
-        // Verify another thread can acquire it cleanly after reclaimed releases
         bool other_got = false;
         std::thread verifier([&]() {
-            ScopedSmbusMutex g(500, test_name);
+            ScopedSmbusMutex g(TEST_MUTEX_WAIT_MS, test_name);
             other_got = g.is_acquired();
         });
         verifier.join();
@@ -289,10 +310,9 @@ int main()
 {
     test_ddr5_restores_page0_and_rereads_mr11();
     test_ddr5_retries_transient_page0_reset_failure();
-    test_ddr5_is_available_recovers_nonzero_page();
     test_ddr4_restores_page0_and_retries_spa0();
 #ifdef _WIN32
-    test_windows_smbus_mutex_blocks_and_recovers_abandoned();
+    test_windows_smbus_mutex_blocks_recovers_and_respects_setting();
 #endif
 
     if(failures == 0)

@@ -10,30 +10,46 @@
 #pragma once
 
 #ifdef _WIN32
-#ifndef WIN32_LEAN_AND_MEAN
-#define WIN32_LEAN_AND_MEAN
+#include <atomic>
+#include "i2c_smbus_pawnio.h"
+#include "LogManager.h"
+#ifndef SPD_MUTEX_STANDALONE_TEST
+#include "ResourceManager.h"
+#include "SettingsManager.h"
 #endif
-#ifndef NOMINMAX
-#define NOMINMAX
-#endif
-#include <windows.h>
 
 class ScopedSmbusMutex
 {
 public:
-    explicit ScopedSmbusMutex(DWORD timeout_ms = 1500, const char* mutex_name = "Global\\Access_SMBUS.HTP.Method")
+    explicit ScopedSmbusMutex(DWORD timeout_ms = INFINITE, const char* mutex_name = GLOBAL_SMBUS_MUTEX_NAME)
     {
-        handle = CreateMutexA(NULL, FALSE, mutex_name);
-        if(handle != NULL)
+        if(!shared_smbus_access_enabled())
         {
-            DWORD status = WaitForSingleObject(handle, timeout_ms);
-            acquired = (status == WAIT_OBJECT_0 || status == WAIT_ABANDONED);
+            acquired = true;
+            return;
         }
+
+        handle = CreateMutexA(NULL, FALSE, mutex_name);
+        if(handle == NULL)
+        {
+            static std::atomic<bool> logged_create_failure{false};
+            if(!logged_create_failure.exchange(true))
+            {
+                LOG_WARNING("[SPDMutex] Failed to open global SMBus mutex; proceeding without outer lock");
+            }
+            // Match i2c_smbus_pawnio: proceed without the outer lock if the mutex handle cannot be opened.
+            acquired = true;
+            return;
+        }
+
+        DWORD status = WaitForSingleObject(handle, timeout_ms);
+        owns_mutex = (status == WAIT_OBJECT_0 || status == WAIT_ABANDONED);
+        acquired = owns_mutex;
     }
 
     ~ScopedSmbusMutex()
     {
-        if(acquired)
+        if(owns_mutex)
         {
             ReleaseMutex(handle);
         }
@@ -48,8 +64,35 @@ public:
 
     bool is_acquired() const { return acquired; }
 
+#ifdef SPD_MUTEX_STANDALONE_TEST
+    static bool& shared_smbus_access_override()
+    {
+        static bool enabled = true;
+        return enabled;
+    }
+#endif
+
 private:
+    static bool shared_smbus_access_enabled()
+    {
+#ifdef SPD_MUTEX_STANDALONE_TEST
+        return shared_smbus_access_override();
+#else
+        ResourceManager* rm = ResourceManager::get();
+        if(rm != nullptr && rm->GetSettingsManager() != nullptr)
+        {
+            json drivers_settings = rm->GetSettingsManager()->GetSettings("Drivers");
+            if(drivers_settings.contains("shared_smbus_access"))
+            {
+                return drivers_settings["shared_smbus_access"].get<bool>();
+            }
+        }
+        return true;
+#endif
+    }
+
     HANDLE  handle      = NULL;
+    bool    owns_mutex  = false;
     bool    acquired    = false;
 };
 #else
