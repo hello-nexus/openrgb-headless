@@ -20,14 +20,6 @@ DDR4DirectAccessor::DDR4DirectAccessor(i2c_smbus_interface *bus, uint8_t spd_add
 
 DDR4DirectAccessor::~DDR4DirectAccessor()
 {
-    if(current_page != 0 && current_page != 0xFF)
-    {
-        ScopedSmbusMutex guard;
-        if(guard.is_acquired())
-        {
-            restore_page0();
-        }
-    }
 }
 
 bool DDR4DirectAccessor::isAvailable(i2c_smbus_interface *bus, uint8_t spd_addr)
