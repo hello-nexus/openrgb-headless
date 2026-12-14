@@ -181,7 +181,7 @@ static void GBT5070ScanDumpAck(i2c_smbus_nvapi* nv, uint8_t port, uint8_t addr, 
     | Plain 4 byte read, the size the detect probes read    |
     \*-----------------------------------------------------*/
     res = nv->DiagRead(port, addr, -1, 4, rd);
-    LOG_INFO("%s port %d addr 0x%02X plain read(4) status %d: %s", GBT5070_SCAN_TAG, port, addr, res, GBT5070ScanHex(rd, 4).c_str());
+    LOG_WARNING("%s port %d addr 0x%02X plain read(4) status %d: %s", GBT5070_SCAN_TAG, port, addr, res, GBT5070ScanHex(rd, 4).c_str());
 
     /*-----------------------------------------------------*\
     | Register bytes 0x00-0x1F, one read each               |
@@ -203,7 +203,7 @@ static void GBT5070ScanDumpAck(i2c_smbus_nvapi* nv, uint8_t port, uint8_t addr, 
         }
     }
 
-    LOG_INFO("%s port %d addr 0x%02X regs 00-1F: %s", GBT5070_SCAN_TAG, port, addr, regs.c_str());
+    LOG_WARNING("%s port %d addr 0x%02X regs 00-1F: %s", GBT5070_SCAN_TAG, port, addr, regs.c_str());
 
     if(addr < GBT5070_SCAN_PROBE_FIRST || addr > GBT5070_SCAN_PROBE_LAST)
     {
@@ -224,7 +224,7 @@ static void GBT5070ScanDumpAck(i2c_smbus_nvapi* nv, uint8_t port, uint8_t addr, 
     int     bw_rres         = bus->i2c_read_block(addr, &bw_sz, bw_rd);
 
     *blackwell_match = GBT5070ScanBlackwellMatch(bw_rres, bw_rd);
-    LOG_INFO("%s port %d addr 0x%02X blackwell probe write %d read %d: %s match=%d", GBT5070_SCAN_TAG, port, addr, bw_wres, bw_rres, GBT5070ScanHex(bw_rd, 4).c_str(), *blackwell_match ? 1 : 0);
+    LOG_WARNING("%s port %d addr 0x%02X blackwell probe write %d read %d: %s match=%d", GBT5070_SCAN_TAG, port, addr, bw_wres, bw_rres, GBT5070ScanHex(bw_rd, 4).c_str(), *blackwell_match ? 1 : 0);
 
     uint8_t lg_pkt[8]       = { 0xAB, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00 };
     uint8_t lg_rd[4]        = {};
@@ -233,7 +233,7 @@ static void GBT5070ScanDumpAck(i2c_smbus_nvapi* nv, uint8_t port, uint8_t addr, 
     int     lg_rres         = bus->i2c_read_block(addr, &lg_sz, lg_rd);
 
     *legacy_match = GBT5070ScanLegacyMatch(lg_rres, lg_rd);
-    LOG_INFO("%s port %d addr 0x%02X legacy 0xAB probe write %d read %d: %s match=%d", GBT5070_SCAN_TAG, port, addr, lg_wres, lg_rres, GBT5070ScanHex(lg_rd, 4).c_str(), *legacy_match ? 1 : 0);
+    LOG_WARNING("%s port %d addr 0x%02X legacy 0xAB probe write %d read %d: %s match=%d", GBT5070_SCAN_TAG, port, addr, lg_wres, lg_rres, GBT5070ScanHex(lg_rd, 4).c_str(), *legacy_match ? 1 : 0);
 
     nv->SetPort(1);
 }
@@ -253,7 +253,7 @@ static void GBT5070RunScan(i2c_smbus_nvapi* nv)
     std::chrono::steady_clock::time_point total_start = std::chrono::steady_clock::now();
     int total_acks = 0;
 
-    LOG_INFO("%s start on %s, ports 0-%d, addresses 0x%02X-0x%02X", GBT5070_SCAN_TAG, nv->info.device_name, GBT5070_SCAN_PORT_COUNT - 1, GBT5070_SCAN_FIRST_ADDR, GBT5070_SCAN_LAST_ADDR);
+    LOG_WARNING("%s start on %s, ports 0-%d, addresses 0x%02X-0x%02X", GBT5070_SCAN_TAG, nv->info.device_name, GBT5070_SCAN_PORT_COUNT - 1, GBT5070_SCAN_FIRST_ADDR, GBT5070_SCAN_LAST_ADDR);
 
     for(uint8_t port = 0; port < GBT5070_SCAN_PORT_COUNT; ++port)
     {
@@ -266,7 +266,7 @@ static void GBT5070RunScan(i2c_smbus_nvapi* nv)
         {
             if(std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - port_start).count() > GBT5070_SCAN_PORT_BUDGET_MS)
             {
-                LOG_INFO("%s port %d budget exceeded after %d addresses, skipping the rest", GBT5070_SCAN_TAG, port, probed);
+                LOG_WARNING("%s port %d budget exceeded after %d addresses, skipping the rest", GBT5070_SCAN_TAG, port, probed);
                 break;
             }
 
@@ -279,7 +279,7 @@ static void GBT5070RunScan(i2c_smbus_nvapi* nv)
                 snprintf(str, 8, "0x%02X ", addr);
                 acks.append(str);
                 ack_count++;
-                LOG_INFO("%s ACK port %d addr 0x%02X first byte 0x%02X", GBT5070_SCAN_TAG, port, addr, byte);
+                LOG_WARNING("%s ACK port %d addr 0x%02X first byte 0x%02X", GBT5070_SCAN_TAG, port, addr, byte);
 
                 bool bw = false;
                 bool lg = false;
@@ -295,12 +295,12 @@ static void GBT5070RunScan(i2c_smbus_nvapi* nv)
         }
 
         total_acks += ack_count;
-        LOG_INFO("%s port %d summary: %d ACK of %d probed in %lld ms: %s", GBT5070_SCAN_TAG, port, ack_count, probed, (long long)std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - port_start).count(), acks.c_str());
+        LOG_WARNING("%s port %d summary: %d ACK of %d probed in %lld ms: %s", GBT5070_SCAN_TAG, port, ack_count, probed, (long long)std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - port_start).count(), acks.c_str());
     }
 
     nv->SetPort(1);
 
-    LOG_INFO("%s done, %d ACK total in %lld ms, blackwell match: %s", GBT5070_SCAN_TAG, total_acks, (long long)std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - total_start).count(), gbt5070_scan.found ? "yes" : "no");
+    LOG_WARNING("%s done, %d ACK total in %lld ms, blackwell match: %s", GBT5070_SCAN_TAG, total_acks, (long long)std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - total_start).count(), gbt5070_scan.found ? "yes" : "no");
 
     gbt5070_scan.done = true;
 }
@@ -311,7 +311,7 @@ DetectedControllers DetectGigabyteRGBFusion2BlackwellAorusMaster5070ScanGPUContr
 
     if(nv == NULL)
     {
-        LOG_INFO("%s bus %s is not an NvAPI bus, scan skipped", GBT5070_SCAN_TAG, bus->info.device_name);
+        LOG_WARNING("%s bus %s is not an NvAPI bus, scan skipped", GBT5070_SCAN_TAG, bus->info.device_name);
         return(DetectGigabyteRGBFusion2BlackwellGPUControllers(bus, i2c_addr, name, RGB_FUSION2_BLACKWELL_GPU_AORUS_MASTER_5080_LAYOUT));
     }
 
@@ -325,7 +325,7 @@ DetectedControllers DetectGigabyteRGBFusion2BlackwellAorusMaster5070ScanGPUContr
         return(DetectedControllers());
     }
 
-    LOG_INFO("%s using blackwell match at port %d addr 0x%02X with the 5080 MASTER layout", GBT5070_SCAN_TAG, gbt5070_scan.port, gbt5070_scan.addr);
+    LOG_WARNING("%s using blackwell match at port %d addr 0x%02X with the 5080 MASTER layout", GBT5070_SCAN_TAG, gbt5070_scan.port, gbt5070_scan.addr);
 
     nv->SetPort(gbt5070_scan.port);
 
