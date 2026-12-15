@@ -391,6 +391,30 @@ static void TestReleasedDevices()
     CHECK(keys.count(NexusReleasedDeviceKey("HID: a", "Mouse", "S2")) == 0);
 }
 
+static void TestDrainExitSelectiveRelease()
+{
+    /*-----------------------------------------------------*\
+    | Drain-only exit with a Corsair V2 mouse reserves half |
+    | the budget for its hand-back, while one without any   |
+    | drain-exit controller keeps the full budget for drain |
+    \*-----------------------------------------------------*/
+    std::vector<unsigned char> budget_only = Body({ 1750 });
+    nexus_graceful_exit_request request = NexusParseGracefulExitRequest(budget_only.data(), (unsigned int)budget_only.size(), DEFAULT_MS, MIN_MS, MAX_MS);
+
+    CHECK(NexusGracefulExitReleaseReserveMs(request, false) == 0);
+    CHECK(NexusGracefulExitReleaseReserveMs(request, true) == 875);
+
+    /*-----------------------------------------------------*\
+    | Selective drain exit releases only controllers whose  |
+    | ReleaseOnDrainExit() is true (Corsair V2 mice); full  |
+    | release still releases every controller               |
+    \*-----------------------------------------------------*/
+    CHECK(NexusShouldReleaseControllerOnExit(false, true));
+    CHECK(!NexusShouldReleaseControllerOnExit(false, false));
+    CHECK(NexusShouldReleaseControllerOnExit(true, false));
+    CHECK(NexusShouldReleaseControllerOnExit(true, true));
+}
+
 int main()
 {
     TestRequest();
@@ -401,6 +425,7 @@ int main()
     TestCorsairV2Packets();
     TestReleaseExitCode();
     TestReleasedDevices();
+    TestDrainExitSelectiveRelease();
 
     if(failures == 0)
     {

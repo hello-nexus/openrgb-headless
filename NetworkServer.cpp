@@ -3338,6 +3338,25 @@ bool NetworkServer::WaitForControllerQueues(std::chrono::steady_clock::time_poin
     }
 }
 
+bool NetworkServer::HasDrainExitReleaseControllers()
+{
+    controller_ids_mutex.lock_shared();
+
+    bool found = false;
+
+    for(std::size_t controller_idx = 0; controller_idx < controllers.size(); controller_idx++)
+    {
+        if(controllers[controller_idx]->ReleaseOnDrainExit())
+        {
+            found = true;
+            break;
+        }
+    }
+
+    controller_ids_mutex.unlock_shared();
+    return(found);
+}
+
 NetPacketStatus NetworkServer::ProcessRequest_NexusGracefulExit(NetworkClientInfo* client_info, unsigned int dev_id, unsigned int data_size, unsigned char* data_ptr)
 {
     /*-----------------------------------------------------*\
@@ -3346,23 +3365,28 @@ NetPacketStatus NetworkServer::ProcessRequest_NexusGracefulExit(NetworkClientInf
     | it below its own deadline, so this side always       |
     | exits first.                                          |
     \*-----------------------------------------------------*/
-    nexus_graceful_exit_request request = NexusParseGracefulExitRequest(data_ptr, data_size, NEXUS_GRACEFUL_EXIT_DEFAULT_BUDGET_MS, NEXUS_GRACEFUL_EXIT_MIN_BUDGET_MS, NEXUS_GRACEFUL_EXIT_MAX_BUDGET_MS);
-    unsigned int                budget_ms   = request.budget_ms;
-    bool                        release     = (request.flags & NEXUS_GRACEFUL_EXIT_FLAG_RELEASE_CONTROLLERS) != 0;
+    nexus_graceful_exit_request request             = NexusParseGracefulExitRequest(data_ptr, data_size, NEXUS_GRACEFUL_EXIT_DEFAULT_BUDGET_MS, NEXUS_GRACEFUL_EXIT_MIN_BUDGET_MS, NEXUS_GRACEFUL_EXIT_MAX_BUDGET_MS);
+    unsigned int                budget_ms           = request.budget_ms;
+    bool                        release             = (request.flags & NEXUS_GRACEFUL_EXIT_FLAG_RELEASE_CONTROLLERS) != 0;
+    bool                        release_required    = !release && HasDrainExitReleaseControllers();
 
     /*-----------------------------------------------------*\
-    | With the release flag the drain ends early enough to  |
-    | leave the release a share of the budget, and whatever |
-    | the drain does not use goes to the release as well.   |
-    | Without it the drain has the whole budget.            |
+    | With a full release or a controller that requires     |
+    | hand-back on drain exit (Corsair V2 mice), the drain  |
+    | ends early enough to leave the release a share of the |
+    | budget, and unused drain time goes to the release too.|
     \*-----------------------------------------------------*/
-    unsigned int                            release_reserve_ms  = NexusGracefulExitReleaseReserveMs(request);
+    unsigned int                            release_reserve_ms  = NexusGracefulExitReleaseReserveMs(request, release_required);
     std::chrono::steady_clock::time_point   exit_deadline       = std::chrono::steady_clock::now() + std::chrono::milliseconds(budget_ms);
     std::chrono::steady_clock::time_point   deadline            = exit_deadline - std::chrono::milliseconds(release_reserve_ms);
 
     if(release)
     {
         LOG_INFO("[%s] Graceful exit requested with release, draining pending device writes for up to %u ms, releasing controllers within %u ms", NETWORKSERVER, budget_ms - release_reserve_ms, budget_ms);
+    }
+    else if(release_required)
+    {
+        LOG_INFO("[%s] Graceful exit requested, draining pending device writes for up to %u ms, releasing required controllers within %u ms", NETWORKSERVER, budget_ms - release_reserve_ms, budget_ms);
     }
     else
     {
@@ -3466,9 +3490,9 @@ NetPacketStatus NetworkServer::ProcessRequest_NexusGracefulExit(NetworkClientInf
 
     int exit_code = drained ? 0 : 3;
 
-    if(release)
+    if(release || release_required)
     {
-        exit_code = ReleaseControllersBeforeExit(exit_deadline, exit_code);
+        exit_code = ReleaseControllersBeforeExit(exit_deadline, exit_code, release);
     }
 
     /*-----------------------------------------------------*\
@@ -3482,7 +3506,7 @@ NetPacketStatus NetworkServer::ProcessRequest_NexusGracefulExit(NetworkClientInf
     std::_Exit(exit_code);
 }
 
-int NetworkServer::ReleaseControllersBeforeExit(std::chrono::steady_clock::time_point exit_deadline, int exit_code)
+int NetworkServer::ReleaseControllersBeforeExit(std::chrono::steady_clock::time_point exit_deadline, int exit_code, bool release_all)
 {
     /*-----------------------------------------------------*\
     | Delete every controller so each driver's destructor   |
@@ -3530,7 +3554,7 @@ int NetworkServer::ReleaseControllersBeforeExit(std::chrono::steady_clock::time_
         return(NEXUS_GRACEFUL_EXIT_CODE_RELEASE_SKIPPED);
     }
 
-    std::shared_ptr<ControllerReleaseProgress> progress = DetectionManager::get()->ReleaseControllersForExit(exit_deadline);
+    std::shared_ptr<ControllerReleaseProgress> progress = DetectionManager::get()->ReleaseControllersForExit(exit_deadline, release_all);
 
     bool        released    = progress->WaitUntil(exit_deadline);
     long long   release_ms  = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - release_start).count();

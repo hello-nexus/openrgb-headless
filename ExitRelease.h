@@ -71,18 +71,29 @@ static inline nexus_graceful_exit_request NexusParseGracefulExitRequest(const un
 
 /*---------------------------------------------------------*\
 | Share of the budget kept back from the drain for the      |
-|   release: none without the release flag, so a drain-only |
-|   request drains exactly as before; half with it, since   |
-|   handing the devices back is then the point of the stop  |
+|   release: none without a release, so a drain-only        |
+|   request drains as before; half when either the full     |
+|   release flag is set or a controller requires hand-back  |
+|   on drain exit (Corsair V2 mice).                        |
 \*---------------------------------------------------------*/
-static inline unsigned int NexusGracefulExitReleaseReserveMs(const nexus_graceful_exit_request& request)
+static inline unsigned int NexusGracefulExitReleaseReserveMs(const nexus_graceful_exit_request& request, bool has_drain_exit_release = false)
 {
-    if((request.flags & NEXUS_GRACEFUL_EXIT_FLAG_RELEASE_CONTROLLERS) == 0)
+    if((request.flags & NEXUS_GRACEFUL_EXIT_FLAG_RELEASE_CONTROLLERS) == 0 && !has_drain_exit_release)
     {
         return(0);
     }
 
     return(request.budget_ms / 2);
+}
+
+/*---------------------------------------------------------*\
+| Whether a controller is deleted during graceful exit:     |
+|   every controller on a full release, or only controllers |
+|   that must hand back hardware mode on every exit.        |
+\*---------------------------------------------------------*/
+static inline bool NexusShouldReleaseControllerOnExit(bool release_all, bool controller_release_on_drain_exit)
+{
+    return(release_all || controller_release_on_drain_exit);
 }
 
 /*---------------------------------------------------------*\

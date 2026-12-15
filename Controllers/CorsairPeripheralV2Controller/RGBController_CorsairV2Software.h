@@ -39,6 +39,7 @@ public:
     bool NexusDpiAvailable();
     bool NexusDpiGetInfo(std::vector<unsigned char>& payload);
     bool NexusDpiSetStages(const unsigned char* payload, unsigned int size);
+    bool ReleaseOnDrainExit() const { return(type == DEVICE_TYPE_MOUSE); }
 
 private:
     CorsairPeripheralV2Controller*          controller;

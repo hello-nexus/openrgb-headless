@@ -1965,7 +1965,7 @@ bool DetectionManager::IsReleasingForExit()
     return(releasing_for_exit.load());
 }
 
-std::shared_ptr<ControllerReleaseProgress> DetectionManager::ReleaseControllersForExit(std::chrono::steady_clock::time_point deadline)
+std::shared_ptr<ControllerReleaseProgress> DetectionManager::ReleaseControllersForExit(std::chrono::steady_clock::time_point deadline, bool release_all)
 {
     std::shared_ptr<ControllerReleaseProgress> progress = std::make_shared<ControllerReleaseProgress>();
 
@@ -1976,7 +1976,7 @@ std::shared_ptr<ControllerReleaseProgress> DetectionManager::ReleaseControllersF
     \*-----------------------------------------------------*/
     releasing_for_exit = true;
 
-    std::thread([this, progress, deadline]()
+    std::thread([this, progress, deadline, release_all]()
     {
         /*-------------------------------------------------*\
         | The same steps as ProcessCleanup up to the        |
@@ -1987,21 +1987,23 @@ std::shared_ptr<ControllerReleaseProgress> DetectionManager::ReleaseControllersF
         WaitForDetection();
 
         /*-------------------------------------------------*\
-        | After the wait, so a hook a detector registers    |
-        | lazily is in the list; one registered later only  |
-        | misses its hook, and what it builds is deleted at |
-        | registration                                      |
+        | Full release stops lazy watcher builds (e.g.      |
+        | Logitech HID++). A selective drain-exit release   |
+        | leaves unrelated hooks untouched.                 |
         \*-------------------------------------------------*/
-        std::vector<ExitReleaseHookFunction> hooks;
-
+        if(release_all)
         {
-            std::lock_guard<std::mutex> hooks_lock(ExitReleaseHooksMutex);
-            hooks = exit_release_hooks;
-        }
+            std::vector<ExitReleaseHookFunction> hooks;
 
-        for(ExitReleaseHookFunction& hook : hooks)
-        {
-            hook();
+            {
+                std::lock_guard<std::mutex> hooks_lock(ExitReleaseHooksMutex);
+                hooks = exit_release_hooks;
+            }
+
+            for(ExitReleaseHookFunction& hook : hooks)
+            {
+                hook();
+            }
         }
 
 #if(HID_HOTPLUG_ENABLED)
@@ -2009,13 +2011,43 @@ std::shared_ptr<ControllerReleaseProgress> DetectionManager::ReleaseControllersF
 #endif
 
         std::vector<RGBController *> rgb_controllers_copy;
+        std::set<std::string>        kept_paths;
 
         RGBControllersMutex.lock();
-        rgb_controllers_copy = rgb_controllers;
-        rgb_controllers.clear();
+        if(release_all)
+        {
+            rgb_controllers_copy = rgb_controllers;
+            rgb_controllers.clear();
+        }
+        else
+        {
+            std::vector<RGBController *> remaining;
+
+            for(RGBController* rgb_controller : rgb_controllers)
+            {
+                if(NexusShouldReleaseControllerOnExit(false, rgb_controller->ReleaseOnDrainExit()))
+                {
+                    rgb_controllers_copy.push_back(rgb_controller);
+                }
+                else
+                {
+                    remaining.push_back(rgb_controller);
+
+                    if(!rgb_controller->detection_path.empty())
+                    {
+                        kept_paths.insert(rgb_controller->detection_path);
+                    }
+                }
+            }
+
+            rgb_controllers.swap(remaining);
+        }
         RGBControllersMutex.unlock();
 
-        SignalUpdate(DETECTIONMANAGER_UPDATE_REASON_RGBCONTROLLER_LIST_CLEARED);
+        if(release_all)
+        {
+            SignalUpdate(DETECTIONMANAGER_UPDATE_REASON_RGBCONTROLLER_LIST_CLEARED);
+        }
 
         std::map<std::string, std::vector<RGBController *>> groups;
 
@@ -2043,7 +2075,7 @@ std::shared_ptr<ControllerReleaseProgress> DetectionManager::ReleaseControllersF
         {
             std::vector<RGBController*> group_list = group.second;
 
-            std::thread([this, progress, deadline, group_list]()
+            std::thread([this, progress, deadline, group_list, kept_paths]()
             {
                 for(RGBController* rgb_controller : group_list)
                 {
@@ -2072,9 +2104,13 @@ std::shared_ptr<ControllerReleaseProgress> DetectionManager::ReleaseControllersF
 
                     /*-------------------------------------*\
                     | A cut release leaves the entry for    |
-                    | the next daemon                       |
+                    | the next daemon; a path still shared  |
+                    | by a kept controller also stays       |
                     \*-------------------------------------*/
-                    ForgetHeldDevice(path);
+                    if(kept_paths.find(path) == kept_paths.end())
+                    {
+                        ForgetHeldDevice(path);
+                    }
 
                     std::lock_guard<std::mutex> progress_lock(progress->mutex);
                     progress->in_flight.erase(key);

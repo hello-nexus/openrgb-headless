@@ -124,6 +124,11 @@ Everything that's not GUI-bound:
   | 0 | `budget_ms` | Exit budget in milliseconds (default 1000, held to 50..10000) |
   | 4 | `flags` | Bit 0 `NEXUS_GRACEFUL_EXIT_FLAG_RELEASE_CONTROLLERS`: release every controller before exiting. Other bits are reserved, send 0 |
 
+  Controllers whose `ReleaseOnDrainExit()` is true (Corsair V2 mice) are
+  always released before exit even without bit 0, so their onboard DPI
+  buttons work again after Nexus closes while every other device keeps
+  drain-only exit behavior.
+
   An empty body, a budget-only body, or `flags` without bit 0 is a drain-only
   exit, exactly as before the flags field existed. The server stops accepting
   device-write packets (they get a not-allowed ACK), waits until every

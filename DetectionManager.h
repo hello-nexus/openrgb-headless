@@ -205,7 +205,7 @@ public:
     | (ExitReleaseGroupKey) are released in parallel, so a  |
     | slow destructor holds back only its own group.        |
     \*-----------------------------------------------------*/
-    std::shared_ptr<ControllerReleaseProgress>  ReleaseControllersForExit(std::chrono::steady_clock::time_point deadline);
+    std::shared_ptr<ControllerReleaseProgress>  ReleaseControllersForExit(std::chrono::steady_clock::time_point deadline, bool release_all = true);
 
     /*-----------------------------------------------------*\
     | True from the start of an exit release. A destructor  |
