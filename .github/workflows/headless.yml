@@ -32,16 +32,35 @@ jobs:
 
       - name: Check required-detectors.txt freshness against nexus-service
         shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PUSH_BEFORE_SHA: ${{ github.event.before }}
         run: |
           set -euo pipefail
           git clone --depth 1 https://github.com/hello-nexus/nexus-service.git /tmp/nexus-service
-          BASE_REF="${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || 'origin/headless' }}"
+          ZERO_SHA="0000000000000000000000000000000000000000"
+          case "$EVENT_NAME" in
+            pull_request)
+              BASE_REF="$PR_BASE_SHA"
+              ;;
+            push)
+              if [ -n "$PUSH_BEFORE_SHA" ] && [ "$PUSH_BEFORE_SHA" != "$ZERO_SHA" ]; then
+                BASE_REF="$PUSH_BEFORE_SHA"
+              else
+                BASE_REF=""
+              fi
+              ;;
+            *)
+              BASE_REF="origin/headless"
+              ;;
+          esac
           LOCK_ARGS=(--lock sync/detectors.lock)
-          if git cat-file -e "${BASE_REF}:sync/detectors.lock" 2>/dev/null; then
+          if [ -n "$BASE_REF" ] && git cat-file -e "${BASE_REF}:sync/detectors.lock" 2>/dev/null; then
             git show "${BASE_REF}:sync/detectors.lock" > /tmp/base-detectors.lock
             LOCK_ARGS=(--lock /tmp/base-detectors.lock --lock sync/detectors.lock)
           else
-            echo "note: ${BASE_REF} has no sync/detectors.lock yet; checking against current lock only"
+            echo "note: base ref '${BASE_REF:-<none>}' has no sync/detectors.lock; checking against current lock only"
           fi
           python3 scripts/sync/required-detectors.py --service /tmp/nexus-service "${LOCK_ARGS[@]}" > /tmp/required-detectors.txt.fresh
           if ! diff -u sync/required-detectors.txt /tmp/required-detectors.txt.fresh; then
@@ -52,12 +71,15 @@ jobs:
       - name: Fork-delta review checklist
         if: github.event_name == 'pull_request'
         shell: bash
+        env:
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           set -euo pipefail
           git fetch --no-tags https://gitlab.com/CalcProgrammer1/OpenRGB.git master:refs/remotes/up/master
           python3 scripts/sync/fork-delta.py \
-            --pre "${{ github.event.pull_request.base.sha }}" \
-            --post "${{ github.event.pull_request.head.sha }}" \
+            --pre "$PR_BASE_SHA" \
+            --post "$PR_HEAD_SHA" \
             --upstream refs/remotes/up/master | tee -a "$GITHUB_STEP_SUMMARY"
 
   windows:

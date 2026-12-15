@@ -349,8 +349,10 @@ must verify that every gate check is green before merging a pull request.
   service depends on disappeared or was renamed, unless that name is explicitly
   listed in `sync/acknowledged-removals.txt`. CI also shallow-clones
   `hello-nexus/nexus-service` `main` at run time and builds the expected list
-  against both the base branch's lock and the branch's lock so renamed detectors
-  cannot silently drop out. Because the freshness check reads `nexus-service` `main`
+  against both the prior lock (the pull request base on pull requests, the
+  pre-push commit on pushes, or `origin/headless` on manual runs) and the
+  branch's lock so renamed detectors cannot silently drop out. Because the
+  freshness check reads `nexus-service` `main`
   live, an unrelated `nexus-service` commit that adds or removes a detector name can
   turn this check red on an unrelated fork run; when that happens, regenerate
   `sync/required-detectors.txt` against `nexus-service` `main` and commit it. If an
