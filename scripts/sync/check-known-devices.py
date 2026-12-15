@@ -104,7 +104,7 @@ def main() -> int:
         action="append",
         default=[],
         help="Pre-sync committed dump(s) for the platform(s) in --dump; "
-        "an entry applies to this platform when its (kind, detector) is in --baseline "
+        "an entry applies to this platform when its registration is in --baseline "
         "or absent from --other-dump",
     )
     parser.add_argument(
@@ -144,7 +144,7 @@ def main() -> int:
             return 1
         dump_exact |= exact
 
-    baseline_detectors: set[tuple[str, str]] = set()
+    baseline_exact: set[tuple[Any, ...]] = set()
     has_baseline = len(args.baseline) > 0
     for base_arg in args.baseline:
         base_path = Path(base_arg).resolve()
@@ -152,11 +152,11 @@ def main() -> int:
             print(f"error: baseline dump not found: {base_path}", file=sys.stderr)
             return 1
         try:
-            _, by_det = index_dump(load_dump(base_path))
+            exact, _ = index_dump(load_dump(base_path))
         except (ValueError, KeyError) as exc:
             print(f"error: {exc}", file=sys.stderr)
             return 1
-        baseline_detectors |= by_det
+        baseline_exact |= exact
 
     other_exact: set[tuple[Any, ...]] = set()
     for other_arg in args.other_dump:
@@ -196,7 +196,7 @@ def main() -> int:
         in_other = key in other_exact
 
         if has_baseline:
-            applies_here = (kind, detector) in baseline_detectors
+            applies_here = key in baseline_exact
             if applies_here:
                 checked += 1
                 if not in_dump:

@@ -13,7 +13,7 @@ improvements, and SDK protocol fixes for free.
   `MAINTAINING.md`. CI publishes binaries from this branch.
 - `up/master` (remote `up` = `https://gitlab.com/CalcProgrammer1/OpenRGB.git`) -
   upstream OpenRGB. Upstream syncs merge directly from `up/master` (or an
-  upstream commit SHA) into a short-lived `upstream-sync/<YYYY-MM-DD>` branch
+  upstream commit SHA) into a short-lived `upstream-sync-<YYYY-MM-DD>` branch
   and land via pull request into `headless`. There is no `main` branch on
   `origin`.
 
@@ -36,8 +36,9 @@ than 30 upstream commits in a single sync; if the backlog is larger, split it in
 slices at upstream commit boundaries (`git merge <upstream-sha>`) so each slice
 passes the pull request gate on its own.
 
-Every sync goes through a branch `upstream-sync/<YYYY-MM-DD>` and a pull request
-into `headless`. Do not push sync merges directly to `headless`.
+Every sync goes through a branch `upstream-sync-<YYYY-MM-DD>` (a hyphen, not a
+slash, because `origin` already has an `upstream-sync` branch) and a pull
+request into `headless`. Do not push sync merges directly to `headless`.
 
 ```bash
 git fetch up
@@ -47,7 +48,7 @@ git fetch origin
 git rev-list --count origin/headless..up/master
 
 # 1. Create a sync branch from origin/headless
-git checkout -b upstream-sync/YYYY-MM-DD origin/headless
+git checkout -b upstream-sync-YYYY-MM-DD origin/headless
 
 # 2. Merge upstream (use <upstream-sha> instead of up/master if >30 commits are pending)
 git merge up/master
@@ -72,10 +73,12 @@ python3 scripts/sync/required-detectors.py \
 rm -f /tmp/base-detectors.lock
 python3 scripts/sync/check-required-detectors.py
 
-# 4. Build, run the test suite, and smoke-test locally
+# 4. Build, run the test suite, refresh the local platform dump (if on Linux/Windows),
+# and smoke-test locally
 qmake OpenRGB.pro CONFIG+=release
 make -j$(nproc)
 ./tests/run-tests.sh .
+# On Linux: ./openrgb --dump-detectors > sync/detectors-linux.jsonl
 ./openrgb --server --server-port 6742 --noautoconnect &
 nc -z 127.0.0.1 6742 && echo "server ok"
 kill %1
@@ -83,7 +86,12 @@ kill %1
 # 5. Commit the updated lock files, push the sync branch, and open a PR into headless
 git add sync/detectors.lock sync/required-detectors.txt
 git commit -m "chore(sync): refresh detector lock files"
-git push -u origin upstream-sync/YYYY-MM-DD
+git push -u origin upstream-sync-YYYY-MM-DD
+
+# 6. After the first PR CI run, refresh sync/detectors-linux.jsonl and
+# sync/detectors-windows.jsonl from the detectors-linux-jsonl and
+# detectors-windows-jsonl CI artifacts if either freshness check failed,
+# commit them, and push again.
 ```
 
 ## Files we own (always keep ours on conflict)
@@ -328,6 +336,24 @@ for the next unrelated wakeup and `join()` in `Shutdown()` hangs.
 
 **Upstream PR candidate:** Yes.
 
+### DetectionManager.cpp / cli.cpp - `--dump-detectors`
+
+**What we changed:** added `DetectionManager::DumpDetectors()` and a pre-scan
+for `--dump-detectors` at the top of `cli_pre_detection()`. It prints every
+statically registered detector as one sorted JSON object per line with resolved
+integer IDs and exits 0 before `ResourceManager` initialization, hardware
+probing, or config directory writes.
+
+**Why:** the sync gate needs the exact compiled detector table per platform,
+with `#define` constants and `#ifdef` branches resolved by the compiler.
+
+**Conflict resolution:** keep the `--dump-detectors` pre-scan above the option
+loop in `cli_pre_detection()` and the declaration/definition of
+`DumpDetectors()` in `DetectionManager.h/.cpp`. If upstream adds a new detector
+registration vector to `DetectionManager`, include it in `DumpDetectors()`.
+
+**Upstream PR candidate:** Maybe.
+
 ## Verifying after a merge
 
 The CI workflow at `.github/workflows/headless.yml` runs three jobs on every pull
@@ -339,11 +365,41 @@ must verify that every gate check is green before merging a pull request.
 ### Gate checks and how to handle a red check
 
 - **Detector table lock (`sync/detectors.lock`)**: `scripts/sync/list-detectors.py`
-  parses every `REGISTER_*_DETECTOR*` registration under `Controllers/` and compares
-  the output to `sync/detectors.lock`. If this fails, regenerate the lock with
-  `python3 scripts/sync/list-detectors.py > sync/detectors.lock`, review the diff of
-  added, removed, renamed, or re-identified detectors in the pull request, and commit
-  the updated lock.
+  parses every `REGISTER_*_DETECTOR*` registration under `Controllers/` as source
+  text and compares the output to `sync/detectors.lock`. It runs fast without a
+  build and catches added, removed, or renamed registration macros across all OS
+  source files, but symbolic `#define` values stay unevaluated and `#ifdef`
+  branches are not resolved. If this fails, regenerate the lock with
+  `python3 scripts/sync/list-detectors.py > sync/detectors.lock`, review the diff,
+  and commit the updated lock.
+- **Compiled detector dumps (`sync/detectors-linux.jsonl`,
+  `sync/detectors-windows.jsonl`)**: after building, both `linux` and `windows` CI
+  jobs run the binary with `--dump-detectors`, upload the fresh dump as an
+  artifact (`detectors-linux-jsonl` / `detectors-windows-jsonl`), and fail if it
+  differs from the committed file. Unlike `sync/detectors.lock`, these dumps
+  capture the compiler-resolved numeric IDs (so a changed `#define` constant is
+  caught) and the exact per-OS `#ifdef` registration set. During a sync, download
+  any updated dump artifact(s) from the PR's CI run, copy them to
+  `sync/detectors-linux.jsonl` and `sync/detectors-windows.jsonl`, review the
+  change, and commit them.
+- **Known-devices check (`sync/known-devices.json`,
+  `scripts/sync/check-known-devices.py`)**: verifies that every known-working
+  device's `(kind, detector, IDs)` still resolves in the fresh platform dump (in
+  the `linux` and `windows` jobs) and across the committed dumps (in `sync-gate`).
+  On a single platform, an entry applies if its registration was present
+  in that platform's pre-sync dump; any entry missing from every platform always
+  fails. When a device fix or new support is confirmed working, look up its exact
+  registration line(s) in `sync/detectors-windows.jsonl` (or
+  `sync/detectors-linux.jsonl`), add an object to `sync/known-devices.json` with
+  `device`, `detector`, `kind`, the registration's ID fields, `controller`
+  (directory under `Controllers/`), and `evidence` (drawn from `lab`,
+  `confirmed`, `fleet`), and re-run `scripts/sync/check-known-devices.py`.
+- **Detector table diff (`scripts/sync/detector-diff.py`)**: on pull requests,
+  `sync-gate` compares the pull request base and head copies of
+  `sync/detectors-linux.jsonl` and `sync/detectors-windows.jsonl` and writes a
+  Markdown summary of added, removed, renamed, and re-identified registrations
+  (marking any in `sync/known-devices.json`) to the job summary. This step always
+  exits 0; the pass/fail gates are the dump freshness and known-devices checks.
 - **Required detector names (`sync/required-detectors.txt`)**:
   `scripts/sync/check-required-detectors.py` fails if any detector name the Nexus
   service depends on disappeared or was renamed, unless that name is explicitly
