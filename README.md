@@ -187,6 +187,30 @@ Everything that's not GUI-bound:
   control; its held entry is kept, since other controllers may share the
   path. A client pushes the array with the other detector settings and then
   rescans, which closes every controller and detects again.
+- **Corsair V2 mouse DPI buttons in software mode**: software lighting mode
+  stops the mouse firmware acting on its DPI buttons. For the mice in
+  `corsair_v2_dpi_device_list` (Dark Core RGB Pro and Pro SE) the controller
+  reads the button reports from the mouse's interface 2 collection (usage page
+  0xFF42, usage 0x0002), steps through the stages, stops at the first and last
+  stage like the firmware, and draws the stage on the three DPI dots in the
+  stage's color over whatever the user's lighting sets there. A mouse that
+  answers its enabled-stage mask keeps its own stages and each step is
+  written to its stage index. A mouse that refuses it (the Dark Core RGB Pro
+  refuses every stage property) steps the stages Nexus sets, and each step
+  writes the DPI to the active DPI properties; until stages are set the DPI is
+  left alone. A mouse without that collection is left as before.
+- **Host DPI stages over the SDK**: `NET_PACKET_ID_NEXUS_DPI_GET_INFO` (40004)
+  and `NET_PACKET_ID_NEXUS_DPI_SET_STAGES` (40005), addressed by controller ID
+  from protocol 6. A controller that implements `NexusDpiDevice`
+  (`NexusDpiStages.h`) and handles host DPI answers them; every other
+  controller replies with an unsupported ACK, as does an upstream daemon. The
+  info reply carries the DPI limits, the default stages, the stages Nexus
+  set and the mouse's own stages; SET_STAGES replaces the list (an empty list
+  clears it) and is rejected as invalid data for a stage count or DPI outside
+  the limits, or on a mouse with stages of its own. The byte layouts are in
+  `Controllers/CorsairPeripheralV2Controller/CorsairPeripheralV2Dpi.h`;
+  `tests/CorsairPeripheralV2DpiTest.cpp` checks them, the report parsing and
+  the stage stepping.
 
 ## License
 
