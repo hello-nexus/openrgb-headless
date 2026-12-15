@@ -493,7 +493,14 @@ void DetectionManager::RegisterRGBController(RGBController *rgb_controller, cons
     | is deleted at once so its destructor hands the device |
     | back instead of taking it again                       |
     \*-----------------------------------------------------*/
-    if(NexusShouldReleaseLateController(releasing_for_exit.load(), releasing_all_for_exit.load(), rgb_controller->ReleaseOnDrainExit()))
+    /*-----------------------------------------------------*\
+    | releasing_for_exit is stored after releasing_all, so  |
+    | it is read first: seeing it set guarantees the scope  |
+    \*-----------------------------------------------------*/
+    const bool exiting      = releasing_for_exit.load();
+    const bool exiting_all  = releasing_all_for_exit.load();
+
+    if(NexusShouldReleaseLateController(exiting, exiting_all, rgb_controller->ReleaseOnDrainExit()))
     {
         LOG_INFO("[%s] Releasing %s instead of registering it, the daemon is exiting", DETECTIONMANAGER, rgb_controller->GetName().c_str());
 
