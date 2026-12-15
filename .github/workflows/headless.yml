@@ -7,6 +7,9 @@ on:
     branches: [headless, main]
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   sync-gate:
     runs-on: ubuntu-latest
@@ -28,17 +31,29 @@ jobs:
           python3 scripts/sync/check-required-detectors.py
 
       - name: Check required-detectors.txt freshness against nexus-service
+        shell: bash
         run: |
+          set -euo pipefail
           git clone --depth 1 https://github.com/hello-nexus/nexus-service.git /tmp/nexus-service
-          python3 scripts/sync/required-detectors.py --service /tmp/nexus-service > /tmp/required-detectors.txt.fresh
+          BASE_REF="${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || 'origin/headless' }}"
+          LOCK_ARGS=(--lock sync/detectors.lock)
+          if git cat-file -e "${BASE_REF}:sync/detectors.lock" 2>/dev/null; then
+            git show "${BASE_REF}:sync/detectors.lock" > /tmp/base-detectors.lock
+            LOCK_ARGS=(--lock /tmp/base-detectors.lock --lock sync/detectors.lock)
+          else
+            echo "note: ${BASE_REF} has no sync/detectors.lock yet; checking against current lock only"
+          fi
+          python3 scripts/sync/required-detectors.py --service /tmp/nexus-service "${LOCK_ARGS[@]}" > /tmp/required-detectors.txt.fresh
           if ! diff -u sync/required-detectors.txt /tmp/required-detectors.txt.fresh; then
-            echo "::error::sync/required-detectors.txt is stale against hello-nexus/nexus-service. Regenerate with 'python3 scripts/sync/required-detectors.py --service <nexus-service> > sync/required-detectors.txt' and commit the result."
+            echo "::error::sync/required-detectors.txt is stale against hello-nexus/nexus-service. Regenerate with 'python3 scripts/sync/required-detectors.py --service <nexus-service> --lock <base-lock> --lock sync/detectors.lock > sync/required-detectors.txt' and commit the result."
             exit 1
           fi
 
       - name: Fork-delta review checklist
         if: github.event_name == 'pull_request'
+        shell: bash
         run: |
+          set -euo pipefail
           git fetch --no-tags https://gitlab.com/CalcProgrammer1/OpenRGB.git master:refs/remotes/up/master
           python3 scripts/sync/fork-delta.py \
             --pre "${{ github.event.pull_request.base.sha }}" \

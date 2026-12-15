@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Verify that every detector name listed in sync/required-detectors.txt is still
-registered in a fresh run of scripts/sync/list-detectors.py.
+registered in a fresh run of scripts/sync/list-detectors.py, unless explicitly
+listed in sync/acknowledged-removals.txt.
 """
 
 from __future__ import annotations
@@ -11,6 +12,14 @@ import sys
 from pathlib import Path
 
 
+def load_name_list(path: Path) -> list[str]:
+    return [
+        line.strip()
+        for line in path.read_text(encoding="utf-8").splitlines()
+        if line.strip() and not line.strip().startswith("#")
+    ]
+
+
 def main() -> int:
     repo_root = Path(__file__).resolve().parents[2]
     parser = argparse.ArgumentParser(description=__doc__)
@@ -18,6 +27,11 @@ def main() -> int:
         "--required",
         default=str(repo_root / "sync" / "required-detectors.txt"),
         help="Path to required-detectors.txt",
+    )
+    parser.add_argument(
+        "--acknowledged",
+        default=str(repo_root / "sync" / "acknowledged-removals.txt"),
+        help="Path to acknowledged-removals.txt",
     )
     parser.add_argument(
         "--controllers",
@@ -31,11 +45,12 @@ def main() -> int:
         print(f"error: required detectors file not found: {req_path}", file=sys.stderr)
         return 1
 
-    required = [
-        line.strip()
-        for line in req_path.read_text(encoding="utf-8").splitlines()
-        if line.strip() and not line.strip().startswith("#")
-    ]
+    ack_path = Path(args.acknowledged).resolve()
+    acknowledged: set[str] = set()
+    if ack_path.is_file():
+        acknowledged = set(load_name_list(ack_path))
+
+    required = load_name_list(req_path)
 
     list_script = Path(__file__).resolve().parent / "list-detectors.py"
     proc = subprocess.run(
@@ -56,16 +71,30 @@ def main() -> int:
             present.add(parts[1])
 
     missing = [name for name in required if name not in present]
-    if missing:
+    unacknowledged = [name for name in missing if name not in acknowledged]
+    acked_missing = [name for name in missing if name in acknowledged]
+
+    for name in acked_missing:
+        print(f"note: acknowledged missing required detector: {name}")
+
+    if unacknowledged:
         print(
-            f"error: {len(missing)} required detector(s) missing from Controllers/:",
+            f"error: {len(unacknowledged)} required detector(s) missing from Controllers/:",
             file=sys.stderr,
         )
-        for name in missing:
+        for name in unacknowledged:
             print(f"  - {name}", file=sys.stderr)
+        print(
+            "If this rename/removal is intentional, add the old name to "
+            "sync/acknowledged-removals.txt and update nexus-service in the same submodule bump.",
+            file=sys.stderr,
+        )
         return 1
 
-    print(f"OK: all {len(required)} required detectors are registered.")
+    print(
+        f"OK: all {len(required) - len(acked_missing)} active required detectors are registered"
+        + (f" ({len(acked_missing)} acknowledged removal(s))." if acked_missing else ".")
+    )
     return 0
 
 

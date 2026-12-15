@@ -45,7 +45,7 @@ def changed_files(repo: Path, base: str, tip: str) -> set[str]:
 
 
 def patch_id(repo: Path, base: str, tip: str, path: str) -> str:
-    diff = git(repo, "diff", base, tip, "--", path)
+    diff = git(repo, "diff", "--binary", "--no-color", "--no-ext-diff", base, tip, "--", path)
     if not diff:
         return ""
     out = git(repo, "patch-id", "--stable", input_bytes=diff).decode("utf-8").strip()
@@ -72,24 +72,28 @@ def main() -> int:
     try:
         old_up = merge_base(repo, args.pre, args.upstream)
         new_up = merge_base(repo, args.post, args.upstream)
+
+        if old_up == new_up:
+            print("not an upstream sync")
+            return 0
+
+        candidates = sorted(
+            changed_files(repo, old_up, args.pre) | changed_files(repo, new_up, args.post)
+        )
+
+        flagged: list[str] = []
+        for path in candidates:
+            pre_id = patch_id(repo, old_up, args.pre, path)
+            post_id = patch_id(repo, new_up, args.post, path)
+            if pre_id != post_id:
+                flagged.append(path)
+
+        up_commits = (
+            git(repo, "rev-list", "--count", f"{old_up}..{new_up}").decode("utf-8").strip()
+        )
     except RuntimeError as exc:
-        print(f"error: {exc}", file=sys.stderr)
-        return 0
-
-    if old_up == new_up:
-        print("not an upstream sync")
-        return 0
-
-    candidates = sorted(changed_files(repo, old_up, args.pre) | changed_files(repo, new_up, args.post))
-
-    flagged: list[str] = []
-    for path in candidates:
-        pre_id = patch_id(repo, old_up, args.pre, path)
-        post_id = patch_id(repo, new_up, args.post, path)
-        if pre_id != post_id:
-            flagged.append(path)
-
-    up_commits = git(repo, "rev-list", "--count", f"{old_up}..{new_up}").decode("utf-8").strip()
+        print(f"fork-delta could not run: {exc}")
+        return 1
     print(f"## Fork-delta review ({len(flagged)} of {len(candidates)} files changed)")
     print()
     print(

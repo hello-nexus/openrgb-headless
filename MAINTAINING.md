@@ -7,12 +7,15 @@ improvements, and SDK protocol fixes for free.
 
 ## Branch layout
 
-- `main` — mirrors `upstream/master`. Should never have headless-specific
-  changes. Merging upstream goes into this branch first.
-- `headless` — the headless build. Branches off `main` and contains all the
+- `headless` (on `origin`) - the headless fork branch containing all GUI
   deletions, the rewritten `OpenRGB.pro`, the rewritten `startup/startup.cpp`,
-  and the headless `README.md` / `MAINTAINING.md`. CI publishes the binary from
-  this branch.
+  sync-gate files (`scripts/sync/`, `sync/`), and the headless `README.md` /
+  `MAINTAINING.md`. CI publishes binaries from this branch.
+- `up/master` (remote `up` = `https://gitlab.com/CalcProgrammer1/OpenRGB.git`) -
+  upstream OpenRGB. Upstream syncs merge directly from `up/master` (or an
+  upstream commit SHA) into a short-lived `upstream-sync/<YYYY-MM-DD>` branch
+  and land via pull request into `headless`. There is no `main` branch on
+  `origin`.
 
 ## Initial fork setup (already done)
 
@@ -37,17 +40,17 @@ Every sync goes through a branch `upstream-sync/<YYYY-MM-DD>` and a pull request
 into `headless`. Do not push sync merges directly to `headless`.
 
 ```bash
-git fetch upstream
+git fetch up
 git fetch origin
 
 # Check how many upstream commits are pending
-git rev-list --count origin/headless..upstream/master
+git rev-list --count origin/headless..up/master
 
 # 1. Create a sync branch from origin/headless
 git checkout -b upstream-sync/YYYY-MM-DD origin/headless
 
-# 2. Merge upstream (use <upstream-sha> instead of upstream/master if >30 commits are pending)
-git merge upstream/master
+# 2. Merge upstream (use <upstream-sha> instead of up/master if >30 commits are pending)
+git merge up/master
 # Resolve conflicts:
 #  - OpenRGB.pro almost always conflicts (we restructured it).
 #    Take both sides carefully: keep our headless edits, integrate any
@@ -57,9 +60,16 @@ git merge upstream/master
 #  - README.md / MAINTAINING.md - always take ours.
 #  - Any new files under qt/ that upstream added - `git rm` them and re-commit.
 
-# 3. Regenerate the sync lock files in the sync branch
+# 3. Regenerate the sync lock files in the sync branch.
+# Pass both the pre-sync (origin/headless) lock and the new lock so a detector
+# renamed upstream stays in required-detectors.txt and triggers the check.
 python3 scripts/sync/list-detectors.py > sync/detectors.lock
-python3 scripts/sync/required-detectors.py --service /path/to/nexus-service > sync/required-detectors.txt
+git show origin/headless:sync/detectors.lock > /tmp/base-detectors.lock
+python3 scripts/sync/required-detectors.py \
+  --service /path/to/nexus-service \
+  --lock /tmp/base-detectors.lock \
+  --lock sync/detectors.lock > sync/required-detectors.txt
+rm -f /tmp/base-detectors.lock
 python3 scripts/sync/check-required-detectors.py
 
 # 4. Build, run the test suite, and smoke-test locally
@@ -75,9 +85,6 @@ git add sync/detectors.lock sync/required-detectors.txt
 git commit -m "chore(sync): refresh detector lock files"
 git push -u origin upstream-sync/YYYY-MM-DD
 ```
-
-After the pull request merges into `headless`, fast-forward `main` to the merged
-upstream commit (`git checkout main && git merge --ff-only <upstream-sha> && git push origin main`).
 
 ## Files we own (always keep ours on conflict)
 
@@ -325,8 +332,9 @@ for the next unrelated wakeup and `join()` in `Shutdown()` hangs.
 
 The CI workflow at `.github/workflows/headless.yml` runs three jobs on every pull
 request and push to `headless`: `sync-gate`, `windows`, and `linux`. There is no
-macOS CI job; macOS (arm64) is built locally from source. Nothing merges to
-`headless` while any gate check is red.
+macOS CI job; macOS (arm64) is built locally from source. Branch protection on
+`headless` does not currently enforce required status checks, so the maintainer
+must verify that every gate check is green before merging a pull request.
 
 ### Gate checks and how to handle a red check
 
@@ -338,19 +346,26 @@ macOS CI job; macOS (arm64) is built locally from source. Nothing merges to
   the updated lock.
 - **Required detector names (`sync/required-detectors.txt`)**:
   `scripts/sync/check-required-detectors.py` fails if any detector name the Nexus
-  service depends on disappeared or was renamed. CI also shallow-clones
-  `hello-nexus/nexus-service` and checks that `sync/required-detectors.txt` is up to
-  date against it. If a required detector was renamed or removed upstream, either
-  restore compatibility in the fork or update `nexus-service` first before merging
-  the sync; if `nexus-service` added a new detector name, regenerate
-  `sync/required-detectors.txt` with
-  `python3 scripts/sync/required-detectors.py --service /path/to/nexus-service > sync/required-detectors.txt`
-  and commit it.
+  service depends on disappeared or was renamed, unless that name is explicitly
+  listed in `sync/acknowledged-removals.txt`. CI also shallow-clones
+  `hello-nexus/nexus-service` `main` at run time and builds the expected list
+  against both the base branch's lock and the branch's lock so renamed detectors
+  cannot silently drop out. Because the freshness check reads `nexus-service` `main`
+  live, an unrelated `nexus-service` commit that adds or removes a detector name can
+  turn this check red on an unrelated fork run; when that happens, regenerate
+  `sync/required-detectors.txt` against `nexus-service` `main` and commit it. If an
+  upstream sync renamed or removed a required detector, either restore compatibility
+  in the fork or add the old name to `sync/acknowledged-removals.txt` in the sync
+  pull request. An acknowledged removal means `nexus-service` must be updated for
+  the new detector name in the same submodule bump; remove the entry from
+  `sync/acknowledged-removals.txt` once `nexus-service` no longer references the old
+  name.
 - **Fork-delta review checklist (`scripts/sync/fork-delta.py`)**: on pull requests,
   CI compares the fork's patch against upstream before and after the merge and writes
   a Markdown checklist of every changed fork patch to the job summary. This step
-  always exits 0; go through every checked file in the job summary before merging to
-  confirm the merge did not silently drop or duplicate a fork patch.
+  exits 0 on normal output (and non-zero if `fork-delta.py` itself fails to run); go
+  through every listed file in the job summary before merging to confirm the merge
+  did not silently drop or duplicate a fork patch.
 - **Bundle file lists (`sync/bundle-windows-x64.txt`, `sync/bundle-linux-x64.txt`)**:
   after staging the bundle, both `windows` and `linux` jobs run
   `scripts/sync/check-bundle.py` to catch added or missing DLLs, PawnIO modules, or

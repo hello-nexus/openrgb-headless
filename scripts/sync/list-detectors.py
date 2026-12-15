@@ -194,7 +194,8 @@ def resolve_name(token: str, string_defines: dict[str, str]) -> str:
     if parts and re.fullmatch(r'(?:"(?:\\.|[^"\\])*"\s*)+', stripped):
         joined = "".join(parts)
         return joined.replace('\\"', '"').replace("\\\\", "\\")
-    return f"<{re.sub(r'\\s+', ' ', stripped)}>"
+    collapsed = re.sub(r"\s+", " ", stripped)
+    return f"<{collapsed}>"
 
 
 def parse_macro(

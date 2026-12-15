@@ -33,6 +33,9 @@ trap 'rm -rf "$TMP_BIN_DIR"' EXIT INT TERM
 
 PASS_COUNT=0
 FAIL_COUNT=0
+RAN_TESTS=""
+# Space-separated basenames of tests/*.cpp intentionally left out (add a one-line reason per entry).
+EXCLUDED_TESTS=""
 
 # Collect all headless build object files except the one holding main().
 HEADLESS_OBJS=""
@@ -48,6 +51,7 @@ done
 run_test() {
     name="$1"
     shift
+    RAN_TESTS="$RAN_TESTS ${name}.cpp"
     bin="$TMP_BIN_DIR/$name"
     build_log="$TMP_BIN_DIR/$name.build.log"
     run_log="$TMP_BIN_DIR/$name.run.log"
@@ -147,6 +151,19 @@ run_test PalitGPUv2DirectTest \
     "$CXX" -std=c++17 -pthread $INCPATH \
     "$REPO_ROOT/tests/PalitGPUv2DirectTest.cpp" \
     $HEADLESS_OBJS $LIBS
+
+# Ensure every tests/*.cpp file is either run above or explicitly listed in EXCLUDED_TESTS.
+for test_src in "$REPO_ROOT"/tests/*.cpp; do
+    [ -f "$test_src" ] || continue
+    base=$(basename -- "$test_src")
+    case " $RAN_TESTS $EXCLUDED_TESTS " in
+        *" $base "*) ;;
+        *)
+            echo "FAIL $base (not wired into tests/run-tests.sh or EXCLUDED_TESTS)"
+            FAIL_COUNT=$((FAIL_COUNT + 1))
+            ;;
+    esac
+done
 
 echo "Summary: $PASS_COUNT passed, $FAIL_COUNT failed"
 if [ "$FAIL_COUNT" -ne 0 ]; then
