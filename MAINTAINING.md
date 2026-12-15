@@ -391,7 +391,7 @@ On any normal fork commit that changes detector registrations or adds a test:
   and commit the updated lock.
 - **Compiled detector dumps (not committed)**: after building, the `linux` and
   `windows` jobs run the binary with `--dump-detectors` and upload the dump as
-  an artifact (`detectors-linux-jsonl` / `detectors-windows-jsonl`, kept 90
+  an artifact (`detectors-linux-jsonl` / `detectors-windows-jsonl`, kept 7
   days). Unlike `sync/detectors.lock`, a dump holds the compiler-resolved
   numeric IDs (so a changed `#define` constant is caught) and the exact per-OS
   `#ifdef` registration set. Each job then compares its dump against the dump of
