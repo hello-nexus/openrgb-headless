@@ -404,11 +404,11 @@ On any normal fork commit that changes detector registrations or adds a test:
   but builds the merge result, so its artifact is never used. With no such
   artifact, which includes a base whose push run is more than a day old because
   the artifact has expired, the job rebuilds the base commit and dumps it (this
-  roughly doubles the job time), and fails when the rebuild does not compile or cannot dump:
-  start a manual run with `base_sha` set to the last good commit to get the
-  comparison for the fixing commit. A manual run does not satisfy a required
-  check, so that fixing commit lands by an admin with the manual run as its
-  evidence. The comparison is left out in two cases
+  roughly doubles the job time), and fails when the rebuild does not compile or
+  cannot dump: start a manual run with `base_sha` set to the last good commit
+  to get the comparison for the fixing commit. A manual run does not satisfy a
+  required check, so that fixing commit lands by an admin with the manual run
+  as its evidence. The comparison is left out in two cases
   only, both stated on the run page: the base is the commit being built, or the
   base is listed in `sync/detector-comparison-start.txt` and its `cli.cpp` has
   no `--dump-detectors` (the last `headless` commit without the option; a
