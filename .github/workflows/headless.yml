@@ -253,17 +253,42 @@ jobs:
         env:
           EVENT_NAME: ${{ github.event_name }}
           PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PUSH_BEFORE_SHA: ${{ github.event.before }}
         run: |
-          $baseArgs = @()
-          if ($env:EVENT_NAME -eq 'pull_request' -and $env:PR_BASE_SHA) {
-            git fetch --no-tags --depth=1 origin $env:PR_BASE_SHA
+          $zeroSha = '0000000000000000000000000000000000000000'
+          $baseRef = ''
+          if ($env:EVENT_NAME -eq 'pull_request') {
+            if ($env:PR_BASE_SHA) {
+              git fetch --no-tags --depth=1 origin $env:PR_BASE_SHA
+              if ($LASTEXITCODE -ne 0) {
+                Write-Error "git fetch failed for PR base $env:PR_BASE_SHA"
+                exit 1
+              }
+              $baseRef = $env:PR_BASE_SHA
+            }
+          } elseif ($env:EVENT_NAME -eq 'push') {
+            if ($env:PUSH_BEFORE_SHA -and $env:PUSH_BEFORE_SHA -ne $zeroSha) {
+              git fetch --no-tags --depth=1 origin $env:PUSH_BEFORE_SHA
+              if ($LASTEXITCODE -ne 0) {
+                Write-Error "git fetch failed for push before SHA $env:PUSH_BEFORE_SHA"
+                exit 1
+              }
+              $baseRef = $env:PUSH_BEFORE_SHA
+            }
+          } else {
+            git fetch --no-tags --depth=1 origin headless
             if ($LASTEXITCODE -ne 0) {
-              Write-Error "git fetch failed for PR base $env:PR_BASE_SHA"
+              Write-Error "git fetch failed for origin/headless"
               exit 1
             }
-            git cat-file -e "$($env:PR_BASE_SHA):sync/detectors-windows.jsonl" 2>$null
+            $baseRef = 'FETCH_HEAD'
+          }
+          $baseArgs = @()
+          if ($baseRef) {
+            git cat-file -e "$($baseRef):sync/detectors-windows.jsonl" 2>$null
             if ($LASTEXITCODE -eq 0) {
-              python -c "import os, subprocess; out = subprocess.check_output(['git', 'show', os.environ['PR_BASE_SHA'] + ':sync/detectors-windows.jsonl']); open('base-detectors-windows.jsonl', 'wb').write(out)"
+              $env:BASE_REF = $baseRef
+              python -c "import os, subprocess; out = subprocess.check_output(['git', 'show', os.environ['BASE_REF'] + ':sync/detectors-windows.jsonl']); open('base-detectors-windows.jsonl', 'wb').write(out)"
               if ($LASTEXITCODE -ne 0) {
                 Write-Error "failed to extract base sync/detectors-windows.jsonl"
                 exit 1
@@ -362,15 +387,33 @@ jobs:
         env:
           EVENT_NAME: ${{ github.event_name }}
           PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PUSH_BEFORE_SHA: ${{ github.event.before }}
         run: |
           set -euo pipefail
+          ZERO_SHA="0000000000000000000000000000000000000000"
+          BASE_REF=""
+          case "$EVENT_NAME" in
+            pull_request)
+              if [ -n "$PR_BASE_SHA" ]; then
+                git fetch --no-tags --depth=1 origin "$PR_BASE_SHA"
+                BASE_REF="$PR_BASE_SHA"
+              fi
+              ;;
+            push)
+              if [ -n "$PUSH_BEFORE_SHA" ] && [ "$PUSH_BEFORE_SHA" != "$ZERO_SHA" ]; then
+                git fetch --no-tags --depth=1 origin "$PUSH_BEFORE_SHA"
+                BASE_REF="$PUSH_BEFORE_SHA"
+              fi
+              ;;
+            *)
+              git fetch --no-tags --depth=1 origin headless
+              BASE_REF="FETCH_HEAD"
+              ;;
+          esac
           BASE_ARGS=()
-          if [ "$EVENT_NAME" = "pull_request" ] && [ -n "$PR_BASE_SHA" ]; then
-            git fetch --no-tags --depth=1 origin "$PR_BASE_SHA"
-            if git cat-file -e "${PR_BASE_SHA}:sync/detectors-linux.jsonl" 2>/dev/null; then
-              git show "${PR_BASE_SHA}:sync/detectors-linux.jsonl" > /tmp/base-detectors-linux.jsonl
-              BASE_ARGS=(--baseline /tmp/base-detectors-linux.jsonl)
-            fi
+          if [ -n "$BASE_REF" ] && git cat-file -e "${BASE_REF}:sync/detectors-linux.jsonl" 2>/dev/null; then
+            git show "${BASE_REF}:sync/detectors-linux.jsonl" > /tmp/base-detectors-linux.jsonl
+            BASE_ARGS=(--baseline /tmp/base-detectors-linux.jsonl)
           fi
           if [ "${#BASE_ARGS[@]}" -eq 0 ] && [ -f sync/detectors-linux.jsonl ]; then
             BASE_ARGS=(--baseline sync/detectors-linux.jsonl)
