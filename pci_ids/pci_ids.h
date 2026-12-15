@@ -867,6 +867,7 @@
 #define MSI_RTX4060_GAMING_X_NV_EDITION_8G_SUB_DEV              0x5164
 #define MSI_RTX4060TI_GAMING_X_8G_SUB_DEV                       0x5152
 #define MSI_RTX4060TI_GAMING_X_16G_SLIM_WHITE_SUB_DEV           0x5171
+#define MSI_RTX4060TI_GAMING_X_16G_SLIM_SUB_DEV                 0x5170
 #define MSI_RTX4060TI_GAMING_X_16G_SUB_DEV                      0x5172
 #define MSI_RTX4070_GAMING_X_TRIO_SUB_DEV                       0x5136
 #define MSI_RTX4070S_GAMING_X_SLIM_SUB_DEV                      0x513F
@@ -1014,6 +1015,7 @@
 #define POWERCOLOR_RED_DEVIL_RX6750XT_SUB_DEV                   0x2419
 #define POWERCOLOR_RED_DEVIL_RX6950XT_SUB_DEV                   0x2420
 
+#define POWERCOLOR_RED_DEVIL_RX7800XT_SUB_DEV                   0x2427
 #define POWERCOLOR_RED_DEVIL_RX7900XTX_SUB_DEV                  0x2422
 
 #define POWERCOLOR_RED_DEVIL_RX9070XT_SUB_DEV                   0x2435

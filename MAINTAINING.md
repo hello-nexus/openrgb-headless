@@ -359,13 +359,27 @@ add its `kind` and ID field names to `KIND_ID_FIELDS` in both
 
 **Upstream PR candidate:** Maybe.
 
+## Held upstream changes
+
+Upstream changes this fork deliberately does not carry yet. Each entry names the commit on our branch that holds it out. Reverting that commit takes the upstream change when ready, except where the entry says otherwise.
+
+- **`8e12f5b6` (MSIMotherboard761Controller: Gen1 port init, JRGB1, and hardware modes):** Held out by `8d9ae735`. Adds `EnsureGen1Ready()` HID writes on the first `Update()` for all MSI 761 boards, switches MS-7E83 to per-LED mode with JRGB1, and adds hardware modes; waits for a hardware test on real MSI 761 boards before taking.
+- **`53edb1e3` (NollieController: Nollie 8 Plus moved from HID to USB CDC serial):** Held out by `4248310b` (the rest of `53edb1e3` for Nollie 16 Plus and NollieOS 3 serial controllers is kept). `nexus-service` has no native driver for Nollie 8 Plus (`0x3A59:0x92A8`), so moving it off HID would drop detection for existing HID firmware users. Upstream comments in `NollieDevices.cpp` and `NollieCDCController.cpp` still list Nollie 8 Plus under the serial controller; in this fork no serial detector is registered for it.
+- **`efb08570` (MSIGPUv2Controller: `"MSI GeForce RTX 5060 Ti 8G Gaming Trio OC"`, `0x5360`):** Held out by `556c73d2`. Duplicates our existing `"MSI GeForce RTX 5060 Ti Gaming Trio OC"` (`MSI_RTX5060TI_GAMING_TRIO_OC_SUB_DEV`, `0x5360`) on the same PCI ID and I2C address `0x68`. Do not take this one by reverting `556c73d2`: that would register the card twice. To follow upstream's name, remove our registration and define in the same commit that restores upstream's.
+- **`a4244aba` (GigabyteRGBFusion2USBController: IT5711 LED10/LED11 counts, lid-keyed defaults, and ambiguous-board generic fallback):** Held out by `f0940220`. Saved per-zone state in `nexus-service` is keyed by zone position and would shift onto wrong zones for the boards that fall back to the generic layout, fixed single-LED zones switching to multi-LED direct strips lack hardware verification, and grown zones require the service to ignore stale saved counts on fixed zones first.
+
 ## Verifying after a merge
 
 The CI workflow at `.github/workflows/headless.yml` runs three jobs on every pull
 request and push to `headless`: `sync-gate`, `windows`, and `linux`. There is no
 macOS CI job; macOS (arm64) is built locally from source. Branch protection on
-`headless` does not currently enforce required status checks, so the maintainer
-must verify that every gate check is green before merging a pull request.
+`headless` enforces `sync-gate`, `windows`, and `linux` as required status checks
+(repository admins can still bypass).
+
+On any normal fork commit that changes detector registrations or adds a test:
+- Regenerate `sync/detectors.lock` (`python3 scripts/sync/list-detectors.py > sync/detectors.lock`) and commit it.
+- Regenerate `sync/detectors-linux.jsonl` and `sync/detectors-windows.jsonl` from the `detectors-linux-jsonl` and `detectors-windows-jsonl` CI artifacts (or locally with `--dump-detectors` on that OS) and commit them.
+- Wire every new `tests/*.cpp` file into `tests/run-tests.sh` (unwired files fail the test runner).
 
 ### Gate checks and how to handle a red check
 
