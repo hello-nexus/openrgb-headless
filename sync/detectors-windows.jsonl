@@ -136,6 +136,7 @@
 {"bus":-1,"enabled_by_default":true,"interface":-1,"kind":"hid","name":"ASUS ROG Strix XG27AQM","pid":6587,"usage":1,"usage_page":65440,"vid":2821}
 {"bus":-1,"enabled_by_default":true,"interface":-1,"kind":"hid","name":"ASUS ROG Strix XG27W","pid":6451,"usage":1,"usage_page":65440,"vid":2821}
 {"bus":-1,"enabled_by_default":true,"interface":-1,"kind":"hid","name":"ASUS ROG Strix XG32VC","pid":6504,"usage":1,"usage_page":65440,"vid":2821}
+{"bus":-1,"enabled_by_default":true,"interface":-1,"kind":"hid","name":"ASUS ROG Strix XG32VQ","pid":6254,"usage":1,"usage_page":65440,"vid":2821}
 {"bus":-1,"enabled_by_default":true,"interface":0,"kind":"hid","name":"ASUS ROG Throne","pid":6361,"usage":-1,"usage_page":-1,"vid":2821}
 {"bus":-1,"enabled_by_default":true,"interface":0,"kind":"hid","name":"ASUS ROG Throne QI","pid":6341,"usage":-1,"usage_page":-1,"vid":2821}
 {"bus":-1,"enabled_by_default":true,"interface":0,"kind":"hid","name":"ASUS ROG Throne QI GUNDAM","pid":6548,"usage":-1,"usage_page":-1,"vid":2821}
@@ -161,6 +162,7 @@
 {"bus":-1,"enabled_by_default":true,"interface":1,"kind":"hid","name":"Akko 3068B Plus / Dukharo VN66 (Vendor)","pid":16387,"usage":-1,"usage_page":65535,"vid":12625}
 {"bus":-1,"enabled_by_default":true,"interface":0,"kind":"hid","name":"Akko 3068B Plus / PC75B Plus","pid":16387,"usage":-1,"usage_page":-1,"vid":12625}
 {"bus":-1,"enabled_by_default":true,"interface":-1,"kind":"hid","name":"Alienware AW3225QF","pid":4115,"usage":-1,"usage_page":-1,"vid":6268}
+{"bus":-1,"enabled_by_default":true,"interface":-1,"kind":"hid","name":"Alienware AW3226Q","pid":4128,"usage":218,"usage_page":65498,"vid":6268}
 {"bus":-1,"enabled_by_default":true,"interface":-1,"kind":"hid","name":"Alienware AW3423DWF","pid":4110,"usage":-1,"usage_page":-1,"vid":6268}
 {"bus":-1,"enabled_by_default":true,"interface":2,"kind":"hid","name":"Alienware AW410K","pid":6504,"usage":1,"usage_page":65280,"vid":1266}
 {"bus":-1,"enabled_by_default":true,"interface":2,"kind":"hid","name":"Alienware AW510K","pid":6192,"usage":1,"usage_page":65280,"vid":1266}
@@ -423,6 +425,7 @@
 {"bus":-1,"enabled_by_default":true,"interface":1,"kind":"hid","name":"EVision Keyboard 0C45:652F","pid":25903,"usage":-1,"usage_page":65308,"vid":3141}
 {"bus":-1,"enabled_by_default":true,"interface":1,"kind":"hid","name":"EVision Keyboard 0C45:7672","pid":30322,"usage":-1,"usage_page":65308,"vid":3141}
 {"bus":-1,"enabled_by_default":true,"interface":1,"kind":"hid","name":"EVision Keyboard 0C45:7698","pid":30360,"usage":-1,"usage_page":65308,"vid":3141}
+{"bus":-1,"enabled_by_default":true,"interface":1,"kind":"hid","name":"EVision Keyboard 0C45:8513","pid":34067,"usage":-1,"usage_page":65308,"vid":3141}
 {"bus":-1,"enabled_by_default":true,"interface":1,"kind":"hid","name":"EVision Keyboard 0C45:8520","pid":34080,"usage":-1,"usage_page":65308,"vid":3141}
 {"bus":-1,"enabled_by_default":true,"interface":1,"kind":"hid","name":"EVision Keyboard 320F:5000","pid":20480,"usage":-1,"usage_page":65308,"vid":12815}
 {"bus":-1,"enabled_by_default":true,"interface":1,"kind":"hid","name":"EVision Keyboard 320F:502A","pid":20522,"usage":-1,"usage_page":65308,"vid":12815}
@@ -981,6 +984,7 @@
 {"bus":-1,"enabled_by_default":true,"interface":2,"kind":"hid","name":"Razer Ornata V3 TKL","pid":675,"usage":2,"usage_page":1,"vid":5426}
 {"bus":-1,"enabled_by_default":true,"interface":2,"kind":"hid","name":"Razer Ornata V3 X","pid":660,"usage":2,"usage_page":1,"vid":5426}
 {"bus":-1,"enabled_by_default":true,"interface":2,"kind":"hid","name":"Razer Ornata V3 X Rev2","pid":674,"usage":2,"usage_page":1,"vid":5426}
+{"bus":-1,"enabled_by_default":true,"interface":0,"kind":"hid","name":"Razer Raptor 27 (165 Hz)","pid":3880,"usage":1,"usage_page":12,"vid":5426}
 {"bus":-1,"enabled_by_default":true,"interface":-1,"kind":"hid","name":"Razer Seiren Emote","pid":3867,"usage":1,"usage_page":12,"vid":5426}
 {"bus":-1,"enabled_by_default":true,"interface":0,"kind":"hid","name":"Razer Strider Chroma","pid":3077,"usage":2,"usage_page":1,"vid":5426}
 {"bus":-1,"enabled_by_default":true,"interface":2,"kind":"hid","name":"Razer Tartarus Chroma","pid":520,"usage":2,"usage_page":1,"vid":5426}
@@ -1026,6 +1030,7 @@
 {"bus":-1,"enabled_by_default":true,"interface":3,"kind":"hid","name":"Roccat Kone XP","pid":11403,"usage":1,"usage_page":65281,"vid":7805}
 {"bus":-1,"enabled_by_default":true,"interface":0,"kind":"hid","name":"Roccat Kone XTD","pid":11810,"usage":0,"usage_page":11,"vid":7805}
 {"bus":-1,"enabled_by_default":true,"interface":0,"kind":"hid","name":"Roccat Kova","pid":11502,"usage":0,"usage_page":11,"vid":7805}
+{"bus":-1,"enabled_by_default":true,"interface":0,"kind":"hid","name":"Roccat Kova White","pid":11503,"usage":0,"usage_page":11,"vid":7805}
 {"bus":-1,"enabled_by_default":true,"interface":1,"kind":"hid","name":"Roccat Magma","pid":12580,"usage":-1,"usage_page":65281,"vid":7805}
 {"bus":-1,"enabled_by_default":true,"interface":1,"kind":"hid","name":"Roccat Magma Mini","pid":27040,"usage":-1,"usage_page":65281,"vid":7805}
 {"bus":-1,"enabled_by_default":true,"interface":1,"kind":"hid","name":"Roccat Pyro","pid":12620,"usage":-1,"usage_page":65281,"vid":7805}
@@ -1966,6 +1971,7 @@
 {"dev_id":10370,"enabled_by_default":true,"i2c_addr":104,"kind":"i2c_pci","name":"MSI GeForce RTX 4060 Gaming X","subdev_id":20832,"subven_id":5218,"ven_id":4318}
 {"dev_id":10370,"enabled_by_default":true,"i2c_addr":104,"kind":"i2c_pci","name":"MSI GeForce RTX 4060 Gaming X NV Edition","subdev_id":20836,"subven_id":5218,"ven_id":4318}
 {"dev_id":10245,"enabled_by_default":true,"i2c_addr":104,"kind":"i2c_pci","name":"MSI GeForce RTX 4060 Ti 16GB Gaming X","subdev_id":20850,"subven_id":5218,"ven_id":4318}
+{"dev_id":10245,"enabled_by_default":true,"i2c_addr":104,"kind":"i2c_pci","name":"MSI GeForce RTX 4060 Ti 16GB Gaming X Slim","subdev_id":20848,"subven_id":5218,"ven_id":4318}
 {"dev_id":10245,"enabled_by_default":true,"i2c_addr":104,"kind":"i2c_pci","name":"MSI GeForce RTX 4060 Ti 16GB Gaming X Slim White","subdev_id":20849,"subven_id":5218,"ven_id":4318}
 {"dev_id":10243,"enabled_by_default":true,"i2c_addr":104,"kind":"i2c_pci","name":"MSI GeForce RTX 4060 Ti Gaming X","subdev_id":20818,"subven_id":5218,"ven_id":4318}
 {"dev_id":10118,"enabled_by_default":true,"i2c_addr":104,"kind":"i2c_pci","name":"MSI GeForce RTX 4070 Gaming X Slim","subdev_id":20799,"subven_id":5218,"ven_id":4318}
@@ -2109,6 +2115,7 @@
 {"dev_id":29615,"enabled_by_default":true,"i2c_addr":34,"kind":"i2c_pci","name":"PowerColor Red Devil RX6900XT","subdev_id":9224,"subven_id":5260,"ven_id":4098}
 {"dev_id":29631,"enabled_by_default":true,"i2c_addr":34,"kind":"i2c_pci","name":"PowerColor Red Devil RX6900XT","subdev_id":9224,"subven_id":5260,"ven_id":4098}
 {"dev_id":29615,"enabled_by_default":true,"i2c_addr":34,"kind":"i2c_pci","name":"PowerColor Red Devil RX6900XT Ultimate","subdev_id":9236,"subven_id":5260,"ven_id":4098}
+{"dev_id":29822,"enabled_by_default":true,"i2c_addr":34,"kind":"i2c_pci","name":"PowerColor Red Devil RX7800XT","subdev_id":9255,"subven_id":5260,"ven_id":4098}
 {"dev_id":29772,"enabled_by_default":true,"i2c_addr":34,"kind":"i2c_pci","name":"PowerColor Red Devil RX7900XTX","subdev_id":9250,"subven_id":5260,"ven_id":4098}
 {"dev_id":30032,"enabled_by_default":true,"i2c_addr":34,"kind":"i2c_pci","name":"PowerColor Red Devil RX9070","subdev_id":9270,"subven_id":5260,"ven_id":4098}
 {"dev_id":30032,"enabled_by_default":true,"i2c_addr":34,"kind":"i2c_pci","name":"PowerColor Red Devil RX9070XT","subdev_id":9269,"subven_id":5260,"ven_id":4098}
@@ -2220,4 +2227,9 @@
 {"enabled_by_default":true,"kind":"usb_serial","name":"HYTE Nexus Portal NP50","pid":2305,"vid":13314}
 {"enabled_by_default":true,"kind":"usb_serial","name":"HYTE THICC Q60","pid":1024,"vid":13314}
 {"enabled_by_default":true,"kind":"usb_serial","name":"NZXT Hue+","pid":223,"vid":1240}
+{"enabled_by_default":true,"kind":"usb_serial","name":"Nollie 16 Plus","pid":13109,"vid":14937}
+{"enabled_by_default":true,"kind":"usb_serial","name":"Nollie 16CH OS3","pid":10774,"vid":14937}
+{"enabled_by_default":true,"kind":"usb_serial","name":"Nollie 1CH OS3","pid":10753,"vid":14937}
+{"enabled_by_default":true,"kind":"usb_serial","name":"Nollie 32CH OS3","pid":10802,"vid":14937}
+{"enabled_by_default":true,"kind":"usb_serial","name":"Nollie 8CH OS3","pid":10760,"vid":14937}
 {"enabled_by_default":true,"kind":"usb_serial","name":"Skydimo Serial","pid":29987,"vid":6790}
