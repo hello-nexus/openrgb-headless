@@ -152,6 +152,13 @@ run_test PalitGPUv2DirectTest \
     "$REPO_ROOT/tests/PalitGPUv2DirectTest.cpp" \
     $HEADLESS_OBJS $LIBS
 
+# 9. CorsairPeripheralV2DpiTest (standalone)
+run_test CorsairPeripheralV2DpiTest \
+    "$CXX" -std=c++17 \
+    -I "$REPO_ROOT/Controllers/CorsairPeripheralV2Controller" \
+    "$REPO_ROOT/tests/CorsairPeripheralV2DpiTest.cpp" \
+    "$REPO_ROOT/Controllers/CorsairPeripheralV2Controller/CorsairPeripheralV2Dpi.cpp"
+
 # Ensure every tests/*.cpp file is either run above or explicitly listed in EXCLUDED_TESTS.
 for test_src in "$REPO_ROOT"/tests/*.cpp; do
     [ -f "$test_src" ] || continue
