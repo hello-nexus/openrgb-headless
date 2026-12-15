@@ -16,6 +16,7 @@
 #include <cstdint>
 #include <set>
 #include <string>
+#include <vector>
 #include <nlohmann/json.hpp>
 
 /*---------------------------------------------------------*\
@@ -94,6 +95,47 @@ static inline unsigned int NexusGracefulExitReleaseReserveMs(const nexus_gracefu
 static inline bool NexusShouldReleaseControllerOnExit(bool release_all, bool controller_release_on_drain_exit)
 {
     return(release_all || controller_release_on_drain_exit);
+}
+
+/*---------------------------------------------------------*\
+| Partitions controllers into those to delete on exit and   |
+|   those kept untouched, plus kept_paths: non-empty HID    |
+|   detection paths still owned by a kept controller so a   |
+|   released device on the same path does not drop it from  |
+|   held-devices.json.                                      |
+\*---------------------------------------------------------*/
+template<typename T, typename ShouldReleaseFn, typename GetPathFn>
+static inline void NexusPartitionControllersForExit(
+    const std::vector<T>&   controllers,
+    bool                    release_all,
+    ShouldReleaseFn         should_release,
+    GetPathFn               get_path,
+    std::vector<T>&         to_release,
+    std::vector<T>&         remaining,
+    std::set<std::string>&  kept_paths)
+{
+    to_release.clear();
+    remaining.clear();
+    kept_paths.clear();
+
+    for(const T& controller : controllers)
+    {
+        if(NexusShouldReleaseControllerOnExit(release_all, should_release(controller)))
+        {
+            to_release.push_back(controller);
+        }
+        else
+        {
+            remaining.push_back(controller);
+
+            std::string path = get_path(controller);
+
+            if(!path.empty())
+            {
+                kept_paths.insert(path);
+            }
+        }
+    }
 }
 
 /*---------------------------------------------------------*\

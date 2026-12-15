@@ -2011,42 +2011,35 @@ std::shared_ptr<ControllerReleaseProgress> DetectionManager::ReleaseControllersF
 #endif
 
         std::vector<RGBController *> rgb_controllers_copy;
+        std::vector<RGBController *> remaining;
         std::set<std::string>        kept_paths;
 
         RGBControllersMutex.lock();
-        if(release_all)
-        {
-            rgb_controllers_copy = rgb_controllers;
-            rgb_controllers.clear();
-        }
-        else
-        {
-            std::vector<RGBController *> remaining;
-
-            for(RGBController* rgb_controller : rgb_controllers)
-            {
-                if(NexusShouldReleaseControllerOnExit(false, rgb_controller->ReleaseOnDrainExit()))
-                {
-                    rgb_controllers_copy.push_back(rgb_controller);
-                }
-                else
-                {
-                    remaining.push_back(rgb_controller);
-
-                    if(!rgb_controller->detection_path.empty())
-                    {
-                        kept_paths.insert(rgb_controller->detection_path);
-                    }
-                }
-            }
-
-            rgb_controllers.swap(remaining);
-        }
+        NexusPartitionControllersForExit(
+            rgb_controllers,
+            release_all,
+            [](RGBController* c) { return(c->ReleaseOnDrainExit()); },
+            [](RGBController* c) { return(c->detection_path); },
+            rgb_controllers_copy,
+            remaining,
+            kept_paths);
+        rgb_controllers.swap(remaining);
         RGBControllersMutex.unlock();
 
-        if(release_all)
+        /*-------------------------------------------------*\
+        | Always notify ResourceManager before deleting so  |
+        |   ResourceManager::UpdateDeviceList and           |
+        |   NetworkServer::SetControllers drop the removed  |
+        |   pointers and take the exclusive                 |
+        |   controller_ids_mutex lock to drain in-flight    |
+        |   client handlers. SignalDeviceListUpdated        |
+        |   returns early under exit_release_started.       |
+        \*-------------------------------------------------*/
+        if(release_all || !rgb_controllers_copy.empty())
         {
-            SignalUpdate(DETECTIONMANAGER_UPDATE_REASON_RGBCONTROLLER_LIST_CLEARED);
+            SignalUpdate(release_all
+                ? DETECTIONMANAGER_UPDATE_REASON_RGBCONTROLLER_LIST_CLEARED
+                : DETECTIONMANAGER_UPDATE_REASON_RGBCONTROLLER_UNREGISTERED);
         }
 
         std::map<std::string, std::vector<RGBController *>> groups;
