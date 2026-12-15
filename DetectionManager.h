@@ -349,6 +349,7 @@ private:
     std::vector<ExitReleaseHookFunction>        exit_release_hooks;
     std::mutex                                  ExitReleaseHooksMutex;
     static std::atomic<bool>                    releasing_for_exit;
+    static std::atomic<bool>                    releasing_all_for_exit;
     std::atomic<unsigned int>                   registration_count;
 
     /*-----------------------------------------------------*\

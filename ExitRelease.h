@@ -88,6 +88,16 @@ static inline unsigned int NexusGracefulExitReleaseReserveMs(const nexus_gracefu
 }
 
 /*---------------------------------------------------------*\
+| Whether a graceful exit enters controller release: either |
+|   full release was requested or a controller with         |
+|   ReleaseOnDrainExit() (Corsair V2 mouse) is registered.  |
+\*---------------------------------------------------------*/
+static inline bool NexusNeedsExitRelease(bool release_all, bool has_drain_exit_release)
+{
+    return(release_all || has_drain_exit_release);
+}
+
+/*---------------------------------------------------------*\
 | Whether a controller is deleted during graceful exit:     |
 |   every controller on a full release, or only controllers |
 |   that must hand back hardware mode on every exit.        |
@@ -95,6 +105,18 @@ static inline unsigned int NexusGracefulExitReleaseReserveMs(const nexus_gracefu
 static inline bool NexusShouldReleaseControllerOnExit(bool release_all, bool controller_release_on_drain_exit)
 {
     return(release_all || controller_release_on_drain_exit);
+}
+
+/*---------------------------------------------------------*\
+| Whether a controller arriving late during an exit release |
+|   is deleted on registration instead of being registered. |
+|   On a selective drain exit only controllers that must    |
+|   hand back on drain exit are released; non-mouse devices |
+|   are left untouched as before this branch.               |
+\*---------------------------------------------------------*/
+static inline bool NexusShouldReleaseLateController(bool releasing_for_exit, bool releasing_all_for_exit, bool controller_release_on_drain_exit)
+{
+    return(releasing_for_exit && NexusShouldReleaseControllerOnExit(releasing_all_for_exit, controller_release_on_drain_exit));
 }
 
 /*---------------------------------------------------------*\

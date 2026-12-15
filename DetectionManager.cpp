@@ -493,7 +493,7 @@ void DetectionManager::RegisterRGBController(RGBController *rgb_controller, cons
     | is deleted at once so its destructor hands the device |
     | back instead of taking it again                       |
     \*-----------------------------------------------------*/
-    if(releasing_for_exit.load())
+    if(NexusShouldReleaseLateController(releasing_for_exit.load(), releasing_all_for_exit.load(), rgb_controller->ReleaseOnDrainExit()))
     {
         LOG_INFO("[%s] Releasing %s instead of registering it, the daemon is exiting", DETECTIONMANAGER, rgb_controller->GetName().c_str());
 
@@ -1959,6 +1959,7 @@ void DetectionManager::ProcessCleanup()
 }
 
 std::atomic<bool> DetectionManager::releasing_for_exit(false);
+std::atomic<bool> DetectionManager::releasing_all_for_exit(false);
 
 bool DetectionManager::IsReleasingForExit()
 {
@@ -1970,10 +1971,12 @@ std::shared_ptr<ControllerReleaseProgress> DetectionManager::ReleaseControllersF
     std::shared_ptr<ControllerReleaseProgress> progress = std::make_shared<ControllerReleaseProgress>();
 
     /*-----------------------------------------------------*\
-    | Set first: from here a controller that a watcher or   |
-    | detector still builds is deleted, not registered, so  |
-    | nothing takes a device back after its release         |
+    | Set release_all before releasing_for_exit: from here  |
+    | a late controller is deleted on registration only     |
+    | when full release is active or the controller         |
+    | requires drain-exit hand-back (Corsair V2 mice).      |
     \*-----------------------------------------------------*/
+    releasing_all_for_exit = release_all;
     releasing_for_exit = true;
 
     std::thread([this, progress, deadline, release_all]()

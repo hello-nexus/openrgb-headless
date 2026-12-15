@@ -3368,14 +3368,13 @@ NetPacketStatus NetworkServer::ProcessRequest_NexusGracefulExit(NetworkClientInf
     nexus_graceful_exit_request request             = NexusParseGracefulExitRequest(data_ptr, data_size, NEXUS_GRACEFUL_EXIT_DEFAULT_BUDGET_MS, NEXUS_GRACEFUL_EXIT_MIN_BUDGET_MS, NEXUS_GRACEFUL_EXIT_MAX_BUDGET_MS);
     unsigned int                budget_ms           = request.budget_ms;
     bool                        release             = (request.flags & NEXUS_GRACEFUL_EXIT_FLAG_RELEASE_CONTROLLERS) != 0;
-    bool                        detecting           = DetectionManager::get()->GetDetectionPercent() < 100;
-    bool                        release_required    = !release && (HasDrainExitReleaseControllers() || detecting);
+    bool                        release_required    = !release && HasDrainExitReleaseControllers();
 
     /*-----------------------------------------------------*\
-    | With a full release, a controller that requires       |
-    | hand-back on drain exit (Corsair V2 mice), or an      |
-    | active detection pass that may register one during    |
-    | the drain, keep half the budget for the release.      |
+    | With a full release or a controller that requires     |
+    | hand-back on drain exit (Corsair V2 mice), keep half  |
+    | the budget for the release. Without either, drain has |
+    | the full budget and the exit path is unchanged.       |
     \*-----------------------------------------------------*/
     unsigned int                            release_reserve_ms  = NexusGracefulExitReleaseReserveMs(request, release_required);
     std::chrono::steady_clock::time_point   exit_deadline       = std::chrono::steady_clock::now() + std::chrono::milliseconds(budget_ms);
@@ -3492,19 +3491,13 @@ NetPacketStatus NetworkServer::ProcessRequest_NexusGracefulExit(NetworkClientInf
     int exit_code = drained ? 0 : 3;
 
     /*-----------------------------------------------------*\
-    | Re-check after the drain: a detection pass or hotplug |
-    | may have registered a Corsair V2 mouse while draining.|
-    | On a drain-only exit with budget left, always quiesce |
-    | detection/hotplug via ReleaseControllersBeforeExit    |
-    | before partitioning; if the budget already expired    |
-    | and nothing requires release, keep the drain code.    |
+    | Re-check after the drain so a Corsair V2 mouse        |
+    | registered during the drain is still released, while  |
+    | a PC with no Corsair V2 mouse never enters            |
+    | ReleaseControllersBeforeExit and keeps the exact      |
+    | pre-branch drain-only exit path.                      |
     \*-----------------------------------------------------*/
-    bool needs_release = release
-        || HasDrainExitReleaseControllers()
-        || (DetectionManager::get()->GetDetectionPercent() < 100)
-        || (std::chrono::steady_clock::now() < exit_deadline);
-
-    if(needs_release)
+    if(NexusNeedsExitRelease(release, HasDrainExitReleaseControllers()))
     {
         exit_code = ReleaseControllersBeforeExit(exit_deadline, exit_code, release);
     }

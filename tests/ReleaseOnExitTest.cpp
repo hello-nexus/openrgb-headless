@@ -405,6 +405,15 @@ static void TestDrainExitSelectiveRelease()
     CHECK(NexusGracefulExitReleaseReserveMs(request, true) == 875);
 
     /*-----------------------------------------------------*\
+    | Exit release entry decision: a PC with no Corsair V2  |
+    | mouse on a drain-only exit never enters release       |
+    \*-----------------------------------------------------*/
+    CHECK(!NexusNeedsExitRelease(false, false));
+    CHECK(NexusNeedsExitRelease(false, true));
+    CHECK(NexusNeedsExitRelease(true, false));
+    CHECK(NexusNeedsExitRelease(true, true));
+
+    /*-----------------------------------------------------*\
     | Selective drain exit releases only controllers whose  |
     | ReleaseOnDrainExit() is true (Corsair V2 mice); full  |
     | release still releases every controller               |
@@ -413,6 +422,19 @@ static void TestDrainExitSelectiveRelease()
     CHECK(!NexusShouldReleaseControllerOnExit(false, false));
     CHECK(NexusShouldReleaseControllerOnExit(true, false));
     CHECK(NexusShouldReleaseControllerOnExit(true, true));
+
+    /*-----------------------------------------------------*\
+    | Late controller registration during exit release:     |
+    | selective release drops only late Corsair V2 mice and |
+    | leaves late non-mouse devices untouched               |
+    \*-----------------------------------------------------*/
+    CHECK(!NexusShouldReleaseLateController(false, false, false));
+    CHECK(!NexusShouldReleaseLateController(false, false, true));
+    CHECK(!NexusShouldReleaseLateController(false, true, false));
+    CHECK(!NexusShouldReleaseLateController(true, false, false));
+    CHECK(NexusShouldReleaseLateController(true, false, true));
+    CHECK(NexusShouldReleaseLateController(true, true, false));
+    CHECK(NexusShouldReleaseLateController(true, true, true));
 
     /*-----------------------------------------------------*\
     | Selective partition splits released mice from kept    |
