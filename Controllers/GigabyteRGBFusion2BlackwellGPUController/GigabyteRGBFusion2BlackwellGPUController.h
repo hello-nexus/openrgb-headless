@@ -9,6 +9,7 @@
 
 #pragma once
 
+#include <chrono>
 #include <string>
 #include "i2c_smbus.h"
 #include "RGBController.h"
@@ -86,8 +87,24 @@ public:
 
     void            SetZone(uint8_t zone, uint8_t mode, fusion2_config zone_config);
     void            SetMode(uint8_t type, uint8_t zone, uint8_t mode, fusion2_config zone_config);
+    void            ResendAllZones();
+
+    /*---------------------------------------------------------*\
+    | An unchanged zone is still resent after this long, so a   |
+    | card whose state another program or a reset changed       |
+    | recovers                                                  |
+    \*---------------------------------------------------------*/
+    std::chrono::steady_clock::duration resend_unchanged_after = std::chrono::seconds(30);
 
 private:
+    /*---------------------------------------------------------*\
+    | Last packet written per zone; an identical one is skipped |
+    | because each 64-byte write holds the I2C bus for several  |
+    | milliseconds                                              |
+    \*---------------------------------------------------------*/
+    uint8_t         last_zone_pkt[RGB_FUSION_2_BLACKWELL_GPU_NUMBER_OF_ZONES][64];
+    bool            last_zone_pkt_valid[RGB_FUSION_2_BLACKWELL_GPU_NUMBER_OF_ZONES] = {};
+    std::chrono::steady_clock::time_point last_zone_write[RGB_FUSION_2_BLACKWELL_GPU_NUMBER_OF_ZONES];
     i2c_smbus_interface*    bus;
     rgb_fusion_dev_id       dev;
     std::string             name;

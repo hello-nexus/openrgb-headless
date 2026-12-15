@@ -8,6 +8,7 @@
 \*---------------------------------------------------------*/
 
 #include <chrono>
+#include <cstring>
 #include <thread>
 #include "GigabyteRGBFusion2BlackwellGPUController.h"
 #include "GigabyteRGBFusion2BlackwellGPUDefinitions.h"
@@ -88,7 +89,38 @@ void RGBFusion2BlackwellGPUController::SetMode(uint8_t type, uint8_t zone, uint8
         }
     }
 
-    bus->i2c_write_block(dev, sizeof(zone_pkt), zone_pkt);
+    if(zone >= RGB_FUSION_2_BLACKWELL_GPU_NUMBER_OF_ZONES)
+    {
+        bus->i2c_write_block(dev, sizeof(zone_pkt), zone_pkt);
+        return;
+    }
+
+    const std::chrono::steady_clock::time_point now = std::chrono::steady_clock::now();
+    if(last_zone_pkt_valid[zone]
+    && memcmp(last_zone_pkt[zone], zone_pkt, sizeof(zone_pkt)) == 0
+    && now - last_zone_write[zone] < resend_unchanged_after)
+    {
+        return;
+    }
+
+    /*---------------------------------------------------------*\
+    | A failed write leaves the zone uncached so the next frame |
+    | resends it                                                |
+    \*---------------------------------------------------------*/
+    last_zone_pkt_valid[zone] = bus->i2c_write_block(dev, sizeof(zone_pkt), zone_pkt) >= 0;
+    if(last_zone_pkt_valid[zone])
+    {
+        memcpy(last_zone_pkt[zone], zone_pkt, sizeof(zone_pkt));
+        last_zone_write[zone] = now;
+    }
+}
+
+void RGBFusion2BlackwellGPUController::ResendAllZones()
+{
+    for(int zone = 0; zone < RGB_FUSION_2_BLACKWELL_GPU_NUMBER_OF_ZONES; zone++)
+    {
+        last_zone_pkt_valid[zone] = false;
+    }
 }
 
 void RGBFusion2BlackwellGPUController::SetZone(uint8_t zone, uint8_t mode, fusion2_config zone_config)

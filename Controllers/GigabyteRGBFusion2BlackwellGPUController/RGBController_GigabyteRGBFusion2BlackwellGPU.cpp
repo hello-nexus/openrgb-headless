@@ -561,6 +561,7 @@ void RGBController_RGBFusion2BlackwellGPU::DeviceUpdateSingleLED(int /*led*/)
 
 void RGBController_RGBFusion2BlackwellGPU::DeviceUpdateMode()
 {
+    controller->ResendAllZones();
     DeviceUpdateLEDs();
 }
 
