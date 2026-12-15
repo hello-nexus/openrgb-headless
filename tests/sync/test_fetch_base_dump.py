@@ -44,15 +44,21 @@ def run(run_id, event="push", head_sha=BASE, path=WORKFLOW, repo=REPO):
 class FakeGh:
     """Stands in for the gh CLI: canned API replies and artifact contents per run."""
 
-    def __init__(self, runs=(), artifacts=None, commits=None, merge_bases=None):
+    def __init__(self, runs=(), artifacts=None, commits=None, merge_bases=None, cli_cpp=None):
         self.runs = list(runs)
         self.artifacts = artifacts or {}
         self.commits = commits or {}
         self.merge_bases = merge_bases or {}
+        self.cli_cpp = cli_cpp or {}
         self.calls = []
 
     def __call__(self, args):
         self.calls.append(list(args))
+        if args[0] == "api" and "/contents/cli.cpp?ref=" in args[-1]:
+            sha = args[-1].rsplit("=", 1)[1]
+            if sha not in self.cli_cpp:
+                raise fetch.GhError(f"gh api {args[-1]} failed: HTTP 404")
+            return self.cli_cpp[sha]
         if args[0] == "api":
             return json.dumps(self.api(args[-1]))
         if args[:2] == ["run", "download"]:
@@ -242,15 +248,37 @@ class Status(Harness):
         self.run_main(fake, "push", self.PUSH)
         self.assertFalse(any("/contents/" in p for p in fake.api_paths()))
 
-    def test_listed_start_commit_is_the_only_skipped_base_and_warns(self):
+    OLD_CLI = 'help_text += "--version";\n'
+    NEW_CLI = OLD_CLI + 'if(strcmp(argv[idx], "--dump-detectors") == 0)\n'
+
+    def test_listed_start_commit_without_the_option_is_the_only_skipped_base_and_warns(self):
         start = f"# comment\n{BASE}\n"
-        code, outputs, log = self.run_main(FakeGh(), "push", self.PUSH, start=start)
+        fake = FakeGh(cli_cpp={BASE: self.OLD_CLI, OTHER: self.OLD_CLI})
+        code, outputs, log = self.run_main(fake, "push", self.PUSH, start=start)
         self.assertEqual((code, outputs), (0, {"base_sha": BASE, "status": "none"}))
-        self.assertIn("::warning::", log)
+        self.assertIn("::warning::Detector comparison NOT run", log)
 
         other_push = {"before": OTHER, "repository": {"default_branch": "headless"}}
-        code, outputs, _ = self.run_main(FakeGh(), "push", other_push, start=start)
+        code, outputs, _ = self.run_main(fake, "push", other_push, start=start)
         self.assertEqual((code, outputs), (0, {"base_sha": OTHER, "status": "rebuild"}))
+
+    def test_change_cannot_exempt_itself_by_listing_a_base_that_has_the_option(self):
+        fake = FakeGh(
+            runs=[run(100)],
+            artifacts={100: {"detectors-linux-jsonl": DUMP}},
+            cli_cpp={BASE: self.NEW_CLI},
+        )
+        code, outputs, log = self.run_main(fake, "push", self.PUSH, start=f"{BASE}\n")
+        self.assertEqual((code, outputs), (0, {"base_sha": BASE, "status": "found"}))
+        self.assertIn("The entry is ignored; delete it.", log)
+
+        code, outputs, _ = self.run_main(FakeGh(cli_cpp={BASE: self.NEW_CLI}), "push", self.PUSH, start=f"{BASE}\n")
+        self.assertEqual((code, outputs), (0, {"base_sha": BASE, "status": "rebuild"}))
+
+    def test_listed_base_whose_source_cannot_be_read_fails(self):
+        code, outputs, log = self.run_main(FakeGh(), "push", self.PUSH, start=f"{BASE}\n")
+        self.assertEqual((code, outputs), (1, {}))
+        self.assertIn("::error::", log)
 
     def test_malformed_start_file_fails(self):
         code, _, log = self.run_main(FakeGh(), "push", self.PUSH, start="e73e4268\n")

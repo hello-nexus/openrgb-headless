@@ -407,9 +407,10 @@ On any normal fork commit that changes detector registrations or adds a test:
   start a manual run with `base_sha` set to the last good commit to get the
   comparison for the fixing commit. The comparison is left out in two cases
   only, both stated on the run page: the base is the commit being built, or the
-  base is listed in `sync/detector-comparison-start.txt` (the last `headless`
-  commit without `--dump-detectors`; delete that file once a commit with the
-  option is on `headless`).
+  base is listed in `sync/detector-comparison-start.txt` and its `cli.cpp` has
+  no `--dump-detectors` (the last `headless` commit without the option; a
+  listed commit that has the option is compared as usual). Delete that file
+  once a commit with the option is on `headless`.
 - **Detector table diff (`scripts/sync/detector-diff.py`)**: writes added,
   removed, renamed, re-identified, and default-changed registrations between the
   base dump and the fresh dump to the job summary of the `linux` and `windows`
@@ -428,15 +429,21 @@ On any normal fork commit that changes detector registrations or adds a test:
     stay off by default);
   - required detector removed, renamed, re-identified or disabled by default:
     paste the lines the failing check prints into
-    `sync/acknowledged-detector-changes.txt`. Each line names the base commit,
-    the registration at that commit and what it becomes (`null` when it is
-    gone), and covers exactly that change against that commit: it does not
-    cover a different change to the same detector, and it stops applying once
-    the change is on `headless`. After merging a newer `headless` into the
-    branch, set `base_commit` in the lines to the new `headless` tip. CI warns
-    about lines written against another commit; delete them. A removed or
-    renamed detector also needs its old name in `sync/acknowledged-removals.txt`
-    for the required-names check.
+    `sync/acknowledged-detector-changes.txt`. Each line names one detector, the
+    base commit, and every registration of that detector at the base commit and
+    in the build. It applies only when all of these are exactly what the run
+    sees: a different change to the same detector fails, and the line stops
+    applying once the change is on `headless`. The `linux` and `windows` jobs
+    each print their own line when the detector's registrations differ per OS.
+    A line is bound to the base commit, so land an acknowledged change only
+    from a branch that contains the current `headless` tip: when `headless`
+    moved, merge it, set `base_commit` in the lines to the new tip (or paste
+    the lines the next failing run prints) and let CI run again. A change
+    merged from a stale branch turns the push run on `headless` red; a manual
+    run on `headless` with `base_sha` set to the commit the lines name gives
+    the comparison. CI warns about lines written against another commit; delete
+    them. A removed or renamed detector also needs its old name in
+    `sync/acknowledged-removals.txt` for the required-names check.
 - **Known-devices list (`sync/known-devices.json`)**: evidence tags are `lab`
   (lab hardware), `confirmed` (devices verified working), and `common` (widely
   used devices). When a device fix or new support is verified working, take its

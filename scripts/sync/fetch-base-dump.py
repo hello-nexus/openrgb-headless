@@ -10,7 +10,8 @@ Writes two step outputs to $GITHUB_OUTPUT:
   status    found    the dump was downloaded from a CI artifact into --out
             rebuild  no usable artifact; the workflow must build base_sha
             none     nothing to compare: the base is the commit being built, or
-                     it is listed in sync/detector-comparison-start.txt
+                     it is listed in sync/detector-comparison-start.txt and
+                     its cli.cpp has no --dump-detectors
 
 Only an artifact of a push run of this workflow on base_sha counts as its dump:
 a pull_request run is filed under the pull request head but builds the merge
@@ -35,6 +36,7 @@ from typing import Any
 ZERO_SHA = "0" * 40
 SHA_RE = re.compile(r"^[0-9a-f]{40}$")
 GH_TIMEOUT_SECONDS = 300
+DUMP_OPTION = "--dump-detectors"
 
 
 class GhError(RuntimeError):
@@ -154,6 +156,11 @@ def load_comparison_start(path: Path) -> set[str]:
     return shas
 
 
+def lacks_dump_option(repo: str, sha: str) -> bool:
+    source = gh(["api", "-H", "Accept: application/vnd.github.raw", f"repos/{repo}/contents/cli.cpp?ref={sha}"])
+    return DUMP_OPTION not in source
+
+
 def report(message: str, level: str = "") -> None:
     print(f"::{level}::{message}" if level else message)
     summary_path = os.environ.get("GITHUB_STEP_SUMMARY")
@@ -198,13 +205,19 @@ def main() -> int:
             write_outputs(base_sha, "none")
             return 0
         if base_sha in load_comparison_start(Path(args.comparison_start)):
+            if lacks_dump_option(repo, base_sha):
+                report(
+                    f"Detector comparison NOT run: base commit `{base_sha}` is listed in "
+                    f"sync/detector-comparison-start.txt and has no {DUMP_OPTION}.",
+                    "warning",
+                )
+                write_outputs(base_sha, "none")
+                return 0
             report(
-                f"Detector comparison NOT run: base commit `{base_sha}` is listed in "
-                "sync/detector-comparison-start.txt as unable to produce a detector dump.",
+                f"sync/detector-comparison-start.txt lists `{base_sha}`, which has {DUMP_OPTION}. "
+                "The entry is ignored; delete it.",
                 "warning",
             )
-            write_outputs(base_sha, "none")
-            return 0
         if download_artifact(repo, workflow, base_sha, args.platform, Path(args.out)):
             write_outputs(base_sha, "found")
             return 0

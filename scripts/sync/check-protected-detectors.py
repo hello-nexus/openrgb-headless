@@ -12,8 +12,9 @@ default. Without --baseline: every known device must resolve in at least one
 
 An intentional change is acknowledged by editing sync/known-devices.json (known
 devices) or by an entry in sync/acknowledged-detector-changes.txt (detectors
-the service relies on). An entry names the base commit, the registration as it
-is at that commit and what it becomes, and applies to that one change only.
+the service relies on). An entry names the base commit and every registration
+of the detector at that commit and in the build, and applies only when all
+three are exactly what the run sees.
 """
 
 from __future__ import annotations
@@ -25,7 +26,7 @@ import re
 import sys
 from collections import defaultdict
 from pathlib import Path
-from typing import Any, NamedTuple, Optional
+from typing import Any, NamedTuple
 
 SHA_RE = re.compile(r"^[0-9a-f]{40}$")
 
@@ -106,10 +107,18 @@ def registration(key: tuple[Any, ...], enabled: bool) -> dict[str, Any]:
     return obj
 
 
-def acknowledgement_line(
-    base_sha: str, key: tuple[Any, ...], base_enabled: bool, head: Optional[dict[str, Any]]
-) -> str:
-    entry = {"base_commit": base_sha, "base": registration(key, base_enabled), "head": head}
+def detector_states(flags: dict[tuple[Any, ...], set[bool]]) -> dict[str, set[tuple[Any, ...]]]:
+    by_name: dict[str, set[tuple[Any, ...]]] = defaultdict(set)
+    for key, enabled in flags.items():
+        by_name[key[1]].add((key, any(enabled)))
+    return by_name
+
+
+def acknowledgement_line(base_sha: str, name: str, base: Any, head: Any) -> str:
+    def rows(state: Any) -> list[dict[str, Any]]:
+        return sorted((registration(k, e) for k, e in state), key=lambda r: json.dumps(r, sort_keys=True))
+
+    entry = {"base_commit": base_sha, "detector": name, "base": rows(base), "head": rows(head)}
     return json.dumps(entry, sort_keys=True, separators=(",", ":"))
 
 
@@ -124,16 +133,20 @@ def load_name_list(path: Path) -> set[str]:
 class Acknowledgement(NamedTuple):
     line_no: int
     base_commit: str
-    base_key: tuple[Any, ...]
-    base_enabled: bool
-    head_key: Optional[tuple[Any, ...]]
-    head_enabled: bool
+    detector: str
+    base: Any
+    head: Any
 
 
-def parse_registration(obj: Any) -> tuple[tuple[Any, ...], bool]:
-    if not isinstance(obj, dict):
-        raise ValueError("a registration must be a JSON object")
-    return registration_key(obj["kind"], obj["name"], obj), bool(obj.get("enabled_by_default", True))
+def parse_state(rows: Any, detector: str) -> Any:
+    if not isinstance(rows, list):
+        raise ValueError('"base" and "head" must be lists of registrations')
+    state = set()
+    for row in rows:
+        if not isinstance(row, dict) or row.get("name") != detector:
+            raise ValueError(f'every registration must be an object with "name" equal to "{detector}"')
+        state.add((registration_key(row["kind"], detector, row), bool(row.get("enabled_by_default", True))))
+    return frozenset(state)
 
 
 def load_acknowledged_changes(path: Path) -> list[Acknowledgement]:
@@ -144,39 +157,21 @@ def load_acknowledged_changes(path: Path) -> list[Acknowledgement]:
             continue
         try:
             obj = json.loads(line)
-            if not isinstance(obj, dict) or set(obj) != {"base_commit", "base", "head"}:
-                raise ValueError('expected exactly the keys "base_commit", "base" and "head"')
-            base_commit = obj["base_commit"]
+            if not isinstance(obj, dict) or set(obj) != {"base_commit", "detector", "base", "head"}:
+                raise ValueError('expected exactly the keys "base_commit", "detector", "base" and "head"')
+            base_commit, detector = obj["base_commit"], obj["detector"]
             if not isinstance(base_commit, str) or not SHA_RE.match(base_commit):
                 raise ValueError("base_commit must be a full lowercase commit SHA")
-            base_key, base_enabled = parse_registration(obj["base"])
-            head_key, head_enabled = (None, False) if obj["head"] is None else parse_registration(obj["head"])
+            if not isinstance(detector, str) or not detector:
+                raise ValueError("detector must be a detector name")
+            base = parse_state(obj["base"], detector)
+            head = parse_state(obj["head"], detector)
+            if not base:
+                raise ValueError('"base" must list at least one registration')
         except (json.JSONDecodeError, KeyError, TypeError, ValueError) as exc:
             raise ValueError(f"{path}:{line_no}: not an acknowledgement entry: {exc}") from exc
-        entries.append(Acknowledgement(line_no, base_commit, base_key, base_enabled, head_key, head_enabled))
+        entries.append(Acknowledgement(line_no, base_commit, detector, base, head))
     return entries
-
-
-def is_acknowledged(
-    key: tuple[Any, ...],
-    base_enabled: bool,
-    base_sha: str,
-    acknowledgements: list[Acknowledgement],
-    head_flags: dict[tuple[Any, ...], set[bool]],
-) -> bool:
-    for ack in acknowledgements:
-        if (ack.base_commit, ack.base_key, ack.base_enabled) != (base_sha, key, base_enabled):
-            continue
-        if ack.head_key is None:
-            if key not in head_flags:
-                return True
-        elif (
-            ack.head_key in head_flags
-            and any(head_flags[ack.head_key]) == ack.head_enabled
-            and (ack.head_key == key or key not in head_flags)
-        ):
-            return True
-    return False
 
 
 def index_dump(
@@ -311,32 +306,47 @@ def main() -> int:
                 )
 
     failures: list[str] = []
-    required_failures: list[tuple[str, str]] = []
+    required_failures: list[str] = []
+    required_lines: list[str] = []
     required_checked = 0
-    head_names = {key[1] for key in dump_flags}
+    acknowledged_count = 0
+    base_states = detector_states(baseline_flags)
+    head_states = detector_states(dump_flags)
+    changed: dict[str, list[str]] = defaultdict(list)
     for key in sorted(baseline_exact):
         name = key[1]
         if name not in required_names:
             continue
         required_checked += 1
-        head: Optional[dict[str, Any]] = None
-        base_enabled = any(baseline_flags[key])
         if key not in dump_flags:
-            reason = "re-identified" if name in head_names else "removed or renamed"
-        elif base_enabled and not any(dump_flags[key]):
+            reason = "re-identified" if name in head_states else "removed or renamed"
+        elif any(baseline_flags[key]) and not any(dump_flags[key]):
             reason = "disabled by default"
-            head = registration(key, False)
         else:
             continue
-        if is_acknowledged(key, base_enabled, args.base_sha, acknowledgements, dump_flags):
-            print(f"note: acknowledged change ({reason}): {format_registration(key)}")
+        changed[name].append(f"{format_registration(key)} [{reason}]")
+
+    used: set[int] = set()
+    for name, messages in changed.items():
+        base_state = frozenset(base_states[name])
+        head_state = frozenset(head_states.get(name, ()))
+        matching = [
+            ack.line_no
+            for ack in acknowledgements
+            if (ack.base_commit, ack.detector, ack.base, ack.head) == (args.base_sha, name, base_state, head_state)
+        ]
+        if matching:
+            used.update(matching)
+            acknowledged_count += len(messages)
+            for message in messages:
+                print(f"note: acknowledged change: {message}")
             continue
-        required_failures.append(
-            (
-                f"{format_registration(key)} [{reason}]",
-                acknowledgement_line(args.base_sha, key, base_enabled, head),
-            )
-        )
+        required_failures.extend(messages)
+        required_lines.append(acknowledgement_line(args.base_sha, name, base_state, head_state))
+
+    for ack in acknowledgements:
+        if ack.base_commit == args.base_sha and ack.line_no not in used:
+            print(f"note: {changes_path.name} line {ack.line_no} matches no change in this comparison")
 
     checked = 0
     skipped = 0
@@ -397,15 +407,15 @@ def main() -> int:
             "relies on changed:",
             file=sys.stderr,
         )
-        for msg, _line in required_failures:
+        for msg in required_failures:
             print(f"  - {msg}", file=sys.stderr)
         print(
             "If the change is intentional, paste these lines into "
-            "sync/acknowledged-detector-changes.txt in the same commit. They cover this "
-            f"change against base {args.base_sha} only:",
+            "sync/acknowledged-detector-changes.txt in the same commit. Each covers exactly "
+            f"this change of one detector against base {args.base_sha}:",
             file=sys.stderr,
         )
-        for _msg, line in required_failures:
+        for line in required_lines:
             print(line, file=sys.stderr)
 
     if failures or required_failures:
@@ -414,7 +424,9 @@ def main() -> int:
     print(
         f"OK: {checked} known device(s) resolved"
         + (f" ({skipped} skipped as non-platform)" if skipped else "")
-        + (f", {required_checked} required registration(s) unchanged." if has_baseline else ".")
+        + (f", {required_checked - acknowledged_count} required registration(s) unchanged" if has_baseline else "")
+        + (f", {acknowledged_count} acknowledged change(s)" if acknowledged_count else "")
+        + "."
     )
     return 0
 
