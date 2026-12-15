@@ -28,39 +28,56 @@ git push -u origin headless
 
 ## Routine upstream sync
 
-Run this every few weeks (or whenever upstream tags a release).
+Sync weekly, or sooner whenever 30 upstream commits are pending. Never merge more
+than 30 upstream commits in a single sync; if the backlog is larger, split it into
+slices at upstream commit boundaries (`git merge <upstream-sha>`) so each slice
+passes the pull request gate on its own.
+
+Every sync goes through a branch `upstream-sync/<YYYY-MM-DD>` and a pull request
+into `headless`. Do not push sync merges directly to `headless`.
 
 ```bash
-cd /path/to/openrgb-headless
 git fetch upstream
+git fetch origin
 
-# 1. Update main to upstream's master
-git checkout main
-git merge upstream/master --ff-only         # should always fast-forward
-git push origin main
+# Check how many upstream commits are pending
+git rev-list --count origin/headless..upstream/master
 
-# 2. Merge main into headless and resolve
-git checkout headless
-git merge main
+# 1. Create a sync branch from origin/headless
+git checkout -b upstream-sync/YYYY-MM-DD origin/headless
+
+# 2. Merge upstream (use <upstream-sha> instead of upstream/master if >30 commits are pending)
+git merge upstream/master
 # Resolve conflicts:
 #  - OpenRGB.pro almost always conflicts (we restructured it).
-#    Take both sides intelligently: keep our headless edits, integrate any
+#    Take both sides carefully: keep our headless edits, integrate any
 #    new SOURCES/HEADERS lines for new controllers from upstream.
 #  - startup/startup.cpp may conflict if upstream changed it.
 #    Take our version unless upstream changed something fundamental.
-#  - README.md / MAINTAINING.md — always take ours.
-#  - Any new files under qt/ that upstream added — `git rm` them and re-commit.
+#  - README.md / MAINTAINING.md - always take ours.
+#  - Any new files under qt/ that upstream added - `git rm` them and re-commit.
 
-# 3. Build and verify locally before pushing
+# 3. Regenerate the sync lock files in the sync branch
+python3 scripts/sync/list-detectors.py > sync/detectors.lock
+python3 scripts/sync/required-detectors.py --service /path/to/nexus-service > sync/required-detectors.txt
+python3 scripts/sync/check-required-detectors.py
+
+# 4. Build, run the test suite, and smoke-test locally
 qmake OpenRGB.pro CONFIG+=release
 make -j$(nproc)
-./openrgb --server --server-port 6742 &
+./tests/run-tests.sh .
+./openrgb --server --server-port 6742 --noautoconnect &
 nc -z 127.0.0.1 6742 && echo "server ok"
 kill %1
 
-# 4. Push and let CI verify Windows + Linux + macOS
-git push origin headless
+# 5. Commit the updated lock files, push the sync branch, and open a PR into headless
+git add sync/detectors.lock sync/required-detectors.txt
+git commit -m "chore(sync): refresh detector lock files"
+git push -u origin upstream-sync/YYYY-MM-DD
 ```
+
+After the pull request merges into `headless`, fast-forward `main` to the merged
+upstream commit (`git checkout main && git merge --ff-only <upstream-sha> && git push origin main`).
 
 ## Files we own (always keep ours on conflict)
 
@@ -306,25 +323,60 @@ for the next unrelated wakeup and `join()` in `Shutdown()` hangs.
 
 ## Verifying after a merge
 
-The CI workflow at `.github/workflows/headless.yml` builds Windows, Linux,
-and macOS (arm64) on every push. Wait for all three green before declaring
-the merge done.
+The CI workflow at `.github/workflows/headless.yml` runs three jobs on every pull
+request and push to `headless`: `sync-gate`, `windows`, and `linux`. There is no
+macOS CI job; macOS (arm64) is built locally from source. Nothing merges to
+`headless` while any gate check is red.
+
+### Gate checks and how to handle a red check
+
+- **Detector table lock (`sync/detectors.lock`)**: `scripts/sync/list-detectors.py`
+  parses every `REGISTER_*_DETECTOR*` registration under `Controllers/` and compares
+  the output to `sync/detectors.lock`. If this fails, regenerate the lock with
+  `python3 scripts/sync/list-detectors.py > sync/detectors.lock`, review the diff of
+  added, removed, renamed, or re-identified detectors in the pull request, and commit
+  the updated lock.
+- **Required detector names (`sync/required-detectors.txt`)**:
+  `scripts/sync/check-required-detectors.py` fails if any detector name the Nexus
+  service depends on disappeared or was renamed. CI also shallow-clones
+  `hello-nexus/nexus-service` and checks that `sync/required-detectors.txt` is up to
+  date against it. If a required detector was renamed or removed upstream, either
+  restore compatibility in the fork or update `nexus-service` first before merging
+  the sync; if `nexus-service` added a new detector name, regenerate
+  `sync/required-detectors.txt` with
+  `python3 scripts/sync/required-detectors.py --service /path/to/nexus-service > sync/required-detectors.txt`
+  and commit it.
+- **Fork-delta review checklist (`scripts/sync/fork-delta.py`)**: on pull requests,
+  CI compares the fork's patch against upstream before and after the merge and writes
+  a Markdown checklist of every changed fork patch to the job summary. This step
+  always exits 0; go through every checked file in the job summary before merging to
+  confirm the merge did not silently drop or duplicate a fork patch.
+- **Bundle file lists (`sync/bundle-windows-x64.txt`, `sync/bundle-linux-x64.txt`)**:
+  after staging the bundle, both `windows` and `linux` jobs run
+  `scripts/sync/check-bundle.py` to catch added or missing DLLs, PawnIO modules, or
+  binaries. If the change is unintended, fix the build or staging step; if it is
+  intended (for example, upstream replaced a DLL), update the committed list in the
+  same pull request.
+- **Test suite (`tests/run-tests.sh`)**: the `linux` job builds and runs the
+  `tests/*.cpp` programs against the headless build objects after `make`. The
+  `windows` job does not run `tests/run-tests.sh`. Fix any failing test before
+  merging.
 
 Local smoke test:
 
 ```bash
 qmake OpenRGB.pro CONFIG+=release
 make -j$(nproc) 2>&1 | tail -20
+./tests/run-tests.sh .
 ./openrgb --server --noautoconnect &
 sleep 2
 nc -z 127.0.0.1 6742 && echo "ok" || echo "FAIL"
 kill %1
 ```
 
-If the local smoke test passes and CI is green, the merge is good.
-
 ## Cadence
 
-Sync upstream every **2-3 months** (matches upstream's release cadence). More
-frequent syncs aren't worth the conflict-resolution time. Less frequent syncs
-let conflicts pile up and become harder.
+Sync upstream **weekly**, or sooner when **30 upstream commits** are pending. Never
+merge more than 30 upstream commits in one pull request; larger backlogs are merged
+in slices at upstream commit boundaries so each slice stays small enough to review
+and verify cleanly.

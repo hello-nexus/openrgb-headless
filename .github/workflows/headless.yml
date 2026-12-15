@@ -8,6 +8,43 @@ on:
   workflow_dispatch:
 
 jobs:
+  sync-gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Check detector table lock
+        run: |
+          python3 scripts/sync/list-detectors.py > /tmp/detectors.lock.fresh
+          if ! diff -u sync/detectors.lock /tmp/detectors.lock.fresh; then
+            echo "::error::sync/detectors.lock is out of date. Run 'python3 scripts/sync/list-detectors.py > sync/detectors.lock' and commit the result."
+            exit 1
+          fi
+
+      - name: Check required detector names
+        run: |
+          python3 scripts/sync/check-required-detectors.py
+
+      - name: Check required-detectors.txt freshness against nexus-service
+        run: |
+          git clone --depth 1 https://github.com/hello-nexus/nexus-service.git /tmp/nexus-service
+          python3 scripts/sync/required-detectors.py --service /tmp/nexus-service > /tmp/required-detectors.txt.fresh
+          if ! diff -u sync/required-detectors.txt /tmp/required-detectors.txt.fresh; then
+            echo "::error::sync/required-detectors.txt is stale against hello-nexus/nexus-service. Regenerate with 'python3 scripts/sync/required-detectors.py --service <nexus-service> > sync/required-detectors.txt' and commit the result."
+            exit 1
+          fi
+
+      - name: Fork-delta review checklist
+        if: github.event_name == 'pull_request'
+        run: |
+          git fetch --no-tags https://gitlab.com/CalcProgrammer1/OpenRGB.git master:refs/remotes/up/master
+          python3 scripts/sync/fork-delta.py \
+            --pre "${{ github.event.pull_request.base.sha }}" \
+            --post "${{ github.event.pull_request.head.sha }}" \
+            --upstream refs/remotes/up/master | tee -a "$GITHUB_STEP_SUMMARY"
+
   windows:
     runs-on: windows-latest
     steps:
@@ -120,6 +157,11 @@ jobs:
           "@
           Get-ChildItem bundle | Format-Table Name, Length
 
+      - name: Check Windows bundle file list
+        shell: pwsh
+        run: |
+          python scripts/sync/check-bundle.py --expected sync/bundle-windows-x64.txt --bundle bundle
+
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
@@ -148,6 +190,10 @@ jobs:
         run: |
           make -j$(nproc)
 
+      - name: Run tests
+        run: |
+          ./tests/run-tests.sh .
+
       - name: Inspect output and stage bundle
         run: |
           if [ -f openrgb ]; then
@@ -173,6 +219,10 @@ jobs:
           License: GPL-2.0-or-later (see LICENSE-OpenRGB.txt)
           EOF
           ls -lh bundle/
+
+      - name: Check Linux bundle file list
+        run: |
+          python3 scripts/sync/check-bundle.py --expected sync/bundle-linux-x64.txt --bundle bundle
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4

@@ -280,10 +280,9 @@ GUI-only flags (`--gui`, `--start-minimized`, `--client`) are accepted but ignor
 
 ## Maintaining
 
-See [`MAINTAINING.md`](MAINTAINING.md) for the upstream-sync workflow. The short
-version: track `upstream/master`, merge it into `main`, then merge `main` into
-`headless`. Re-deletion of any GUI files upstream may have re-added is the only
-recurring manual step.
+See [`MAINTAINING.md`](MAINTAINING.md) for the upstream-sync workflow and CI gate.
+Sync-gate scripts live in `scripts/sync/` and their committed lock and bundle lists
+live in `sync/`.
 
 ## Credits
 

@@ -1,0 +1,16 @@
+LICENSE-OpenRGB.txt
+LedsValve.bin
+LpcIO.bin
+OpenRGB-headless.exe
+PawnIOLib.dll
+README.txt
+SmbusI801.bin
+SmbusIntelSkylakeIMC.bin
+SmbusNCT6793.bin
+SmbusPIIX4.bin
+hidapi-hotplug.dll
+libusb-1.0.dll
+msvcp140.dll
+msvcp140_codecvt_ids.dll
+vcruntime140.dll
+vcruntime140_1.dll
