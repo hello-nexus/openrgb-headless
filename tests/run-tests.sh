@@ -160,6 +160,13 @@ run_test CorsairPeripheralV2DpiTest \
     "$REPO_ROOT/tests/CorsairPeripheralV2DpiTest.cpp" \
     "$REPO_ROOT/Controllers/CorsairPeripheralV2Controller/CorsairPeripheralV2Dpi.cpp"
 
+# 10. GigabyteCastor3LightingTest (headless build objects minus main, hid_* stubbed in the test)
+# shellcheck disable=SC2086
+run_test GigabyteCastor3LightingTest \
+    "$CXX" -std=c++17 -pthread $INCPATH \
+    "$REPO_ROOT/tests/GigabyteCastor3LightingTest.cpp" \
+    $HEADLESS_OBJS $LIBS
+
 # Ensure every tests/*.cpp file is either run above or explicitly listed in EXCLUDED_TESTS.
 for test_src in "$REPO_ROOT"/tests/*.cpp; do
     [ -f "$test_src" ] || continue

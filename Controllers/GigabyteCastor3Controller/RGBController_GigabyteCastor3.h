@@ -29,4 +29,7 @@ public:
 
 private:
     GigabyteCastor3Controller*  controller;
+    bool                       last_static_valid = false;
+    RGBColor                   last_static_color = 0;
+    unsigned int               last_static_brightness = 0;
 };
