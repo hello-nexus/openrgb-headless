@@ -402,6 +402,9 @@ On any normal fork commit that changes detector registrations or adds a test:
   job rebuilds the base commit and dumps it (this roughly doubles the job time).
   The comparison is skipped with a notice only when there is no base commit, the
   base is the commit being built, or the base predates `--dump-detectors`.
+  If the base commit itself does not compile, the rebuild fails the job: start a
+  manual run with `base_sha` set to the last commit that built to get the
+  comparison for the fixing commit.
 - **Detector table diff (`scripts/sync/detector-diff.py`)**: writes added,
   removed, renamed, re-identified, and default-changed registrations between the
   base dump and the fresh dump to the job summary of the `linux` and `windows`
