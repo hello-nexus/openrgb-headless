@@ -299,6 +299,11 @@ public:
     std::string                         GetDetectionString();
     void                                WaitForDetection();
 
+    /*-----------------------------------------------------*\
+    | Dump registered detectors as JSON lines to stdout     |
+    \*-----------------------------------------------------*/
+    void                                DumpDetectors();
+
 #ifdef __linux__
     /*-----------------------------------------------------*\
     | Udev rules generation function                        |

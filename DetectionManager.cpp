@@ -10,6 +10,7 @@
 |   SPDX-License-Identifier: GPL-2.0-or-later               |
 \*---------------------------------------------------------*/
 
+#include <algorithm>
 #include <chrono>
 #include <cctype>
 #include <cstdio>
@@ -696,6 +697,245 @@ void DetectionManager::WaitForDetection()
 
     DetectDevicesMutex.lock();
     DetectDevicesMutex.unlock();
+}
+
+struct DetectorDumpEntry
+{
+    std::string kind;
+    std::string name;
+    int         ids[6];
+    bool        enabled_by_default;
+    std::string json_line;
+};
+
+static bool CompareDetectorDumpEntry(const DetectorDumpEntry& a, const DetectorDumpEntry& b)
+{
+    if(a.kind != b.kind)
+    {
+        return(a.kind < b.kind);
+    }
+    if(a.name != b.name)
+    {
+        return(a.name < b.name);
+    }
+    for(int idx = 0; idx < 6; idx++)
+    {
+        if(a.ids[idx] != b.ids[idx])
+        {
+            return(a.ids[idx] < b.ids[idx]);
+        }
+    }
+    if(a.enabled_by_default != b.enabled_by_default)
+    {
+        return(a.enabled_by_default < b.enabled_by_default);
+    }
+    return(a.json_line < b.json_line);
+}
+
+static void AppendHIDDumpEntries(std::vector<DetectorDumpEntry>& entries, const char* kind, const BasicHIDBlock& block)
+{
+    json obj;
+    obj["kind"]                 = kind;
+    obj["name"]                 = block.name;
+    obj["vid"]                  = block.vid;
+    obj["pid"]                  = block.pid;
+    obj["interface"]            = block.interface;
+    obj["usage_page"]           = block.usage_page;
+    obj["usage"]                = block.usage;
+    obj["bus"]                  = block.bus;
+    obj["enabled_by_default"]   = block.enabled_by_default;
+
+    DetectorDumpEntry entry;
+    entry.kind                  = kind;
+    entry.name                  = block.name;
+    entry.ids[0]                = block.vid;
+    entry.ids[1]                = block.pid;
+    entry.ids[2]                = block.interface;
+    entry.ids[3]                = block.usage_page;
+    entry.ids[4]                = block.usage;
+    entry.ids[5]                = block.bus;
+    entry.enabled_by_default    = block.enabled_by_default;
+    entry.json_line             = obj.dump();
+    entries.push_back(entry);
+}
+
+void DetectionManager::DumpDetectors()
+{
+    std::vector<DetectorDumpEntry> entries;
+
+    for(std::size_t idx = 0; idx < hid_specific_detectors.size(); idx++)
+    {
+        AppendHIDDumpEntries(entries, "hid", hid_specific_detectors[idx]);
+    }
+
+    for(std::size_t idx = 0; idx < hid_generic_detectors.size(); idx++)
+    {
+        AppendHIDDumpEntries(entries, "hid", hid_generic_detectors[idx]);
+    }
+
+    for(std::size_t idx = 0; idx < hid_wrapped_specific_detectors.size(); idx++)
+    {
+        AppendHIDDumpEntries(entries, "hid_wrapped", hid_wrapped_specific_detectors[idx]);
+    }
+
+    for(std::size_t idx = 0; idx < hid_wrapped_generic_detectors.size(); idx++)
+    {
+        AppendHIDDumpEntries(entries, "hid_wrapped", hid_wrapped_generic_detectors[idx]);
+    }
+
+    for(std::size_t idx = 0; idx < i2c_pci_device_detectors.size(); idx++)
+    {
+        const I2CPCIDeviceDetectorBlock& block = i2c_pci_device_detectors[idx];
+
+        json obj;
+        obj["kind"]                 = "i2c_pci";
+        obj["name"]                 = block.name;
+        obj["ven_id"]               = (int)block.ven_id;
+        obj["dev_id"]               = (int)block.dev_id;
+        obj["subven_id"]            = (int)block.subven_id;
+        obj["subdev_id"]            = (int)block.subdev_id;
+        obj["i2c_addr"]             = (int)block.i2c_addr;
+        obj["enabled_by_default"]   = block.enabled_by_default;
+
+        DetectorDumpEntry entry;
+        entry.kind                  = "i2c_pci";
+        entry.name                  = block.name;
+        entry.ids[0]                = (int)block.ven_id;
+        entry.ids[1]                = (int)block.dev_id;
+        entry.ids[2]                = (int)block.subven_id;
+        entry.ids[3]                = (int)block.subdev_id;
+        entry.ids[4]                = (int)block.i2c_addr;
+        entry.ids[5]                = 0;
+        entry.enabled_by_default    = block.enabled_by_default;
+        entry.json_line             = obj.dump();
+        entries.push_back(entry);
+    }
+
+    for(std::size_t idx = 0; idx < i2c_dram_device_detectors.size(); idx++)
+    {
+        const I2CDRAMDeviceDetectorBlock& block = i2c_dram_device_detectors[idx];
+
+        json obj;
+        obj["kind"]                 = "i2c_dram";
+        obj["name"]                 = block.name;
+        obj["jedec_id"]             = (int)block.jedec_id;
+        obj["dram_type"]            = (int)block.dram_type;
+        obj["enabled_by_default"]   = block.enabled_by_default;
+
+        DetectorDumpEntry entry;
+        entry.kind                  = "i2c_dram";
+        entry.name                  = block.name;
+        entry.ids[0]                = (int)block.jedec_id;
+        entry.ids[1]                = (int)block.dram_type;
+        entry.ids[2]                = 0;
+        entry.ids[3]                = 0;
+        entry.ids[4]                = 0;
+        entry.ids[5]                = 0;
+        entry.enabled_by_default    = block.enabled_by_default;
+        entry.json_line             = obj.dump();
+        entries.push_back(entry);
+    }
+
+    for(std::size_t idx = 0; idx < i2c_device_detector_strings.size(); idx++)
+    {
+        bool enabled                = (idx < i2c_device_detector_default_enabled.size()) ? i2c_device_detector_default_enabled[idx] : true;
+
+        json obj;
+        obj["kind"]                 = "i2c";
+        obj["name"]                 = i2c_device_detector_strings[idx];
+        obj["enabled_by_default"]   = enabled;
+
+        DetectorDumpEntry entry;
+        entry.kind                  = "i2c";
+        entry.name                  = i2c_device_detector_strings[idx];
+        entry.ids[0]                = 0;
+        entry.ids[1]                = 0;
+        entry.ids[2]                = 0;
+        entry.ids[3]                = 0;
+        entry.ids[4]                = 0;
+        entry.ids[5]                = 0;
+        entry.enabled_by_default    = enabled;
+        entry.json_line             = obj.dump();
+        entries.push_back(entry);
+    }
+
+    for(std::size_t idx = 0; idx < usb_serial_detectors.size(); idx++)
+    {
+        const USBSerialDeviceDetectorBlock& block = usb_serial_detectors[idx];
+
+        json obj;
+        obj["kind"]                 = "usb_serial";
+        obj["name"]                 = block.name;
+        obj["vid"]                  = (int)block.vid;
+        obj["pid"]                  = (int)block.pid;
+        obj["enabled_by_default"]   = block.enabled_by_default;
+
+        DetectorDumpEntry entry;
+        entry.kind                  = "usb_serial";
+        entry.name                  = block.name;
+        entry.ids[0]                = (int)block.vid;
+        entry.ids[1]                = (int)block.pid;
+        entry.ids[2]                = 0;
+        entry.ids[3]                = 0;
+        entry.ids[4]                = 0;
+        entry.ids[5]                = 0;
+        entry.enabled_by_default    = block.enabled_by_default;
+        entry.json_line             = obj.dump();
+        entries.push_back(entry);
+    }
+
+    for(std::size_t idx = 0; idx < device_detector_strings.size(); idx++)
+    {
+        bool enabled                = (idx < device_detector_default_enabled.size()) ? device_detector_default_enabled[idx] : true;
+
+        json obj;
+        obj["kind"]                 = "generic";
+        obj["name"]                 = device_detector_strings[idx];
+        obj["enabled_by_default"]   = enabled;
+
+        DetectorDumpEntry entry;
+        entry.kind                  = "generic";
+        entry.name                  = device_detector_strings[idx];
+        entry.ids[0]                = 0;
+        entry.ids[1]                = 0;
+        entry.ids[2]                = 0;
+        entry.ids[3]                = 0;
+        entry.ids[4]                = 0;
+        entry.ids[5]                = 0;
+        entry.enabled_by_default    = enabled;
+        entry.json_line             = obj.dump();
+        entries.push_back(entry);
+    }
+
+    for(std::size_t idx = 0; idx < dynamic_detector_strings.size(); idx++)
+    {
+        json obj;
+        obj["kind"]                 = "dynamic";
+        obj["name"]                 = dynamic_detector_strings[idx];
+
+        DetectorDumpEntry entry;
+        entry.kind                  = "dynamic";
+        entry.name                  = dynamic_detector_strings[idx];
+        entry.ids[0]                = 0;
+        entry.ids[1]                = 0;
+        entry.ids[2]                = 0;
+        entry.ids[3]                = 0;
+        entry.ids[4]                = 0;
+        entry.ids[5]                = 0;
+        entry.enabled_by_default    = true;
+        entry.json_line             = obj.dump();
+        entries.push_back(entry);
+    }
+
+    std::sort(entries.begin(), entries.end(), CompareDetectorDumpEntry);
+
+    for(std::size_t idx = 0; idx < entries.size(); idx++)
+    {
+        fputs(entries[idx].json_line.c_str(), stdout);
+        fputc('\n', stdout);
+    }
+
+    fflush(stdout);
 }
 
 /*---------------------------------------------------------*\

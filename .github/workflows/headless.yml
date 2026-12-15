@@ -68,6 +68,36 @@ jobs:
             exit 1
           fi
 
+      - name: Check known devices against committed dumps
+        run: |
+          python3 scripts/sync/check-known-devices.py \
+            --known sync/known-devices.json \
+            --dump sync/detectors-linux.jsonl \
+            --dump sync/detectors-windows.jsonl
+
+      - name: Detector table diff
+        if: github.event_name == 'pull_request'
+        shell: bash
+        env:
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -euo pipefail
+          for platform in linux windows; do
+            committed="sync/detectors-${platform}.jsonl"
+            if git cat-file -e "${PR_BASE_SHA}:${committed}" 2>/dev/null; then
+              git show "${PR_BASE_SHA}:${committed}" > "/tmp/base-detectors-${platform}.jsonl"
+              python3 scripts/sync/detector-diff.py \
+                --base "/tmp/base-detectors-${platform}.jsonl" \
+                --head "${committed}" \
+                --known sync/known-devices.json \
+                --title "Detector table diff (${platform})" | tee -a "$GITHUB_STEP_SUMMARY"
+            else
+              echo "## Detector table diff (${platform})" | tee -a "$GITHUB_STEP_SUMMARY"
+              echo "" | tee -a "$GITHUB_STEP_SUMMARY"
+              echo "Base commit has no \`${committed}\`; skipping diff." | tee -a "$GITHUB_STEP_SUMMARY"
+            fi
+          done
+
       - name: Fork-delta review checklist
         if: github.event_name == 'pull_request'
         shell: bash
@@ -199,6 +229,43 @@ jobs:
         run: |
           python scripts/sync/check-bundle.py --expected sync/bundle-windows-x64.txt --bundle bundle
 
+      - name: Dump detectors
+        shell: pwsh
+        run: |
+          python -c "import subprocess, sys; p = subprocess.run(['bundle/OpenRGB-headless.exe', '--dump-detectors'], capture_output=True); sys.stderr.buffer.write(p.stderr); sys.exit(p.returncode) if p.returncode != 0 else open('detectors-windows.jsonl', 'wb').write(p.stdout.replace(b'\r\n', b'\n'))"
+
+      - name: Upload detector dump artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: detectors-windows-jsonl
+          path: detectors-windows.jsonl
+          if-no-files-found: error
+
+      - name: Check Windows detector dump freshness
+        shell: pwsh
+        run: |
+          python -c "import difflib, pathlib, sys; a = pathlib.Path('sync/detectors-windows.jsonl').read_text(encoding='utf-8').splitlines(True); b = pathlib.Path('detectors-windows.jsonl').read_text(encoding='utf-8').splitlines(True); diff = list(difflib.unified_diff(a, b, fromfile='sync/detectors-windows.jsonl', tofile='detectors-windows.jsonl')); sys.stdout.writelines(diff[:200]); print('::error::sync/detectors-windows.jsonl is out of date. Download the detectors-windows-jsonl artifact and commit it.') if diff else None; sys.exit(1 if diff else 0)"
+
+      - name: Check known devices (Windows)
+        shell: pwsh
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          $baseArgs = @()
+          if ($env:EVENT_NAME -eq 'pull_request' -and $env:PR_BASE_SHA) {
+            git fetch --no-tags --depth=1 origin $env:PR_BASE_SHA
+            git cat-file -e "$($env:PR_BASE_SHA):sync/detectors-windows.jsonl" 2>$null
+            if ($LASTEXITCODE -eq 0) {
+              python -c "import os, subprocess; out = subprocess.check_output(['git', 'show', os.environ['PR_BASE_SHA'] + ':sync/detectors-windows.jsonl']); open('base-detectors-windows.jsonl', 'wb').write(out)"
+              $baseArgs = @('--baseline', 'base-detectors-windows.jsonl')
+            }
+          }
+          if ($baseArgs.Count -eq 0 -and (Test-Path 'sync/detectors-windows.jsonl')) {
+            $baseArgs = @('--baseline', 'sync/detectors-windows.jsonl')
+          }
+          python scripts/sync/check-known-devices.py --known sync/known-devices.json --dump detectors-windows.jsonl @baseArgs --other-dump sync/detectors-linux.jsonl
+
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
@@ -260,6 +327,48 @@ jobs:
       - name: Check Linux bundle file list
         run: |
           python3 scripts/sync/check-bundle.py --expected sync/bundle-linux-x64.txt --bundle bundle
+
+      - name: Dump detectors
+        run: |
+          ./bundle/OpenRGB-headless --dump-detectors > detectors-linux.jsonl
+
+      - name: Upload detector dump artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: detectors-linux-jsonl
+          path: detectors-linux.jsonl
+          if-no-files-found: error
+
+      - name: Check Linux detector dump freshness
+        run: |
+          if ! diff -u sync/detectors-linux.jsonl detectors-linux.jsonl; then
+            echo "::error::sync/detectors-linux.jsonl is out of date. Download the detectors-linux-jsonl artifact (or run ./bundle/OpenRGB-headless --dump-detectors > sync/detectors-linux.jsonl) and commit it."
+            exit 1
+          fi
+
+      - name: Check known devices (Linux)
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -euo pipefail
+          BASE_ARGS=()
+          if [ "$EVENT_NAME" = "pull_request" ] && [ -n "$PR_BASE_SHA" ]; then
+            git fetch --no-tags --depth=1 origin "$PR_BASE_SHA"
+            if git cat-file -e "${PR_BASE_SHA}:sync/detectors-linux.jsonl" 2>/dev/null; then
+              git show "${PR_BASE_SHA}:sync/detectors-linux.jsonl" > /tmp/base-detectors-linux.jsonl
+              BASE_ARGS=(--baseline /tmp/base-detectors-linux.jsonl)
+            fi
+          fi
+          if [ "${#BASE_ARGS[@]}" -eq 0 ] && [ -f sync/detectors-linux.jsonl ]; then
+            BASE_ARGS=(--baseline sync/detectors-linux.jsonl)
+          fi
+          python3 scripts/sync/check-known-devices.py \
+            --known sync/known-devices.json \
+            --dump detectors-linux.jsonl \
+            "${BASE_ARGS[@]}" \
+            --other-dump sync/detectors-windows.jsonl
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4

@@ -22,9 +22,7 @@
 #include "ResourceManager.h"
 #include "RGBController.h"
 
-#ifdef __linux__
 #include "DetectionManager.h"
-#endif
 
 /*---------------------------------------------------------*\
 | Quirk for MSVC; which doesn't support this                |
@@ -456,6 +454,7 @@ void OptionHelp()
     help_text += "--autostart-check                        Check if OpenRGB starting at login is enabled.\n";
     help_text += "--autostart-disable                      Disable OpenRGB starting at login.\n";
     help_text += "--autostart-enable arguments             Enable OpenRGB to start at login. Requires arguments to give to OpenRGB at login.\n";
+    help_text += "--dump-detectors                         Print registered detectors as JSON lines and exit.\n";
 #ifdef __linux__
     help_text += "--generate-udev-rules [filename]         Generate the OpenRGB udev rules file and save it to the given filename.\n";
     help_text += "--print-udev-rules                       Print the OpenRGB udev rules to stdout. Can be redirected to a file. No arguments.\n";
@@ -1427,6 +1426,19 @@ unsigned int cli_pre_detection(int argc, char* argv[])
 
     preserve_argc                   = argc;
     preserve_argv                   = argv;
+
+    /*-----------------------------------------------------*\
+    | Handle --dump-detectors before any option that        |
+    | constructs ResourceManager or touches config files    |
+    \*-----------------------------------------------------*/
+    for(int idx = 1; idx < argc; idx++)
+    {
+        if(strcmp(argv[idx], "--dump-detectors") == 0)
+        {
+            DetectionManager::get()->DumpDetectors();
+            exit(0);
+        }
+    }
 
 #ifdef _WIN32
     int             fake_argc;
