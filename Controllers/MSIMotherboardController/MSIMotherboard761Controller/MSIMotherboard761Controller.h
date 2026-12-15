@@ -71,8 +71,7 @@ public:
                     MSI_MODE        mode,
                     MSI_SPEED       speed,
                     MSI_BRIGHTNESS  brightness,
-                    bool            rainbow_color,
-                    bool            direction = false
+                    bool            rainbow_color
                     );
 
     MSI_MODE    GetMode();
@@ -96,12 +95,6 @@ public:
                     unsigned char   red2,
                     unsigned char   grn2,
                     unsigned char   blu2
-                    );
-
-    void        SetZoneColors
-                    (
-                    MSI_ZONE                    zone,
-                    const std::vector<Color>&   colors
                     );
 
     void        SetLedColor
@@ -198,11 +191,8 @@ private:
     FeaturePacket_761* data;
     unsigned char*                                          setup_data;
     bool                                                    setup_dirty;
-    bool                                                    direct_mode;
-    bool                                                    gen1_initialized;
-    MSI_MODE                                                current_mode;
     int                                                     numof_pipe1_leds;
-    std::chrono::steady_clock::time_point                   last_sent[6];
+    std::chrono::steady_clock::time_point                   last_sent[5];
     std::vector<MSI_ZONE>                                   board_zones;
     unsigned char                                           board_colors[3][3];
     bool                                                    board_color_set[3];
@@ -218,7 +208,7 @@ private:
     std::string                                             board_name;
     ClockFn                                                 clock_fn;
     MSI761WriteStat                                         timing_update;
-    MSI761WriteStat                                         timing_header[6];
+    MSI761WriteStat                                         timing_header[5];
     unsigned int                                            timing_keepalives;
     unsigned int                                            timing_failures;
     int                                                     timing_last_error;
@@ -233,10 +223,6 @@ private:
     bool            ReadSettings();
     bool            ReadFwVersion();
     void            ReadName();
-    void            EnsureGlobalSwitch();
-    void            DisableGen2OnPorts();
-    bool            EnsureGen1Ready();
-    bool            HasZone(MSI_ZONE zone);
 
     ZoneData* GetZoneData
             (
