@@ -335,6 +335,7 @@ Upstream changes this fork deliberately does not carry yet. Each entry names the
 - **`8e12f5b6` (MSIMotherboard761Controller: Gen1 port init, JRGB1, and hardware modes):** Held out by `8d9ae735`. Adds `EnsureGen1Ready()` HID writes on the first `Update()` for all MSI 761 boards, switches MS-7E83 to per-LED mode with JRGB1, and adds hardware modes; waits for a hardware test on real MSI 761 boards before taking.
 - **`53edb1e3` (NollieController: Nollie 8 Plus moved from HID to USB CDC serial):** Held out by `4248310b` (the rest of `53edb1e3` for Nollie 16 Plus and NollieOS 3 serial controllers is kept). `nexus-service` has no native driver for Nollie 8 Plus (`0x3A59:0x92A8`), so moving it off HID would drop detection for existing HID firmware users.
 - **`efb08570` (MSIGPUv2Controller: `"MSI GeForce RTX 5060 Ti 8G Gaming Trio OC"`, `0x5360`):** Held out by `556c73d2`. Duplicates our existing `"MSI GeForce RTX 5060 Ti Gaming Trio OC"` (`MSI_RTX5060TI_GAMING_TRIO_OC_SUB_DEV`, `0x5360`) on the same PCI ID and I2C address `0x68`.
+- **`a4244aba` (GigabyteRGBFusion2USBController: IT5711 LED10/LED11 counts, lid-keyed defaults, and ambiguous-board generic fallback):** Held out by `f0940220`. Saved per-zone state in `nexus-service` is keyed by zone position and would shift onto wrong zones for 10 ambiguous boards, fixed single-LED zones switching to multi-LED direct strips lack hardware verification, and grown zones require the service to ignore stale saved counts on fixed zones first.
 
 ## Verifying after a merge
 
