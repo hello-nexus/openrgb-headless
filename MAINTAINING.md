@@ -341,8 +341,11 @@ for the next unrelated wakeup and `join()` in `Shutdown()` hangs.
 **What we changed:** added `DetectionManager::DumpDetectors()` and a pre-scan
 for `--dump-detectors` at the top of `cli_pre_detection()`. It prints every
 statically registered detector as one sorted JSON object per line with resolved
-integer IDs and exits 0 before `ResourceManager` initialization, hardware
-probing, or config directory writes.
+integer IDs and exits 0 before `ResourceManager` initialization, device
+detection, or config directory writes. On Windows, Linux, and Apple Silicon
+macOS no hardware driver runs before `cli_pre_detection()`; on macOS x86_64
+builds `main_FreeBSD_Linux_MacOS.cpp` calls `InitMacUSPCIODriver()` before
+`cli_pre_detection()`.
 
 **Why:** the sync gate needs the exact compiled detector table per platform,
 with `#define` constants and `#ifdef` branches resolved by the compiler.
@@ -350,7 +353,9 @@ with `#define` constants and `#ifdef` branches resolved by the compiler.
 **Conflict resolution:** keep the `--dump-detectors` pre-scan above the option
 loop in `cli_pre_detection()` and the declaration/definition of
 `DumpDetectors()` in `DetectionManager.h/.cpp`. If upstream adds a new detector
-registration vector to `DetectionManager`, include it in `DumpDetectors()`.
+registration vector to `DetectionManager`, include it in `DumpDetectors()` and
+add its `kind` and ID field names to `KIND_ID_FIELDS` in both
+`scripts/sync/check-known-devices.py` and `scripts/sync/detector-diff.py`.
 
 **Upstream PR candidate:** Maybe.
 
@@ -385,21 +390,26 @@ must verify that every gate check is green before merging a pull request.
 - **Known-devices check (`sync/known-devices.json`,
   `scripts/sync/check-known-devices.py`)**: verifies that every known-working
   device's `(kind, detector, IDs)` still resolves in the fresh platform dump (in
-  the `linux` and `windows` jobs) and across the committed dumps (in `sync-gate`).
-  On a single platform, an entry applies if its registration was present
-  in that platform's pre-sync dump; any entry missing from every platform always
-  fails. When a device fix or new support is confirmed working, look up its exact
-  registration line(s) in `sync/detectors-windows.jsonl` (or
-  `sync/detectors-linux.jsonl`), add an object to `sync/known-devices.json` with
-  `device`, `detector`, `kind`, the registration's ID fields, `controller`
-  (directory under `Controllers/`), and `evidence` (drawn from `lab`,
-  `confirmed`, `fleet`), and re-run `scripts/sync/check-known-devices.py`.
+  the `linux` and `windows` jobs) and across the committed dumps (in `sync-gate`),
+  and remains enabled by default unless the entry explicitly sets
+  `"enabled_by_default": false`. On a single platform, an entry applies if its
+  registration was present in that platform's pre-sync dump; any entry missing
+  from every platform always fails, as do an empty baseline or empty known list.
+  Evidence tags are `lab` (lab hardware), `confirmed` (devices verified working),
+  and `common` (widely used devices). When a device fix or new support is
+  verified working, look up its exact registration line(s) in
+  `sync/detectors-windows.jsonl` (or `sync/detectors-linux.jsonl`), add an object
+  to `sync/known-devices.json` with `device`, `detector`, `kind`, the
+  registration's ID fields, `controller` (directory under `Controllers/`), and
+  `evidence` (drawn from `lab`, `confirmed`, `common`), and re-run
+  `scripts/sync/check-known-devices.py`.
 - **Detector table diff (`scripts/sync/detector-diff.py`)**: on pull requests,
   `sync-gate` compares the pull request base and head copies of
   `sync/detectors-linux.jsonl` and `sync/detectors-windows.jsonl` and writes a
-  Markdown summary of added, removed, renamed, and re-identified registrations
-  (marking any in `sync/known-devices.json`) to the job summary. This step always
-  exits 0; the pass/fail gates are the dump freshness and known-devices checks.
+  Markdown summary of added, removed, renamed, re-identified, and default-changed
+  registrations (marking any in `sync/known-devices.json`) to the job summary.
+  This step always runs on pull requests (`if: always()`) and always exits 0; the
+  pass/fail gates are the dump freshness and known-devices checks.
 - **Required detector names (`sync/required-detectors.txt`)**:
   `scripts/sync/check-required-detectors.py` fails if any detector name the Nexus
   service depends on disappeared or was renamed, unless that name is explicitly

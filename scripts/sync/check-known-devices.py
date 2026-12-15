@@ -8,6 +8,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+from collections import defaultdict
 from pathlib import Path
 from typing import Any
 
@@ -74,15 +75,16 @@ def format_entry(entry: dict[str, Any]) -> str:
     return f"{device} -> [{kind}] {detector}{suffix}"
 
 
-def index_dump(rows: list[dict[str, Any]]) -> tuple[set[tuple[Any, ...]], set[tuple[str, str]]]:
-    exact: set[tuple[Any, ...]] = set()
-    by_detector: set[tuple[str, str]] = set()
+def index_dump(
+    rows: list[dict[str, Any]],
+) -> tuple[dict[tuple[Any, ...], set[bool]], int]:
+    by_key: dict[tuple[Any, ...], set[bool]] = defaultdict(set)
     for row in rows:
         kind = row["kind"]
         name = row["name"]
-        exact.add(registration_key(kind, name, row))
-        by_detector.add((kind, name))
-    return exact, by_detector
+        key = registration_key(kind, name, row)
+        by_key[key].add(bool(row.get("enabled_by_default", True)))
+    return by_key, len(rows)
 
 
 def main() -> int:
@@ -130,19 +132,23 @@ def main() -> int:
     if not isinstance(entries, list):
         print(f"error: {known_path} must contain a JSON array", file=sys.stderr)
         return 1
+    if len(entries) == 0:
+        print(f"error: {known_path} contains no entries", file=sys.stderr)
+        return 1
 
-    dump_exact: set[tuple[Any, ...]] = set()
+    dump_flags: dict[tuple[Any, ...], set[bool]] = defaultdict(set)
     for dump_arg in args.dump:
         dump_path = Path(dump_arg).resolve()
         if not dump_path.is_file():
             print(f"error: dump file not found: {dump_path}", file=sys.stderr)
             return 1
         try:
-            exact, _ = index_dump(load_dump(dump_path))
+            indexed, _ = index_dump(load_dump(dump_path))
         except (ValueError, KeyError) as exc:
             print(f"error: {exc}", file=sys.stderr)
             return 1
-        dump_exact |= exact
+        for k, flags in indexed.items():
+            dump_flags[k] |= flags
 
     baseline_exact: set[tuple[Any, ...]] = set()
     has_baseline = len(args.baseline) > 0
@@ -152,24 +158,28 @@ def main() -> int:
             print(f"error: baseline dump not found: {base_path}", file=sys.stderr)
             return 1
         try:
-            exact, _ = index_dump(load_dump(base_path))
+            indexed, row_count = index_dump(load_dump(base_path))
         except (ValueError, KeyError) as exc:
             print(f"error: {exc}", file=sys.stderr)
             return 1
-        baseline_exact |= exact
+        if row_count == 0:
+            print(f"error: baseline dump is empty: {base_path}", file=sys.stderr)
+            return 1
+        baseline_exact |= set(indexed.keys())
 
-    other_exact: set[tuple[Any, ...]] = set()
+    other_flags: dict[tuple[Any, ...], set[bool]] = defaultdict(set)
     for other_arg in args.other_dump:
         other_path = Path(other_arg).resolve()
         if not other_path.is_file():
             print(f"error: other-dump file not found: {other_path}", file=sys.stderr)
             return 1
         try:
-            exact, _ = index_dump(load_dump(other_path))
+            indexed, _ = index_dump(load_dump(other_path))
         except (ValueError, KeyError) as exc:
             print(f"error: {exc}", file=sys.stderr)
             return 1
-        other_exact |= exact
+        for k, flags in indexed.items():
+            other_flags[k] |= flags
 
     failures: list[str] = []
     checked = 0
@@ -192,8 +202,9 @@ def main() -> int:
             continue
 
         key = registration_key(kind, detector, entry)
-        in_dump = key in dump_exact
-        in_other = key in other_exact
+        allow_disabled = entry.get("enabled_by_default") is False
+        in_dump = key in dump_flags
+        in_other = key in other_flags
 
         if has_baseline:
             applies_here = key in baseline_exact
@@ -201,6 +212,8 @@ def main() -> int:
                 checked += 1
                 if not in_dump:
                     failures.append(format_entry(entry))
+                elif not allow_disabled and not any(dump_flags[key]):
+                    failures.append(f"{format_entry(entry)} [disabled by default]")
             else:
                 if args.other_dump and not in_dump and not in_other:
                     checked += 1
@@ -209,8 +222,11 @@ def main() -> int:
                     skipped += 1
         else:
             checked += 1
-            if not in_dump and not in_other:
+            combined_flags = dump_flags.get(key, set()) | other_flags.get(key, set())
+            if not combined_flags:
                 failures.append(format_entry(entry))
+            elif not allow_disabled and not any(combined_flags):
+                failures.append(f"{format_entry(entry)} [disabled by default]")
 
     if failures:
         print(

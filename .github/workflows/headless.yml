@@ -76,7 +76,7 @@ jobs:
             --dump sync/detectors-windows.jsonl
 
       - name: Detector table diff
-        if: github.event_name == 'pull_request'
+        if: always() && github.event_name == 'pull_request'
         shell: bash
         env:
           PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
@@ -233,6 +233,7 @@ jobs:
         shell: pwsh
         run: |
           python -c "import subprocess, sys; p = subprocess.run(['bundle/OpenRGB-headless.exe', '--dump-detectors'], capture_output=True); sys.stderr.buffer.write(p.stderr); sys.exit(p.returncode) if p.returncode != 0 else open('detectors-windows.jsonl', 'wb').write(p.stdout.replace(b'\r\n', b'\n'))"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Upload detector dump artifact
         uses: actions/upload-artifact@v4
@@ -245,6 +246,7 @@ jobs:
         shell: pwsh
         run: |
           python -c "import difflib, pathlib, sys; a = pathlib.Path('sync/detectors-windows.jsonl').read_text(encoding='utf-8').splitlines(True); b = pathlib.Path('detectors-windows.jsonl').read_text(encoding='utf-8').splitlines(True); diff = list(difflib.unified_diff(a, b, fromfile='sync/detectors-windows.jsonl', tofile='detectors-windows.jsonl')); sys.stdout.writelines(diff[:200]); print('::error::sync/detectors-windows.jsonl is out of date. Download the detectors-windows-jsonl artifact and commit it.') if diff else None; sys.exit(1 if diff else 0)"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Check known devices (Windows)
         shell: pwsh
@@ -255,9 +257,17 @@ jobs:
           $baseArgs = @()
           if ($env:EVENT_NAME -eq 'pull_request' -and $env:PR_BASE_SHA) {
             git fetch --no-tags --depth=1 origin $env:PR_BASE_SHA
+            if ($LASTEXITCODE -ne 0) {
+              Write-Error "git fetch failed for PR base $env:PR_BASE_SHA"
+              exit 1
+            }
             git cat-file -e "$($env:PR_BASE_SHA):sync/detectors-windows.jsonl" 2>$null
             if ($LASTEXITCODE -eq 0) {
               python -c "import os, subprocess; out = subprocess.check_output(['git', 'show', os.environ['PR_BASE_SHA'] + ':sync/detectors-windows.jsonl']); open('base-detectors-windows.jsonl', 'wb').write(out)"
+              if ($LASTEXITCODE -ne 0) {
+                Write-Error "failed to extract base sync/detectors-windows.jsonl"
+                exit 1
+              }
               $baseArgs = @('--baseline', 'base-detectors-windows.jsonl')
             }
           }
@@ -265,6 +275,7 @@ jobs:
             $baseArgs = @('--baseline', 'sync/detectors-windows.jsonl')
           }
           python scripts/sync/check-known-devices.py --known sync/known-devices.json --dump detectors-windows.jsonl @baseArgs --other-dump sync/detectors-linux.jsonl
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4

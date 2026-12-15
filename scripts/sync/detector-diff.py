@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Compare two detector dump JSONL files (--base and --head) and print a
-Markdown summary of added, removed, renamed, and re-identified registrations.
+Markdown summary of added, removed, renamed, re-identified, and default-changed
+registrations.
 
-Always exits 0 on valid inputs; pass/fail checks live in the dump freshness
-check and check-known-devices.py.
+Always exits 0: pass/fail checks live in the dump freshness check and
+check-known-devices.py.
 """
 
 from __future__ import annotations
@@ -13,7 +14,6 @@ import json
 import sys
 from collections import Counter, defaultdict
 from pathlib import Path
-from typing import Any
 
 KIND_ID_FIELDS: dict[str, tuple[str, ...]] = {
     "hid": ("vid", "pid", "interface", "usage_page", "usage", "bus"),
@@ -40,8 +40,14 @@ HEX4_FIELDS = {
 HEX2_FIELDS = {"i2c_addr", "dram_type"}
 
 
-def load_dump(path: Path) -> Counter[tuple[str, str, tuple[int, ...]]]:
+def load_dump(
+    path: Path,
+) -> tuple[
+    Counter[tuple[str, str, tuple[int, ...]]],
+    dict[tuple[str, str, tuple[int, ...]], list[bool]],
+]:
     counts: Counter[tuple[str, str, tuple[int, ...]]] = Counter()
+    defaults: dict[tuple[str, str, tuple[int, ...]], list[bool]] = defaultdict(list)
     for line_no, raw in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1):
         line = raw.strip()
         if not line:
@@ -53,8 +59,11 @@ def load_dump(path: Path) -> Counter[tuple[str, str, tuple[int, ...]]]:
         if fields is None:
             raise ValueError(f"{path}:{line_no}: unknown kind {kind!r}")
         ids = tuple(int(obj[f]) for f in fields)
-        counts[(kind, name, ids)] += 1
-    return counts
+        key = (kind, name, ids)
+        counts[key] += 1
+        if "enabled_by_default" in obj:
+            defaults[key].append(bool(obj["enabled_by_default"]))
+    return counts, defaults
 
 
 def load_known(path: Path) -> dict[tuple[str, str, tuple[int, ...]], list[str]]:
@@ -106,33 +115,27 @@ def expand_counter(
     return items
 
 
-def main() -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--base", required=True, help="Base detector dump JSONL")
-    parser.add_argument("--head", required=True, help="Head detector dump JSONL")
-    parser.add_argument(
-        "--known",
-        default=None,
-        help="Optional known-devices.json to mark affected known devices",
-    )
-    parser.add_argument(
-        "--title",
-        default="Detector table diff",
-        help="Markdown heading title",
-    )
-    args = parser.parse_args()
+def format_bool_list(vals: list[bool]) -> str:
+    uniq = sorted(set(vals))
+    return "/".join("true" if v else "false" for v in uniq)
 
+
+def run_diff(args: argparse.Namespace) -> int:
     base_path = Path(args.base).resolve()
     head_path = Path(args.head).resolve()
     if not base_path.is_file():
-        print(f"error: base dump not found: {base_path}", file=sys.stderr)
+        print(f"## {args.title}")
+        print()
+        print(f"Warning: base dump not found: `{base_path}`.")
         return 0
     if not head_path.is_file():
-        print(f"error: head dump not found: {head_path}", file=sys.stderr)
+        print(f"## {args.title}")
+        print()
+        print(f"Warning: head dump not found: `{head_path}`.")
         return 0
 
-    base_counts = load_dump(base_path)
-    head_counts = load_dump(head_path)
+    base_counts, base_defaults = load_dump(base_path)
+    head_counts, head_defaults = load_dump(head_path)
 
     known: dict[tuple[str, str, tuple[int, ...]], list[str]] = {}
     if args.known:
@@ -185,14 +188,23 @@ def main() -> int:
     removed = [item for idx, item in enumerate(removed_list) if idx not in used_removed]
     added = [item for idx, item in enumerate(added_list) if idx not in used_added]
 
+    # 3. Default changed: same (kind, name, ids) present in both, enabled_by_default differs.
+    default_changed: list[tuple[str, str, tuple[int, ...], list[bool], list[bool]]] = []
+    for key in sorted(set(base_counts.keys()) & set(head_counts.keys())):
+        b_vals = sorted(base_defaults.get(key, []))
+        h_vals = sorted(head_defaults.get(key, []))
+        if b_vals != h_vals:
+            default_changed.append((key[0], key[1], key[2], b_vals, h_vals))
+
     print(
         f"## {args.title} "
         f"(+{len(added)} added, -{len(removed)} removed, "
-        f"{len(renamed)} renamed, {len(reidentified)} re-identified)"
+        f"{len(renamed)} renamed, {len(reidentified)} re-identified, "
+        f"{len(default_changed)} default changed)"
     )
     print()
 
-    if not (added or removed or renamed or reidentified):
+    if not (added or removed or renamed or reidentified or default_changed):
         print("No detector registrations changed.")
         return 0
 
@@ -223,6 +235,17 @@ def main() -> int:
             )
         print()
 
+    if default_changed:
+        print(f"### Default changed ({len(default_changed)})")
+        print()
+        for kind, name, ids, old_vals, new_vals in default_changed:
+            tag = known_tag(known, (kind, name, ids))
+            print(
+                f"- `{kind}` `{name}` ({format_ids(kind, ids)}): "
+                f"enabled_by_default `{format_bool_list(old_vals)}` -> `{format_bool_list(new_vals)}`{tag}"
+            )
+        print()
+
     if added:
         print(f"### Added ({len(added)})")
         print()
@@ -232,6 +255,31 @@ def main() -> int:
         print()
 
     return 0
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--base", required=True, help="Base detector dump JSONL")
+    parser.add_argument("--head", required=True, help="Head detector dump JSONL")
+    parser.add_argument(
+        "--known",
+        default=None,
+        help="Optional known-devices.json to mark affected known devices",
+    )
+    parser.add_argument(
+        "--title",
+        default="Detector table diff",
+        help="Markdown heading title",
+    )
+    args = parser.parse_args()
+
+    try:
+        return run_diff(args)
+    except Exception as exc:
+        print(f"## {args.title}")
+        print()
+        print(f"Warning: detector diff failed ({type(exc).__name__}: {exc}).")
+        return 0
 
 
 if __name__ == "__main__":

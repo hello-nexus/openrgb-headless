@@ -20,8 +20,8 @@
     "bus": -1,
     "controller": "ASRockPolychromeUSBController",
     "evidence": [
-      "confirmed",
-      "fleet"
+      "common",
+      "confirmed"
     ]
   },
   {
@@ -36,7 +36,7 @@
     "bus": -1,
     "controller": "AsusAuraUSBController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -51,7 +51,7 @@
     "bus": -1,
     "controller": "AsusAuraUSBController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -66,7 +66,7 @@
     "bus": -1,
     "controller": "AsusAuraUSBController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -81,7 +81,7 @@
     "bus": -1,
     "controller": "AsusAuraUSBController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -96,7 +96,7 @@
     "bus": -1,
     "controller": "AsusAuraUSBController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -111,7 +111,7 @@
     "bus": -1,
     "controller": "AsusAuraUSBController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -126,7 +126,7 @@
     "bus": -1,
     "controller": "AsusAuraUSBController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -141,7 +141,7 @@
     "bus": -1,
     "controller": "AsusAuraUSBController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -156,8 +156,8 @@
     "bus": -1,
     "controller": "AsusAuraUSBController",
     "evidence": [
-      "confirmed",
-      "fleet"
+      "common",
+      "confirmed"
     ]
   },
   {
@@ -172,7 +172,7 @@
     "bus": -1,
     "controller": "AsusAuraUSBController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -187,7 +187,7 @@
     "bus": -1,
     "controller": "AsusAuraUSBController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -202,7 +202,7 @@
     "bus": -1,
     "controller": "AsusAuraUSBController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -217,7 +217,7 @@
     "bus": -1,
     "controller": "AsusAuraUSBController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -232,7 +232,7 @@
     "bus": -1,
     "controller": "AsusAuraUSBController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -247,7 +247,7 @@
     "bus": -1,
     "controller": "AsusAuraUSBController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -262,7 +262,7 @@
     "bus": -1,
     "controller": "AsusAuraUSBController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -277,7 +277,7 @@
     "bus": -1,
     "controller": "AsusAuraUSBController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -292,7 +292,7 @@
     "bus": -1,
     "controller": "AsusAuraUSBController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -307,7 +307,7 @@
     "bus": -1,
     "controller": "AsusAuraUSBController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -322,7 +322,7 @@
     "bus": -1,
     "controller": "AsusAuraUSBController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -337,7 +337,7 @@
     "bus": -1,
     "controller": "AsusAuraUSBController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -352,7 +352,7 @@
     "bus": -1,
     "controller": "AsusAuraUSBController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -367,7 +367,7 @@
     "bus": -1,
     "controller": "AsusAuraUSBController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -382,7 +382,7 @@
     "bus": -1,
     "controller": "AULAKeyboardController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -397,7 +397,7 @@
     "bus": -1,
     "controller": "AlienwareMonitorController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -412,7 +412,7 @@
     "bus": -1,
     "controller": "AlienwareMonitorController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -427,7 +427,7 @@
     "bus": -1,
     "controller": "AlienwareKeyboardController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -442,7 +442,7 @@
     "bus": -1,
     "controller": "InstantMouseController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -457,7 +457,7 @@
     "bus": -1,
     "controller": "InstantMouseController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -472,7 +472,7 @@
     "bus": -1,
     "controller": "AsusMonitorController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -487,7 +487,7 @@
     "bus": -1,
     "controller": "AsusMonitorController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -502,7 +502,7 @@
     "bus": -1,
     "controller": "AsusAuraUSBController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -517,7 +517,7 @@
     "bus": -1,
     "controller": "AsusAuraUSBController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -532,7 +532,7 @@
     "bus": -1,
     "controller": "AsusAuraUSBController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -547,7 +547,7 @@
     "bus": -1,
     "controller": "RoyuanKeyboardController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -562,7 +562,7 @@
     "bus": -1,
     "controller": "CoolerMasterController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -577,7 +577,7 @@
     "bus": -1,
     "controller": "CoolerMasterController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -592,8 +592,8 @@
     "bus": -1,
     "controller": "CorsairCommanderCoreController",
     "evidence": [
-      "confirmed",
-      "fleet"
+      "common",
+      "confirmed"
     ]
   },
   {
@@ -608,7 +608,7 @@
     "bus": -1,
     "controller": "CorsairCommanderCoreController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -623,8 +623,8 @@
     "bus": -1,
     "controller": "CorsairCommanderCoreController",
     "evidence": [
-      "confirmed",
-      "fleet"
+      "common",
+      "confirmed"
     ]
   },
   {
@@ -639,7 +639,7 @@
     "bus": -1,
     "controller": "CorsairCommanderCoreController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -654,7 +654,7 @@
     "bus": -1,
     "controller": "CorsairCommanderCoreController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -669,7 +669,7 @@
     "bus": -1,
     "controller": "CorsairCommanderCoreController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -684,7 +684,7 @@
     "bus": -1,
     "controller": "CorsairCommanderCoreController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -699,7 +699,7 @@
     "bus": -1,
     "controller": "CorsairLightingNodeController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -714,7 +714,7 @@
     "bus": -1,
     "controller": "CorsairPeripheralV2Controller",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -729,7 +729,7 @@
     "bus": -1,
     "controller": "CorsairPeripheralV2Controller",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -744,7 +744,7 @@
     "bus": -1,
     "controller": "CorsairPeripheralController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -759,7 +759,7 @@
     "bus": -1,
     "controller": "CorsairPeripheralController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -774,7 +774,7 @@
     "bus": -1,
     "controller": "CorsairPeripheralV2Controller",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -789,7 +789,7 @@
     "bus": -1,
     "controller": "CorsairPeripheralV2Controller",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -804,7 +804,7 @@
     "bus": -1,
     "controller": "CorsairPeripheralV2Controller",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -819,8 +819,8 @@
     "bus": -1,
     "controller": "CorsairPeripheralV2Controller",
     "evidence": [
-      "confirmed",
-      "fleet"
+      "common",
+      "confirmed"
     ]
   },
   {
@@ -835,7 +835,7 @@
     "bus": -1,
     "controller": "CorsairPeripheralV2Controller",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -850,7 +850,7 @@
     "bus": -1,
     "controller": "CorsairPeripheralController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -865,7 +865,7 @@
     "bus": -1,
     "controller": "CorsairPeripheralV2Controller",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -880,7 +880,7 @@
     "bus": -1,
     "controller": "CorsairPeripheralV2Controller",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -895,7 +895,7 @@
     "bus": -1,
     "controller": "CorsairPeripheralController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -910,7 +910,7 @@
     "bus": -1,
     "controller": "CorsairPeripheralController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -925,7 +925,7 @@
     "bus": -1,
     "controller": "CorsairPeripheralController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -940,8 +940,8 @@
     "bus": -1,
     "controller": "CorsairPeripheralV2Controller",
     "evidence": [
-      "confirmed",
-      "fleet"
+      "common",
+      "confirmed"
     ]
   },
   {
@@ -956,7 +956,7 @@
     "bus": -1,
     "controller": "CorsairPeripheralController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -971,8 +971,8 @@
     "bus": -1,
     "controller": "CorsairPeripheralV2Controller",
     "evidence": [
-      "confirmed",
-      "fleet"
+      "common",
+      "confirmed"
     ]
   },
   {
@@ -987,7 +987,7 @@
     "bus": -1,
     "controller": "CorsairPeripheralController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -1002,7 +1002,7 @@
     "bus": -1,
     "controller": "CorsairPeripheralV2Controller",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -1062,7 +1062,7 @@
     "bus": -1,
     "controller": "CorsairLightingNodeController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -1077,7 +1077,7 @@
     "bus": -1,
     "controller": "CorsairLightingNodeController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -1092,7 +1092,7 @@
     "bus": -1,
     "controller": "CorsairLightingNodeController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -1122,7 +1122,7 @@
     "bus": -1,
     "controller": "CorsairPeripheralController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -1137,7 +1137,7 @@
     "bus": -1,
     "controller": "CorsairPeripheralController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -1152,8 +1152,8 @@
     "bus": -1,
     "controller": "CorsairPeripheralV2Controller",
     "evidence": [
-      "confirmed",
-      "fleet"
+      "common",
+      "confirmed"
     ]
   },
   {
@@ -1168,8 +1168,8 @@
     "bus": -1,
     "controller": "CorsairPeripheralV2Controller",
     "evidence": [
-      "confirmed",
-      "fleet"
+      "common",
+      "confirmed"
     ]
   },
   {
@@ -1184,7 +1184,7 @@
     "bus": -1,
     "controller": "CorsairPeripheralV2Controller",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -1199,7 +1199,7 @@
     "bus": -1,
     "controller": "CorsairPeripheralV2Controller",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -1214,7 +1214,7 @@
     "bus": -1,
     "controller": "CorsairPeripheralController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -1229,7 +1229,7 @@
     "bus": -1,
     "controller": "CorsairPeripheralController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -1244,7 +1244,7 @@
     "bus": -1,
     "controller": "CorsairPeripheralController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -1259,7 +1259,7 @@
     "bus": -1,
     "controller": "CorsairPeripheralV2Controller",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -1274,7 +1274,7 @@
     "bus": -1,
     "controller": "CorsairPeripheralV2Controller",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -1289,8 +1289,8 @@
     "bus": -1,
     "controller": "CorsairPeripheralController",
     "evidence": [
-      "confirmed",
-      "fleet"
+      "common",
+      "confirmed"
     ]
   },
   {
@@ -1305,7 +1305,7 @@
     "bus": -1,
     "controller": "CorsairPeripheralV2Controller",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -1320,7 +1320,7 @@
     "bus": -1,
     "controller": "CorsairPeripheralV2Controller",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -1335,7 +1335,7 @@
     "bus": -1,
     "controller": "CorsairPeripheralController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -1350,7 +1350,7 @@
     "bus": -1,
     "controller": "CorsairVoidController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -1365,7 +1365,7 @@
     "bus": -1,
     "controller": "CorsairVoidController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -1380,7 +1380,7 @@
     "bus": -1,
     "controller": "CorsairICueLinkController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -1395,7 +1395,7 @@
     "bus": -1,
     "controller": "CreativeController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -1410,8 +1410,8 @@
     "bus": -1,
     "controller": "EVisionKeyboardController",
     "evidence": [
-      "confirmed",
-      "fleet"
+      "common",
+      "confirmed"
     ]
   },
   {
@@ -1426,7 +1426,7 @@
     "bus": -1,
     "controller": "EVisionKeyboardController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -1441,7 +1441,7 @@
     "bus": -1,
     "controller": "EVisionKeyboardController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -1456,7 +1456,7 @@
     "bus": -1,
     "controller": "EVisionKeyboardController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -1471,7 +1471,7 @@
     "bus": -1,
     "controller": "EVisionKeyboardController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -1486,7 +1486,7 @@
     "bus": -1,
     "controller": "StreamDeckController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -1501,7 +1501,7 @@
     "bus": -1,
     "controller": "RoyuanKeyboardController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -1516,7 +1516,7 @@
     "bus": -1,
     "controller": "RoyuanKeyboardController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -1531,7 +1531,7 @@
     "bus": -1,
     "controller": "FractalDesignController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -1546,7 +1546,7 @@
     "bus": -1,
     "controller": "SinowealthController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -1561,7 +1561,7 @@
     "bus": -1,
     "controller": "GigabyteCastor3Controller",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -1606,7 +1606,7 @@
     "bus": -1,
     "controller": "SinowealthController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -1621,7 +1621,7 @@
     "bus": -1,
     "controller": "SinowealthController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -1636,7 +1636,7 @@
     "bus": -1,
     "controller": "SinowealthController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -1651,7 +1651,7 @@
     "bus": -1,
     "controller": "SinowealthController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -1666,7 +1666,7 @@
     "bus": -1,
     "controller": "SinowealthController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -1681,7 +1681,7 @@
     "bus": -1,
     "controller": "SinowealthController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -1696,7 +1696,7 @@
     "bus": -1,
     "controller": "HYTEKeyboardController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -1711,7 +1711,7 @@
     "bus": -1,
     "controller": "HyperXKeyboardController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -1726,7 +1726,7 @@
     "bus": -1,
     "controller": "HyperXKeyboardController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -1741,7 +1741,7 @@
     "bus": -1,
     "controller": "HyperXKeyboardController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -1786,7 +1786,7 @@
     "bus": -1,
     "controller": "HyperXMicrophoneV2Controller",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -1801,7 +1801,7 @@
     "bus": -1,
     "controller": "KeychronKeyboardController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -1816,7 +1816,7 @@
     "bus": -1,
     "controller": "LGMonitorController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -1831,7 +1831,7 @@
     "bus": -1,
     "controller": "LianLiController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -1846,7 +1846,7 @@
     "bus": -1,
     "controller": "LianLiController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -1861,7 +1861,7 @@
     "bus": -1,
     "controller": "LianLiController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -1876,7 +1876,7 @@
     "bus": -1,
     "controller": "LianLiController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -1891,7 +1891,7 @@
     "bus": -1,
     "controller": "LianLiController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -1906,7 +1906,7 @@
     "bus": -1,
     "controller": "LianLiController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -1921,7 +1921,7 @@
     "bus": -1,
     "controller": "LianLiController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -1936,7 +1936,7 @@
     "bus": -1,
     "controller": "LianLiController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -1951,7 +1951,7 @@
     "bus": -1,
     "controller": "LogitechController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -1966,7 +1966,7 @@
     "bus": -1,
     "controller": "LogitechController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -1981,7 +1981,7 @@
     "bus": -1,
     "controller": "LogitechController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -1996,7 +1996,7 @@
     "bus": -1,
     "controller": "LogitechController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -2011,7 +2011,7 @@
     "bus": -1,
     "controller": "LogitechController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -2026,7 +2026,7 @@
     "bus": -1,
     "controller": "LogitechController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -2041,7 +2041,7 @@
     "bus": -1,
     "controller": "LogitechController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -2056,7 +2056,7 @@
     "bus": -1,
     "controller": "LogitechController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -2071,7 +2071,7 @@
     "bus": -1,
     "controller": "LogitechController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -2086,7 +2086,7 @@
     "bus": -1,
     "controller": "LogitechController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -2101,7 +2101,7 @@
     "bus": -1,
     "controller": "LogitechController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -2116,7 +2116,7 @@
     "bus": -1,
     "controller": "LogitechController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -2131,7 +2131,7 @@
     "bus": -1,
     "controller": "LogitechController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -2146,7 +2146,7 @@
     "bus": -1,
     "controller": "LogitechController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -2161,7 +2161,7 @@
     "bus": -1,
     "controller": "LogitechController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -2176,7 +2176,7 @@
     "bus": -1,
     "controller": "LogitechController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -2191,7 +2191,7 @@
     "bus": -1,
     "controller": "LogitechController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -2206,7 +2206,7 @@
     "bus": -1,
     "controller": "LogitechController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -2221,7 +2221,7 @@
     "bus": -1,
     "controller": "LogitechController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -2236,7 +2236,7 @@
     "bus": -1,
     "controller": "LogitechController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -2251,7 +2251,7 @@
     "bus": -1,
     "controller": "LogitechController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -2266,7 +2266,7 @@
     "bus": -1,
     "controller": "LogitechController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -2281,7 +2281,7 @@
     "bus": -1,
     "controller": "MSIMonitorController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -2296,7 +2296,7 @@
     "bus": -1,
     "controller": "MSIMotherboardController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -2311,7 +2311,7 @@
     "bus": -1,
     "controller": "MSIMotherboardController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -2326,7 +2326,7 @@
     "bus": -1,
     "controller": "MSIMotherboardController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -2341,7 +2341,7 @@
     "bus": -1,
     "controller": "MSIMotherboardController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -2356,7 +2356,7 @@
     "bus": -1,
     "controller": "MSIMotherboardController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -2371,7 +2371,7 @@
     "bus": -1,
     "controller": "MSIMotherboardController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -2386,7 +2386,7 @@
     "bus": -1,
     "controller": "MSIMotherboardController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -2401,7 +2401,7 @@
     "bus": -1,
     "controller": "MSIMotherboardController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -2416,7 +2416,7 @@
     "bus": -1,
     "controller": "MSIMotherboardController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -2431,7 +2431,7 @@
     "bus": -1,
     "controller": "MSIMotherboardController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -2446,7 +2446,7 @@
     "bus": -1,
     "controller": "MSIMotherboardController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -2461,7 +2461,7 @@
     "bus": -1,
     "controller": "MSIMotherboardController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -2476,8 +2476,8 @@
     "bus": -1,
     "controller": "MSIMotherboardController",
     "evidence": [
-      "confirmed",
-      "fleet"
+      "common",
+      "confirmed"
     ]
   },
   {
@@ -2492,7 +2492,7 @@
     "bus": -1,
     "controller": "MSIMotherboardController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -2507,7 +2507,7 @@
     "bus": -1,
     "controller": "MSIMotherboardController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -2522,7 +2522,7 @@
     "bus": -1,
     "controller": "MSIMotherboardController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -2537,7 +2537,7 @@
     "bus": -1,
     "controller": "MSIMotherboardController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -2552,7 +2552,7 @@
     "bus": -1,
     "controller": "MSIMotherboardController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -2567,7 +2567,7 @@
     "bus": -1,
     "controller": "MSIMotherboardController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -2582,7 +2582,7 @@
     "bus": -1,
     "controller": "MSIOptixController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -2597,7 +2597,7 @@
     "bus": -1,
     "controller": "MSIVigorController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -2612,7 +2612,7 @@
     "bus": -1,
     "controller": "MountainKeyboardController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -2627,7 +2627,7 @@
     "bus": -1,
     "controller": "NZXTHue2Controller",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -2642,7 +2642,7 @@
     "bus": -1,
     "controller": "NZXTHue2Controller",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -2657,7 +2657,7 @@
     "bus": -1,
     "controller": "NZXTHue2Controller",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -2672,7 +2672,7 @@
     "bus": -1,
     "controller": "NZXTHue2Controller",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -2687,7 +2687,7 @@
     "bus": -1,
     "controller": "NZXTHue2Controller",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -2702,7 +2702,7 @@
     "bus": -1,
     "controller": "NZXTHue2Controller",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -2717,7 +2717,7 @@
     "bus": -1,
     "controller": "NZXTHue2Controller",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -2732,7 +2732,7 @@
     "bus": -1,
     "controller": "NZXTHue2Controller",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -2747,7 +2747,7 @@
     "bus": -1,
     "controller": "NZXTHue2Controller",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -2762,7 +2762,7 @@
     "bus": -1,
     "controller": "NZXTHue2Controller",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -2777,7 +2777,7 @@
     "bus": -1,
     "controller": "NZXTHue2Controller",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -2792,8 +2792,8 @@
     "bus": -1,
     "controller": "NZXTHue2Controller",
     "evidence": [
-      "confirmed",
-      "fleet"
+      "common",
+      "confirmed"
     ]
   },
   {
@@ -2808,7 +2808,7 @@
     "bus": -1,
     "controller": "NZXTHue2Controller",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -2823,7 +2823,7 @@
     "bus": -1,
     "controller": "NZXTHue2Controller",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -2838,7 +2838,7 @@
     "bus": -1,
     "controller": "NollieController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -2853,7 +2853,7 @@
     "bus": -1,
     "controller": "NollieController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -2868,7 +2868,7 @@
     "bus": -1,
     "controller": "NollieController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -2883,7 +2883,7 @@
     "bus": -1,
     "controller": "RealtekBridgeController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -2898,7 +2898,7 @@
     "bus": -1,
     "controller": "RealtekBridgeController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -2913,7 +2913,7 @@
     "bus": -1,
     "controller": "RazerController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -2928,7 +2928,7 @@
     "bus": -1,
     "controller": "RazerController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -2943,7 +2943,7 @@
     "bus": -1,
     "controller": "RazerController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -2958,7 +2958,7 @@
     "bus": -1,
     "controller": "RazerController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -2973,7 +2973,7 @@
     "bus": -1,
     "controller": "RazerController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -2988,7 +2988,7 @@
     "bus": -1,
     "controller": "RazerController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -3003,7 +3003,7 @@
     "bus": -1,
     "controller": "RazerController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -3018,7 +3018,7 @@
     "bus": -1,
     "controller": "RazerController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -3033,7 +3033,7 @@
     "bus": -1,
     "controller": "RazerController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -3048,7 +3048,7 @@
     "bus": -1,
     "controller": "RazerController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -3063,7 +3063,7 @@
     "bus": -1,
     "controller": "RazerController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -3078,7 +3078,7 @@
     "bus": -1,
     "controller": "RazerController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -3093,7 +3093,7 @@
     "bus": -1,
     "controller": "RazerController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -3108,7 +3108,7 @@
     "bus": -1,
     "controller": "RazerController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -3123,7 +3123,7 @@
     "bus": -1,
     "controller": "RazerController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -3138,7 +3138,7 @@
     "bus": -1,
     "controller": "RazerController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -3153,7 +3153,7 @@
     "bus": -1,
     "controller": "RazerController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -3168,7 +3168,7 @@
     "bus": -1,
     "controller": "RazerController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -3183,7 +3183,7 @@
     "bus": -1,
     "controller": "RazerController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -3198,7 +3198,7 @@
     "bus": -1,
     "controller": "RazerController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -3213,7 +3213,7 @@
     "bus": -1,
     "controller": "RazerController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -3228,7 +3228,7 @@
     "bus": -1,
     "controller": "RazerController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -3243,7 +3243,7 @@
     "bus": -1,
     "controller": "RazerController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -3258,7 +3258,7 @@
     "bus": -1,
     "controller": "RazerController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -3273,7 +3273,7 @@
     "bus": -1,
     "controller": "RazerController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -3288,7 +3288,7 @@
     "bus": -1,
     "controller": "RazerController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -3303,7 +3303,7 @@
     "bus": -1,
     "controller": "RazerController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -3318,7 +3318,7 @@
     "bus": -1,
     "controller": "RazerController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -3333,7 +3333,7 @@
     "bus": -1,
     "controller": "RazerController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -3348,7 +3348,7 @@
     "bus": -1,
     "controller": "RazerController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -3363,7 +3363,7 @@
     "bus": -1,
     "controller": "RazerController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -3378,7 +3378,7 @@
     "bus": -1,
     "controller": "RazerController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -3393,7 +3393,7 @@
     "bus": -1,
     "controller": "RazerController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -3408,7 +3408,7 @@
     "bus": -1,
     "controller": "RazerController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -3423,7 +3423,7 @@
     "bus": -1,
     "controller": "RazerController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -3438,7 +3438,7 @@
     "bus": -1,
     "controller": "RazerController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -3453,7 +3453,7 @@
     "bus": -1,
     "controller": "RazerController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -3468,7 +3468,7 @@
     "bus": -1,
     "controller": "RazerController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -3483,7 +3483,7 @@
     "bus": -1,
     "controller": "RazerController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -3498,7 +3498,7 @@
     "bus": -1,
     "controller": "RazerController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -3513,7 +3513,7 @@
     "bus": -1,
     "controller": "RazerController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -3528,7 +3528,7 @@
     "bus": -1,
     "controller": "RazerController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -3543,7 +3543,7 @@
     "bus": -1,
     "controller": "RazerController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -3558,7 +3558,7 @@
     "bus": -1,
     "controller": "RazerController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -3573,7 +3573,7 @@
     "bus": -1,
     "controller": "RazerController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -3588,7 +3588,7 @@
     "bus": -1,
     "controller": "RazerController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -3603,7 +3603,7 @@
     "bus": -1,
     "controller": "RazerController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -3618,7 +3618,7 @@
     "bus": -1,
     "controller": "RazerController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -3633,7 +3633,7 @@
     "bus": -1,
     "controller": "RazerController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -3648,7 +3648,7 @@
     "bus": -1,
     "controller": "RazerController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -3663,7 +3663,7 @@
     "bus": -1,
     "controller": "RazerController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -3678,7 +3678,7 @@
     "bus": -1,
     "controller": "RazerController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -3693,7 +3693,7 @@
     "bus": -1,
     "controller": "RazerController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -3708,7 +3708,7 @@
     "bus": -1,
     "controller": "RazerController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -3723,7 +3723,7 @@
     "bus": -1,
     "controller": "RazerController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -3738,7 +3738,7 @@
     "bus": -1,
     "controller": "RazerController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -3753,8 +3753,8 @@
     "bus": -1,
     "controller": "RazerController",
     "evidence": [
-      "confirmed",
-      "fleet"
+      "common",
+      "confirmed"
     ]
   },
   {
@@ -3769,7 +3769,7 @@
     "bus": -1,
     "controller": "RazerController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -3784,7 +3784,7 @@
     "bus": -1,
     "controller": "RazerController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -3799,8 +3799,8 @@
     "bus": -1,
     "controller": "RazerController",
     "evidence": [
-      "confirmed",
-      "fleet"
+      "common",
+      "confirmed"
     ]
   },
   {
@@ -3815,7 +3815,7 @@
     "bus": -1,
     "controller": "RazerController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -3830,7 +3830,7 @@
     "bus": -1,
     "controller": "RazerController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -3845,7 +3845,7 @@
     "bus": -1,
     "controller": "RazerController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -3860,7 +3860,7 @@
     "bus": -1,
     "controller": "RazerController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -3875,7 +3875,7 @@
     "bus": -1,
     "controller": "RazerController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -3890,7 +3890,7 @@
     "bus": -1,
     "controller": "RazerController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -3905,7 +3905,7 @@
     "bus": -1,
     "controller": "RazerController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -3920,7 +3920,7 @@
     "bus": -1,
     "controller": "RazerController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -3935,7 +3935,7 @@
     "bus": -1,
     "controller": "RazerController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -3950,7 +3950,7 @@
     "bus": -1,
     "controller": "RazerController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -3965,7 +3965,7 @@
     "bus": -1,
     "controller": "RazerController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -3980,7 +3980,7 @@
     "bus": -1,
     "controller": "RazerController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -3995,7 +3995,7 @@
     "bus": -1,
     "controller": "RazerController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -4010,7 +4010,7 @@
     "bus": -1,
     "controller": "RazerController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -4025,7 +4025,7 @@
     "bus": -1,
     "controller": "RazerController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -4040,7 +4040,7 @@
     "bus": -1,
     "controller": "RazerController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -4055,7 +4055,7 @@
     "bus": -1,
     "controller": "RazerController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -4070,7 +4070,7 @@
     "bus": -1,
     "controller": "RazerController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -4085,7 +4085,7 @@
     "bus": -1,
     "controller": "RazerController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -4100,7 +4100,7 @@
     "bus": -1,
     "controller": "RazerController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -4115,7 +4115,7 @@
     "bus": -1,
     "controller": "RazerController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -4130,7 +4130,7 @@
     "bus": -1,
     "controller": "RazerController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -4145,7 +4145,7 @@
     "bus": -1,
     "controller": "RazerController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -4160,7 +4160,7 @@
     "bus": -1,
     "controller": "RazerController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -4175,7 +4175,7 @@
     "bus": -1,
     "controller": "RazerController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -4190,7 +4190,7 @@
     "bus": -1,
     "controller": "RazerController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -4205,7 +4205,7 @@
     "bus": -1,
     "controller": "RazerController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -4220,7 +4220,7 @@
     "bus": -1,
     "controller": "RazerController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -4235,7 +4235,7 @@
     "bus": -1,
     "controller": "RazerController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -4250,7 +4250,7 @@
     "bus": -1,
     "controller": "RazerController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -4265,7 +4265,7 @@
     "bus": -1,
     "controller": "RazerController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -4280,7 +4280,7 @@
     "bus": -1,
     "controller": "RazerController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -4295,7 +4295,7 @@
     "bus": -1,
     "controller": "RedragonController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -4310,7 +4310,7 @@
     "bus": -1,
     "controller": "RedragonController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -4325,7 +4325,7 @@
     "bus": -1,
     "controller": "AresonController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -4340,7 +4340,7 @@
     "bus": -1,
     "controller": "AresonController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -4355,7 +4355,7 @@
     "bus": -1,
     "controller": "RedragonController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -4370,7 +4370,7 @@
     "bus": -1,
     "controller": "AresonController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -4385,7 +4385,7 @@
     "bus": -1,
     "controller": "RobobloqLightStripController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -4400,7 +4400,7 @@
     "bus": -1,
     "controller": "RoccatController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -4415,7 +4415,7 @@
     "bus": -1,
     "controller": "RoccatController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -4430,7 +4430,7 @@
     "bus": -1,
     "controller": "RoccatController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -4460,7 +4460,7 @@
     "bus": -1,
     "controller": "SinowealthController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -4475,7 +4475,7 @@
     "bus": -1,
     "controller": "SkyloongController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -4490,7 +4490,7 @@
     "bus": -1,
     "controller": "RoyuanKeyboardController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -4505,7 +4505,7 @@
     "bus": -1,
     "controller": "SonyGamepadController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -4520,7 +4520,7 @@
     "bus": -1,
     "controller": "SonyGamepadController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -4535,7 +4535,7 @@
     "bus": -1,
     "controller": "SonyGamepadController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -4550,7 +4550,7 @@
     "bus": -1,
     "controller": "SonyGamepadController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -4565,7 +4565,7 @@
     "bus": -1,
     "controller": "SonyGamepadController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -4580,7 +4580,7 @@
     "bus": -1,
     "controller": "SteelSeriesController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -4595,7 +4595,7 @@
     "bus": -1,
     "controller": "SteelSeriesController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -4610,7 +4610,7 @@
     "bus": -1,
     "controller": "SteelSeriesController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -4625,7 +4625,7 @@
     "bus": -1,
     "controller": "SteelSeriesController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -4640,7 +4640,7 @@
     "bus": -1,
     "controller": "SteelSeriesController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -4655,7 +4655,7 @@
     "bus": -1,
     "controller": "SteelSeriesController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -4670,7 +4670,7 @@
     "bus": -1,
     "controller": "SteelSeriesController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -4685,7 +4685,7 @@
     "bus": -1,
     "controller": "SteelSeriesController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -4700,7 +4700,7 @@
     "bus": -1,
     "controller": "SteelSeriesController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -4715,7 +4715,7 @@
     "bus": -1,
     "controller": "SteelSeriesController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -4730,7 +4730,7 @@
     "bus": -1,
     "controller": "SteelSeriesController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -4745,7 +4745,7 @@
     "bus": -1,
     "controller": "SteelSeriesController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -4760,7 +4760,7 @@
     "bus": -1,
     "controller": "SteelSeriesController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -4775,7 +4775,7 @@
     "bus": -1,
     "controller": "SteelSeriesController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -4790,7 +4790,7 @@
     "bus": -1,
     "controller": "SteelSeriesController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -4805,7 +4805,7 @@
     "bus": -1,
     "controller": "SteelSeriesController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -4820,7 +4820,7 @@
     "bus": -1,
     "controller": "SteelSeriesController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -4835,7 +4835,7 @@
     "bus": -1,
     "controller": "SteelSeriesController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -4850,8 +4850,8 @@
     "bus": -1,
     "controller": "SteelSeriesController",
     "evidence": [
-      "confirmed",
-      "fleet"
+      "common",
+      "confirmed"
     ]
   },
   {
@@ -4866,7 +4866,7 @@
     "bus": -1,
     "controller": "SteelSeriesController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -4881,7 +4881,7 @@
     "bus": -1,
     "controller": "SteelSeriesController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -4896,8 +4896,8 @@
     "bus": -1,
     "controller": "SteelSeriesController",
     "evidence": [
-      "confirmed",
-      "fleet"
+      "common",
+      "confirmed"
     ]
   },
   {
@@ -4912,7 +4912,7 @@
     "bus": -1,
     "controller": "SteelSeriesController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -4927,7 +4927,7 @@
     "bus": -1,
     "controller": "SteelSeriesController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -4942,7 +4942,7 @@
     "bus": -1,
     "controller": "SteelSeriesController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -4957,7 +4957,7 @@
     "bus": -1,
     "controller": "SteelSeriesController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -4972,7 +4972,7 @@
     "bus": -1,
     "controller": "SteelSeriesController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -4987,7 +4987,7 @@
     "bus": -1,
     "controller": "SteelSeriesController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -5002,7 +5002,7 @@
     "bus": -1,
     "controller": "SteelSeriesController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -5017,7 +5017,7 @@
     "bus": -1,
     "controller": "SteelSeriesController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -5047,7 +5047,7 @@
     "bus": -1,
     "controller": "ThermaltakeRiingController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -5062,7 +5062,7 @@
     "bus": -1,
     "controller": "RoyuanKeyboardController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -5077,7 +5077,7 @@
     "bus": -1,
     "controller": "MintakaKeyboardController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -5092,7 +5092,7 @@
     "bus": -1,
     "controller": "ValkyrieKeyboardController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -5107,7 +5107,7 @@
     "bus": -1,
     "controller": "ValkyrieKeyboardController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -5122,7 +5122,7 @@
     "bus": -1,
     "controller": "SinowealthController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -5137,7 +5137,7 @@
     "bus": -1,
     "controller": "HyperXMicrophoneController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -5152,7 +5152,7 @@
     "bus": -1,
     "controller": "HyperXMicrophoneController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -5167,7 +5167,7 @@
     "bus": -1,
     "controller": "HyperXMicrophoneController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -5182,7 +5182,7 @@
     "bus": -1,
     "controller": "HyperXMicrophoneController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -5197,7 +5197,7 @@
     "bus": -1,
     "controller": "HyperXMicrophoneController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -5212,7 +5212,7 @@
     "bus": -1,
     "controller": "HyperXMicrophoneController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -5227,7 +5227,7 @@
     "bus": -1,
     "controller": "HyperXMicrophoneController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
@@ -5242,7 +5242,7 @@
     "bus": -1,
     "controller": "HyperXMicrophoneController",
     "evidence": [
-      "fleet"
+      "common"
     ]
   },
   {
