@@ -1122,6 +1122,7 @@
     "bus": -1,
     "controller": "CorsairPeripheralController",
     "evidence": [
+      "lab",
       "common"
     ]
   },
@@ -5285,6 +5286,30 @@
     "controller": "MSIGPUController",
     "evidence": [
       "confirmed"
+    ]
+  },
+  {
+    "device": "Gigabyte B850I AORUS PRO",
+    "detector": "Gigabyte RGB Fusion 2 USB",
+    "kind": "hid",
+    "vid": 1165,
+    "pid": 22289,
+    "interface": -1,
+    "usage_page": 65417,
+    "usage": 204,
+    "bus": -1,
+    "controller": "GigabyteRGBFusion2USBController",
+    "evidence": [
+      "lab"
+    ]
+  },
+  {
+    "device": "NVIDIA GeForce RTX 5080 Founders Edition",
+    "detector": "Nvidia NvAPI Illumination",
+    "kind": "generic",
+    "controller": "NVIDIAIlluminationController",
+    "evidence": [
+      "lab"
     ]
   }
 ]
