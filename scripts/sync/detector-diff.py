@@ -3,8 +3,7 @@
 Markdown summary of added, removed, renamed, re-identified, and default-changed
 registrations.
 
-Always exits 0: pass/fail checks live in the dump freshness check and
-check-known-devices.py.
+Always exits 0: the pass/fail check is check-protected-detectors.py.
 """
 
 from __future__ import annotations

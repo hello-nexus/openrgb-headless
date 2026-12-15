@@ -1,0 +1,9 @@
+# Registrations of detectors nexus-service relies on whose ids or default state
+# were changed on purpose.
+#
+# Format: one detector dump line per entry (the old registration, as printed by
+# scripts/sync/check-protected-detectors.py when it fails). Blank lines and
+# lines starting with '#' are ignored.
+#
+# An entry only matters for the commit that makes the change. Remove entries at
+# the next upstream sync.

@@ -73,12 +73,10 @@ python3 scripts/sync/required-detectors.py \
 rm -f /tmp/base-detectors.lock
 python3 scripts/sync/check-required-detectors.py
 
-# 4. Build, run the test suite, refresh the local platform dump (if on Linux/Windows),
-# and smoke-test locally
+# 4. Build, run the test suite, and smoke-test locally
 qmake OpenRGB.pro CONFIG+=release
 make -j$(nproc)
 ./tests/run-tests.sh .
-# On Linux: ./openrgb --dump-detectors > sync/detectors-linux.jsonl
 ./openrgb --server --server-port 6742 --noautoconnect &
 nc -z 127.0.0.1 6742 && echo "server ok"
 kill %1
@@ -88,10 +86,8 @@ git add sync/detectors.lock sync/required-detectors.txt
 git commit -m "chore(sync): refresh detector lock files"
 git push -u origin upstream-sync-YYYY-MM-DD
 
-# 6. After the first PR CI run, refresh sync/detectors-linux.jsonl and
-# sync/detectors-windows.jsonl from the detectors-linux-jsonl and
-# detectors-windows-jsonl CI artifacts if either freshness check failed,
-# commit them, and push again.
+# 6. Read the "Detector table diff" sections on the pull request's run page
+# (windows and linux jobs). Nothing is committed for them.
 ```
 
 ## Files we own (always keep ours on conflict)
@@ -357,7 +353,7 @@ loop in `cli_pre_detection()` and the declaration/definition of
 `DumpDetectors()` in `DetectionManager.h/.cpp`. If upstream adds a new detector
 registration vector to `DetectionManager`, include it in `DumpDetectors()` and
 add its `kind` and ID field names to `KIND_ID_FIELDS` in both
-`scripts/sync/check-known-devices.py` and `scripts/sync/detector-diff.py`.
+`scripts/sync/check-protected-detectors.py` and `scripts/sync/detector-diff.py`.
 
 **Upstream PR candidate:** Maybe.
 
@@ -372,15 +368,15 @@ Upstream changes this fork deliberately does not carry yet. Each entry names the
 
 ## Verifying after a merge
 
-The CI workflow at `.github/workflows/headless.yml` runs three jobs on every pull
-request and push to `headless`: `sync-gate`, `windows`, and `linux`. There is no
+The CI workflow at `.github/workflows/headless.yml` runs four jobs on every pull
+request and push to `headless`: `sync-gate`, `windows`, `linux`, and
+`known-devices` (which runs after the two builds). There is no
 macOS CI job; macOS (arm64) is built locally from source. Branch protection on
 `headless` enforces `sync-gate`, `windows`, and `linux` as required status checks
 (repository admins can still bypass).
 
 On any normal fork commit that changes detector registrations or adds a test:
 - Regenerate `sync/detectors.lock` (`python3 scripts/sync/list-detectors.py > sync/detectors.lock`) and commit it.
-- Regenerate `sync/detectors-linux.jsonl` and `sync/detectors-windows.jsonl` from the `detectors-linux-jsonl` and `detectors-windows-jsonl` CI artifacts (or locally with `--dump-detectors` on that OS) and commit them.
 - Wire every new `tests/*.cpp` file into `tests/run-tests.sh` (unwired files fail the test runner).
 
 ### Gate checks and how to handle a red check
@@ -393,39 +389,47 @@ On any normal fork commit that changes detector registrations or adds a test:
   branches are not resolved. If this fails, regenerate the lock with
   `python3 scripts/sync/list-detectors.py > sync/detectors.lock`, review the diff,
   and commit the updated lock.
-- **Compiled detector dumps (`sync/detectors-linux.jsonl`,
-  `sync/detectors-windows.jsonl`)**: after building, both `linux` and `windows` CI
-  jobs run the binary with `--dump-detectors`, upload the fresh dump as an
-  artifact (`detectors-linux-jsonl` / `detectors-windows-jsonl`), and fail if it
-  differs from the committed file. Unlike `sync/detectors.lock`, these dumps
-  capture the compiler-resolved numeric IDs (so a changed `#define` constant is
-  caught) and the exact per-OS `#ifdef` registration set. During a sync, download
-  any updated dump artifact(s) from the PR's CI run, copy them to
-  `sync/detectors-linux.jsonl` and `sync/detectors-windows.jsonl`, review the
-  change, and commit them.
-- **Known-devices check (`sync/known-devices.json`,
-  `scripts/sync/check-known-devices.py`)**: verifies that every known-working
-  device's `(kind, detector, IDs)` still resolves in the fresh platform dump (in
-  the `linux` and `windows` jobs) and across the committed dumps (in `sync-gate`),
-  and remains enabled by default unless the entry explicitly sets
-  `"enabled_by_default": false`. On a single platform, an entry applies if its
-  registration was present in that platform's pre-sync dump; any entry missing
-  from every platform always fails, as do an empty baseline or empty known list.
-  Evidence tags are `lab` (lab hardware), `confirmed` (devices verified working),
-  and `common` (widely used devices). When a device fix or new support is
-  verified working, look up its exact registration line(s) in
-  `sync/detectors-windows.jsonl` (or `sync/detectors-linux.jsonl`), add an object
-  to `sync/known-devices.json` with `device`, `detector`, `kind`, the
-  registration's ID fields, `controller` (directory under `Controllers/`), and
-  `evidence` (drawn from `lab`, `confirmed`, `common`), and re-run
-  `scripts/sync/check-known-devices.py`.
-- **Detector table diff (`scripts/sync/detector-diff.py`)**: on pull requests,
-  `sync-gate` compares the pull request base and head copies of
-  `sync/detectors-linux.jsonl` and `sync/detectors-windows.jsonl` and writes a
-  Markdown summary of added, removed, renamed, re-identified, and default-changed
-  registrations (marking any in `sync/known-devices.json`) to the job summary.
-  This step always runs on pull requests (`if: always()`) and always exits 0; the
-  pass/fail gates are the dump freshness and known-devices checks.
+- **Compiled detector dumps (not committed)**: after building, the `linux` and
+  `windows` jobs run the binary with `--dump-detectors` and upload the dump as
+  an artifact (`detectors-linux-jsonl` / `detectors-windows-jsonl`, kept 90
+  days). Unlike `sync/detectors.lock`, a dump holds the compiler-resolved
+  numeric IDs (so a changed `#define` constant is caught) and the exact per-OS
+  `#ifdef` registration set. Each job then compares its dump against the dump of
+  the base commit: the previous `headless` commit on a push, the merge base on a
+  pull request, and the merge base with `headless` on a manual run (or the
+  `base_sha` input). `scripts/sync/fetch-base-dump.py` takes the base dump from
+  that commit's CI artifact; when no run of that commit has a usable artifact the
+  job rebuilds the base commit and dumps it (this roughly doubles the job time).
+  The comparison is skipped with a notice only when there is no base commit, the
+  base is the commit being built, or the base predates `--dump-detectors`.
+- **Detector table diff (`scripts/sync/detector-diff.py`)**: writes added,
+  removed, renamed, re-identified, and default-changed registrations between the
+  base dump and the fresh dump to the job summary of the `linux` and `windows`
+  jobs, marking any in `sync/known-devices.json`. It always exits 0. Added
+  detectors are reported here and never fail a build.
+- **Protected detectors (`scripts/sync/check-protected-detectors.py`)**: fails
+  the `linux` or `windows` job when a registration present in the base dump is
+  removed, renamed, re-identified, or disabled by default in the fresh dump and
+  it belongs to a detector the Nexus service relies on
+  (`sync/required-detectors.txt`) or to an entry of `sync/known-devices.json`.
+  The `known-devices` job runs the same script over both fresh dumps and fails
+  when a known device resolves on no platform, or when the list is empty. If the
+  change is intended, acknowledge it in the same commit:
+  - known device: update or remove its entry in `sync/known-devices.json` (set
+    `"enabled_by_default": false` on the entry for a detector that is meant to
+    stay off by default);
+  - required detector removed or renamed: add the old name to
+    `sync/acknowledged-removals.txt` (the required-names check needs this too);
+  - required detector re-identified or disabled by default: paste the
+    registration line the failing check prints into
+    `sync/acknowledged-detector-changes.txt`. Clear that file at the next sync.
+- **Known-devices list (`sync/known-devices.json`)**: evidence tags are `lab`
+  (lab hardware), `confirmed` (devices verified working), and `common` (widely
+  used devices). When a device fix or new support is verified working, take its
+  registration line from the `detectors-windows-jsonl` or `detectors-linux-jsonl`
+  artifact of a CI run (or from `--dump-detectors` of a local build) and add an
+  object with `device`, `detector`, `kind`, the registration's ID fields,
+  `controller` (directory under `Controllers/`), and `evidence`.
 - **Required detector names (`sync/required-detectors.txt`)**:
   `scripts/sync/check-required-detectors.py` fails if any detector name the Nexus
   service depends on disappeared or was renamed, unless that name is explicitly

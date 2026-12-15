@@ -6,9 +6,16 @@ on:
   pull_request:
     branches: [headless, main]
   workflow_dispatch:
+    inputs:
+      base_sha:
+        description: 'Commit to compare the detector dumps against (full SHA). Empty: the merge base with the default branch.'
+        required: false
+        type: string
+        default: ''
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
   sync-gate:
@@ -67,36 +74,6 @@ jobs:
             echo "::error::sync/required-detectors.txt is stale against hello-nexus/nexus-service. Regenerate with 'python3 scripts/sync/required-detectors.py --service <nexus-service> --lock <base-lock> --lock sync/detectors.lock > sync/required-detectors.txt' and commit the result."
             exit 1
           fi
-
-      - name: Check known devices against committed dumps
-        run: |
-          python3 scripts/sync/check-known-devices.py \
-            --known sync/known-devices.json \
-            --dump sync/detectors-linux.jsonl \
-            --dump sync/detectors-windows.jsonl
-
-      - name: Detector table diff
-        if: always() && github.event_name == 'pull_request'
-        shell: bash
-        env:
-          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
-        run: |
-          set -euo pipefail
-          for platform in linux windows; do
-            committed="sync/detectors-${platform}.jsonl"
-            if git cat-file -e "${PR_BASE_SHA}:${committed}" 2>/dev/null; then
-              git show "${PR_BASE_SHA}:${committed}" > "/tmp/base-detectors-${platform}.jsonl"
-              python3 scripts/sync/detector-diff.py \
-                --base "/tmp/base-detectors-${platform}.jsonl" \
-                --head "${committed}" \
-                --known sync/known-devices.json \
-                --title "Detector table diff (${platform})" | tee -a "$GITHUB_STEP_SUMMARY"
-            else
-              echo "## Detector table diff (${platform})" | tee -a "$GITHUB_STEP_SUMMARY"
-              echo "" | tee -a "$GITHUB_STEP_SUMMARY"
-              echo "Base commit has no \`${committed}\`; skipping diff." | tee -a "$GITHUB_STEP_SUMMARY"
-            fi
-          done
 
       - name: Fork-delta review checklist
         if: github.event_name == 'pull_request'
@@ -232,7 +209,7 @@ jobs:
       - name: Dump detectors
         shell: pwsh
         run: |
-          python -c "import subprocess, sys; p = subprocess.run(['bundle/OpenRGB-headless.exe', '--dump-detectors'], capture_output=True); sys.stderr.buffer.write(p.stderr); sys.exit(p.returncode) if p.returncode != 0 else open('detectors-windows.jsonl', 'wb').write(p.stdout.replace(b'\r\n', b'\n'))"
+          python scripts/sync/dump-detectors.py --exe bundle/OpenRGB-headless.exe --out detectors-windows.jsonl
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Upload detector dump artifact
@@ -241,66 +218,68 @@ jobs:
           name: detectors-windows-jsonl
           path: detectors-windows.jsonl
           if-no-files-found: error
+          retention-days: 90
 
-      - name: Check Windows detector dump freshness
-        shell: pwsh
+      - name: Fetch base detector dump
+        id: base
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASE_SHA_OVERRIDE: ${{ inputs.base_sha }}
         run: |
-          python -c "import difflib, pathlib, sys; a = pathlib.Path('sync/detectors-windows.jsonl').read_text(encoding='utf-8').splitlines(True); b = pathlib.Path('detectors-windows.jsonl').read_text(encoding='utf-8').splitlines(True); diff = list(difflib.unified_diff(a, b, fromfile='sync/detectors-windows.jsonl', tofile='detectors-windows.jsonl')); sys.stdout.writelines(diff[:200]); print('::error::sync/detectors-windows.jsonl is out of date. Download the detectors-windows-jsonl artifact and commit it.') if diff else None; sys.exit(1 if diff else 0)"
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python scripts/sync/fetch-base-dump.py --platform windows --out base-detectors-windows.jsonl
 
-      - name: Check known devices (Windows)
+      - name: Check out base commit (no dump artifact)
+        if: steps.base.outputs.status == 'rebuild'
+        shell: bash
+        env:
+          BASE_SHA: ${{ steps.base.outputs.base_sha }}
+        run: |
+          set -euo pipefail
+          git fetch --no-tags --depth=1 origin "$BASE_SHA"
+          git worktree add --detach "$RUNNER_TEMP/base-src" FETCH_HEAD
+
+      - name: qmake (base commit)
+        if: steps.base.outputs.status == 'rebuild'
+        shell: cmd
+        working-directory: ${{ runner.temp }}\base-src
+        run: |
+          qmake OpenRGB.pro CONFIG+=release
+
+      - name: jom (base commit)
+        if: steps.base.outputs.status == 'rebuild'
+        shell: cmd
+        working-directory: ${{ runner.temp }}\base-src
+        run: |
+          jom -j %NUMBER_OF_PROCESSORS%
+
+      - name: Dump detectors (base commit)
+        if: steps.base.outputs.status == 'rebuild'
         shell: pwsh
         env:
-          EVENT_NAME: ${{ github.event_name }}
-          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          PUSH_BEFORE_SHA: ${{ github.event.before }}
+          BASE_SRC: ${{ runner.temp }}\base-src
         run: |
-          $zeroSha = '0000000000000000000000000000000000000000'
-          $baseRef = ''
-          if ($env:EVENT_NAME -eq 'pull_request') {
-            if ($env:PR_BASE_SHA) {
-              git fetch --no-tags --depth=1 origin $env:PR_BASE_SHA
-              if ($LASTEXITCODE -ne 0) {
-                Write-Error "git fetch failed for PR base $env:PR_BASE_SHA"
-                exit 1
-              }
-              $baseRef = $env:PR_BASE_SHA
-            }
-          } elseif ($env:EVENT_NAME -eq 'push') {
-            if ($env:PUSH_BEFORE_SHA -and $env:PUSH_BEFORE_SHA -ne $zeroSha) {
-              git fetch --no-tags --depth=1 origin $env:PUSH_BEFORE_SHA
-              if ($LASTEXITCODE -ne 0) {
-                Write-Error "git fetch failed for push before SHA $env:PUSH_BEFORE_SHA"
-                exit 1
-              }
-              $baseRef = $env:PUSH_BEFORE_SHA
-            }
-          } else {
-            git fetch --no-tags --depth=1 origin headless
-            if ($LASTEXITCODE -ne 0) {
-              Write-Error "git fetch failed for origin/headless"
-              exit 1
-            }
-            $baseRef = 'FETCH_HEAD'
-          }
-          $baseArgs = @()
-          if ($baseRef) {
-            git cat-file -e "$($baseRef):sync/detectors-windows.jsonl" 2>$null
-            if ($LASTEXITCODE -eq 0) {
-              $env:BASE_REF = $baseRef
-              python -c "import os, subprocess; out = subprocess.check_output(['git', 'show', os.environ['BASE_REF'] + ':sync/detectors-windows.jsonl']); open('base-detectors-windows.jsonl', 'wb').write(out)"
-              if ($LASTEXITCODE -ne 0) {
-                Write-Error "failed to extract base sync/detectors-windows.jsonl"
-                exit 1
-              }
-              $baseArgs = @('--baseline', 'base-detectors-windows.jsonl')
-            }
-          }
-          if ($baseArgs.Count -eq 0 -and (Test-Path 'sync/detectors-windows.jsonl')) {
-            $baseArgs = @('--baseline', 'sync/detectors-windows.jsonl')
-          }
-          python scripts/sync/check-known-devices.py --known sync/known-devices.json --dump detectors-windows.jsonl @baseArgs --other-dump sync/detectors-linux.jsonl
+          python scripts/sync/dump-detectors.py --exe "$env:BASE_SRC\release\OpenRGB.exe" --exe "$env:BASE_SRC\OpenRGB.exe" --out base-detectors-windows.jsonl
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Detector table diff (Windows)
+        if: steps.base.outputs.status != 'none'
+        shell: bash
+        run: |
+          set -euo pipefail
+          python scripts/sync/detector-diff.py \
+            --base base-detectors-windows.jsonl \
+            --head detectors-windows.jsonl \
+            --known sync/known-devices.json \
+            --title "Detector table diff (windows)" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Check protected detectors (Windows)
+        if: steps.base.outputs.status != 'none'
+        shell: bash
+        run: |
+          python scripts/sync/check-protected-detectors.py \
+            --dump detectors-windows.jsonl \
+            --baseline base-detectors-windows.jsonl
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
@@ -367,6 +346,7 @@ jobs:
       - name: Dump detectors
         run: |
           ./bundle/OpenRGB-headless --dump-detectors > detectors-linux.jsonl
+          test -s detectors-linux.jsonl
 
       - name: Upload detector dump artifact
         uses: actions/upload-artifact@v4
@@ -374,55 +354,48 @@ jobs:
           name: detectors-linux-jsonl
           path: detectors-linux.jsonl
           if-no-files-found: error
+          retention-days: 90
 
-      - name: Check Linux detector dump freshness
+      - name: Fetch base detector dump
+        id: base
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASE_SHA_OVERRIDE: ${{ inputs.base_sha }}
         run: |
-          if ! diff -u sync/detectors-linux.jsonl detectors-linux.jsonl; then
-            echo "::error::sync/detectors-linux.jsonl is out of date. Download the detectors-linux-jsonl artifact (or run ./bundle/OpenRGB-headless --dump-detectors > sync/detectors-linux.jsonl) and commit it."
-            exit 1
-          fi
+          python3 scripts/sync/fetch-base-dump.py --platform linux --out base-detectors-linux.jsonl
 
-      - name: Check known devices (Linux)
+      - name: Rebuild base commit (no dump artifact)
+        if: steps.base.outputs.status == 'rebuild'
         shell: bash
         env:
-          EVENT_NAME: ${{ github.event_name }}
-          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          PUSH_BEFORE_SHA: ${{ github.event.before }}
+          BASE_SHA: ${{ steps.base.outputs.base_sha }}
         run: |
           set -euo pipefail
-          ZERO_SHA="0000000000000000000000000000000000000000"
-          BASE_REF=""
-          case "$EVENT_NAME" in
-            pull_request)
-              if [ -n "$PR_BASE_SHA" ]; then
-                git fetch --no-tags --depth=1 origin "$PR_BASE_SHA"
-                BASE_REF="$PR_BASE_SHA"
-              fi
-              ;;
-            push)
-              if [ -n "$PUSH_BEFORE_SHA" ] && [ "$PUSH_BEFORE_SHA" != "$ZERO_SHA" ]; then
-                git fetch --no-tags --depth=1 origin "$PUSH_BEFORE_SHA"
-                BASE_REF="$PUSH_BEFORE_SHA"
-              fi
-              ;;
-            *)
-              git fetch --no-tags --depth=1 origin headless
-              BASE_REF="FETCH_HEAD"
-              ;;
-          esac
-          BASE_ARGS=()
-          if [ -n "$BASE_REF" ] && git cat-file -e "${BASE_REF}:sync/detectors-linux.jsonl" 2>/dev/null; then
-            git show "${BASE_REF}:sync/detectors-linux.jsonl" > /tmp/base-detectors-linux.jsonl
-            BASE_ARGS=(--baseline /tmp/base-detectors-linux.jsonl)
-          fi
-          if [ "${#BASE_ARGS[@]}" -eq 0 ] && [ -f sync/detectors-linux.jsonl ]; then
-            BASE_ARGS=(--baseline sync/detectors-linux.jsonl)
-          fi
-          python3 scripts/sync/check-known-devices.py \
+          git fetch --no-tags --depth=1 origin "$BASE_SHA"
+          git worktree add --detach "$RUNNER_TEMP/base-src" FETCH_HEAD
+          cd "$RUNNER_TEMP/base-src"
+          qmake OpenRGB.pro CONFIG+=release
+          make -j"$(nproc)"
+          ./openrgb --dump-detectors > "$GITHUB_WORKSPACE/base-detectors-linux.jsonl"
+          test -s "$GITHUB_WORKSPACE/base-detectors-linux.jsonl"
+
+      - name: Detector table diff (Linux)
+        if: steps.base.outputs.status != 'none'
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 scripts/sync/detector-diff.py \
+            --base base-detectors-linux.jsonl \
+            --head detectors-linux.jsonl \
             --known sync/known-devices.json \
+            --title "Detector table diff (linux)" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Check protected detectors (Linux)
+        if: steps.base.outputs.status != 'none'
+        run: |
+          python3 scripts/sync/check-protected-detectors.py \
             --dump detectors-linux.jsonl \
-            "${BASE_ARGS[@]}" \
-            --other-dump sync/detectors-windows.jsonl
+            --baseline base-detectors-linux.jsonl
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
@@ -431,3 +404,24 @@ jobs:
           path: bundle/**
           if-no-files-found: error
 
+  known-devices:
+    needs: [windows, linux]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: detectors-windows-jsonl
+          path: dumps
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: detectors-linux-jsonl
+          path: dumps
+
+      - name: Check every known device resolves on some platform
+        run: |
+          python3 scripts/sync/check-protected-detectors.py \
+            --dump dumps/detectors-windows.jsonl \
+            --dump dumps/detectors-linux.jsonl
