@@ -328,6 +328,14 @@ for the next unrelated wakeup and `join()` in `Shutdown()` hangs.
 
 **Upstream PR candidate:** Yes.
 
+## Held upstream changes
+
+Upstream changes this fork deliberately does not carry yet. Each entry names the commit on our branch that holds it out so reverting that commit takes the upstream change when ready.
+
+- **`8e12f5b6` (MSIMotherboard761Controller: Gen1 port init, JRGB1, and hardware modes):** Held out by `8d9ae735`. Adds `EnsureGen1Ready()` HID writes on the first `Update()` for all MSI 761 boards, switches MS-7E83 to per-LED mode with JRGB1, and adds hardware modes; waits for a hardware test on real MSI 761 boards before taking.
+- **`53edb1e3` (NollieController: Nollie 8 Plus moved from HID to USB CDC serial):** Held out by `4248310b` (the rest of `53edb1e3` for Nollie 16 Plus and NollieOS 3 serial controllers is kept). `nexus-service` has no native driver for Nollie 8 Plus (`0x3A59:0x92A8`), so moving it off HID would drop detection for existing HID firmware users.
+- **`efb08570` (MSIGPUv2Controller: `"MSI GeForce RTX 5060 Ti 8G Gaming Trio OC"`, `0x5360`):** Held out by `556c73d2`. Duplicates our existing `"MSI GeForce RTX 5060 Ti Gaming Trio OC"` (`MSI_RTX5060TI_GAMING_TRIO_OC_SUB_DEV`, `0x5360`) on the same PCI ID and I2C address `0x68`.
+
 ## Verifying after a merge
 
 The CI workflow at `.github/workflows/headless.yml` runs three jobs on every pull
