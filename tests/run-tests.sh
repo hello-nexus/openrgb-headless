@@ -167,6 +167,13 @@ run_test GigabyteCastor3LightingTest \
     "$REPO_ROOT/tests/GigabyteCastor3LightingTest.cpp" \
     $HEADLESS_OBJS $LIBS
 
+# 11. GigabyteBlackwellGPUWriteTest (headless build objects minus main)
+# shellcheck disable=SC2086
+run_test GigabyteBlackwellGPUWriteTest \
+    "$CXX" -std=c++17 -pthread $INCPATH \
+    "$REPO_ROOT/tests/GigabyteBlackwellGPUWriteTest.cpp" \
+    $HEADLESS_OBJS $LIBS
+
 # Ensure every tests/*.cpp file is either run above or explicitly listed in EXCLUDED_TESTS.
 for test_src in "$REPO_ROOT"/tests/*.cpp; do
     [ -f "$test_src" ] || continue
