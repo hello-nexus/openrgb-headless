@@ -50,6 +50,7 @@ class FakeGh:
         self.commits = commits or {}
         self.merge_bases = merge_bases or {}
         self.cli_cpp = cli_cpp or {}
+        self.failing_downloads = set()
         self.calls = []
 
     def __call__(self, args):
@@ -63,6 +64,8 @@ class FakeGh:
             return json.dumps(self.api(args[-1]))
         if args[:2] == ["run", "download"]:
             run_id = int(args[2])
+            if run_id in self.failing_downloads:
+                raise fetch.GhError("gh run download failed")
             name = args[args.index("--name") + 1]
             content = self.artifacts[run_id][name]
             target = Path(args[args.index("--dir") + 1]) / (name[: -len("-jsonl")] + ".jsonl")
@@ -191,9 +194,26 @@ class ArtifactSource(Harness):
         self.assertEqual(fake.downloaded_runs(), [200])
 
     def test_unusable_artifact_is_skipped(self):
-        fake = FakeGh(runs=[run(100)], artifacts={100: {"detectors-linux-jsonl": "not a dump\n"}})
-        self.assertFalse(self.download(fake))
-        self.assertFalse(self.out.exists())
+        for content in ("not a dump\n", '"a json string"\n', '{"kind":"generic"}\n', ""):
+            with self.subTest(content):
+                fake = FakeGh(runs=[run(100)], artifacts={100: {"detectors-linux-jsonl": content}})
+                self.assertFalse(self.download(fake))
+                self.assertFalse(self.out.exists())
+
+    def test_failed_download_falls_through_to_an_older_push_run(self):
+        fake = FakeGh(runs=[run(100), run(200)], artifacts={
+            200: {"detectors-linux-jsonl": DUMP},
+            100: {"detectors-linux-jsonl": DUMP},
+        })
+        fake.failing_downloads = {200}
+        self.assertTrue(self.download(fake))
+        self.assertEqual(fake.downloaded_runs(), [200, 100])
+
+    def test_workflow_path_comes_from_the_workflow_ref(self):
+        ref = f"{REPO}/{WORKFLOW}@refs/pull/7/merge"
+        self.assertEqual(fetch.workflow_path(REPO, ref), WORKFLOW)
+        with self.assertRaises(ValueError):
+            fetch.workflow_path(REPO, f"someone/else/{WORKFLOW}@refs/heads/x")
 
 
 class BaseCommit(Harness):
@@ -248,7 +268,7 @@ class Status(Harness):
         self.run_main(fake, "push", self.PUSH)
         self.assertFalse(any("/contents/" in p for p in fake.api_paths()))
 
-    OLD_CLI = 'help_text += "--version";\n'
+    OLD_CLI = 'unsigned int cli_pre_detection(int argc, char* argv[])\nhelp_text += "--version";\n'
     NEW_CLI = OLD_CLI + 'if(strcmp(argv[idx], "--dump-detectors") == 0)\n'
 
     def test_listed_start_commit_without_the_option_is_the_only_skipped_base_and_warns(self):
@@ -276,9 +296,11 @@ class Status(Harness):
         self.assertEqual((code, outputs), (0, {"base_sha": BASE, "status": "rebuild"}))
 
     def test_listed_base_whose_source_cannot_be_read_fails(self):
-        code, outputs, log = self.run_main(FakeGh(), "push", self.PUSH, start=f"{BASE}\n")
-        self.assertEqual((code, outputs), (1, {}))
-        self.assertIn("::error::", log)
+        for label, cli_cpp in {"missing": {}, "not source text": {BASE: '{"content":"aGVscA=="}'}}.items():
+            with self.subTest(label):
+                code, outputs, log = self.run_main(FakeGh(cli_cpp=cli_cpp), "push", self.PUSH, start=f"{BASE}\n")
+                self.assertEqual((code, outputs), (1, {}))
+                self.assertIn("::error::", log)
 
     def test_malformed_start_file_fails(self):
         code, _, log = self.run_main(FakeGh(), "push", self.PUSH, start="e73e4268\n")

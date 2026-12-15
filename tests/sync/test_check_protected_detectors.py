@@ -107,7 +107,7 @@ class ProtectedDetectors(unittest.TestCase):
                     proc = self.check(self.keyboard(other), acks=lines)
                     if other == change:
                         self.assert_passes(proc)
-                        self.assertIn("acknowledged change(s)", proc.stdout)
+                        self.assertRegex(proc.stdout, r", [12] required registration\(s\) unchanged, [12] acknowledged")
                     else:
                         self.assert_fails(proc, KEYBOARD_NAME)
 
@@ -147,6 +147,7 @@ class ProtectedDetectors(unittest.TestCase):
             ack(KEYBOARD_NAME, [], []),
             ack(KEYBOARD_NAME, [MOUSE], []),
             ack(KEYBOARD_NAME, KEYBOARD, None),
+            ack(KEYBOARD_NAME, [KEYBOARD, KEYBOARD_ALT], None),
             "nonsense",
         )
         for bad in bad_entries:

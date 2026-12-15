@@ -405,7 +405,9 @@ On any normal fork commit that changes detector registrations or adds a test:
   artifact the job rebuilds the base commit and dumps it (this roughly doubles
   the job time), and fails when the rebuild does not compile or cannot dump:
   start a manual run with `base_sha` set to the last good commit to get the
-  comparison for the fixing commit. The comparison is left out in two cases
+  comparison for the fixing commit. A manual run does not satisfy a required
+  check, so that fixing commit lands by an admin with the manual run as its
+  evidence. The comparison is left out in two cases
   only, both stated on the run page: the base is the commit being built, or the
   base is listed in `sync/detector-comparison-start.txt` and its `cli.cpp` has
   no `--dump-detectors` (the last `headless` commit without the option; a
@@ -442,8 +444,9 @@ On any normal fork commit that changes detector registrations or adds a test:
     merged from a stale branch turns the push run on `headless` red; a manual
     run on `headless` with `base_sha` set to the commit the lines name gives
     the comparison. CI warns about lines written against another commit; delete
-    them. A removed or renamed detector also needs its old name in
-    `sync/acknowledged-removals.txt` for the required-names check.
+    them. A detector whose name is gone from the source on every OS also needs
+    its old name in `sync/acknowledged-removals.txt` for the required-names
+    check.
 - **Known-devices list (`sync/known-devices.json`)**: evidence tags are `lab`
   (lab hardware), `confirmed` (devices verified working), and `common` (widely
   used devices). When a device fix or new support is verified working, take its

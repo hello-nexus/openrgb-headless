@@ -37,6 +37,7 @@ ZERO_SHA = "0" * 40
 SHA_RE = re.compile(r"^[0-9a-f]{40}$")
 GH_TIMEOUT_SECONDS = 300
 DUMP_OPTION = "--dump-detectors"
+CLI_SOURCE_MARKER = "cli_pre_detection"
 
 
 class GhError(RuntimeError):
@@ -46,7 +47,7 @@ class GhError(RuntimeError):
 def gh(args: list[str]) -> str:
     try:
         proc = subprocess.run(
-            ["gh"] + args, capture_output=True, text=True, check=False, timeout=GH_TIMEOUT_SECONDS
+            ["gh"] + args, capture_output=True, encoding="utf-8", check=False, timeout=GH_TIMEOUT_SECONDS
         )
     except subprocess.TimeoutExpired as exc:
         raise GhError(f"gh {' '.join(args)} timed out") from exc
@@ -107,12 +108,12 @@ def is_push_run_of(run: dict[str, Any], repo: str, workflow: str, sha: str) -> b
 
 def valid_dump(path: Path) -> bool:
     try:
-        lines = [l for l in path.read_text(encoding="utf-8").splitlines() if l.strip()]
-        for line in lines:
-            json.loads(line)
-        return len(lines) > 0
+        rows = [json.loads(l) for l in path.read_text(encoding="utf-8").splitlines() if l.strip()]
     except (OSError, ValueError):
         return False
+    return len(rows) > 0 and all(
+        isinstance(r, dict) and isinstance(r.get("kind"), str) and isinstance(r.get("name"), str) for r in rows
+    )
 
 
 def download_artifact(repo: str, workflow: str, base_sha: str, platform: str, out: Path) -> bool:
@@ -158,6 +159,8 @@ def load_comparison_start(path: Path) -> set[str]:
 
 def lacks_dump_option(repo: str, sha: str) -> bool:
     source = gh(["api", "-H", "Accept: application/vnd.github.raw", f"repos/{repo}/contents/cli.cpp?ref={sha}"])
+    if CLI_SOURCE_MARKER not in source:
+        raise ValueError(f"cli.cpp of {sha} was not returned as source text")
     return DUMP_OPTION not in source
 
 

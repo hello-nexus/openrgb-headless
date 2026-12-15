@@ -11,9 +11,10 @@
 # head         every registration of the detector in the dump of the build
 #              ([] when the detector is gone).
 #
-# An entry applies only when all of these are exactly what the run sees, on the
-# platform whose job printed it. Any other change to the detector, and the same
-# change against any other commit, fails. When headless moves before the change
+# An entry applies only when all of these are exactly what a job sees, so a
+# detector whose registrations differ per OS needs the line each OS job prints.
+# Any other change to the detector, and the same change against any other
+# commit, fails. When headless moves before the change
 # lands, set base_commit to the new tip (or paste the lines the next failing
 # run prints). Once the change is on headless the entry matches nothing and CI
 # flags it with a warning: delete it.
