@@ -1,9 +1,18 @@
-# Registrations of detectors nexus-service relies on whose ids or default state
-# were changed on purpose.
+# Intended changes to registrations of detectors nexus-service relies on.
 #
-# Format: one detector dump line per entry (the old registration, as printed by
-# scripts/sync/check-protected-detectors.py when it fails). Blank lines and
-# lines starting with '#' are ignored.
+# One JSON object per line, as printed by
+# scripts/sync/check-protected-detectors.py when it fails:
 #
-# An entry only matters for the commit that makes the change. Remove entries at
-# the next upstream sync.
+#   {"base_commit":"<sha>","base":{<registration>},"head":null}
+#   {"base_commit":"<sha>","base":{<registration>},"head":{<registration>}}
+#
+# base_commit  the commit the run compares against (the headless tip the change
+#              lands on). After merging a newer headless, set it to the new tip.
+# base         the registration as dumped at base_commit.
+# head         null when the registration is gone, otherwise the registration
+#              that replaces it (the same one with "enabled_by_default":false
+#              when it was only disabled by default).
+#
+# An entry covers that one change against that one commit. Once the change is
+# on headless the entry matches nothing; CI flags it with a warning. Delete it.
+# Blank lines and lines starting with '#' are ignored.

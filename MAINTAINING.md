@@ -395,16 +395,21 @@ On any normal fork commit that changes detector registrations or adds a test:
   days). Unlike `sync/detectors.lock`, a dump holds the compiler-resolved
   numeric IDs (so a changed `#define` constant is caught) and the exact per-OS
   `#ifdef` registration set. Each job then compares its dump against the dump of
-  the base commit: the previous `headless` commit on a push, the merge base on a
-  pull request, and the merge base with `headless` on a manual run (or the
-  `base_sha` input). `scripts/sync/fetch-base-dump.py` takes the base dump from
-  that commit's CI artifact; when no run of that commit has a usable artifact the
-  job rebuilds the base commit and dumps it (this roughly doubles the job time).
-  The comparison is skipped with a notice only when there is no base commit, the
-  base is the commit being built, or the base predates `--dump-detectors`.
-  If the base commit itself does not compile, the rebuild fails the job: start a
-  manual run with `base_sha` set to the last commit that built to get the
-  comparison for the fixing commit.
+  the base commit: the previous `headless` commit on a push, the base-branch
+  commit the pull request is merged onto on a pull request (the first parent of
+  the merge commit CI builds), and the merge base with `headless` on a manual
+  run (or the `base_sha` input). `scripts/sync/fetch-base-dump.py` takes the
+  base dump only from the artifact of a push run of this workflow on exactly
+  that commit; a pull request run is filed under the pull request's head commit
+  but builds the merge result, so its artifact is never used. With no such
+  artifact the job rebuilds the base commit and dumps it (this roughly doubles
+  the job time), and fails when the rebuild does not compile or cannot dump:
+  start a manual run with `base_sha` set to the last good commit to get the
+  comparison for the fixing commit. The comparison is left out in two cases
+  only, both stated on the run page: the base is the commit being built, or the
+  base is listed in `sync/detector-comparison-start.txt` (the last `headless`
+  commit without `--dump-detectors`; delete that file once a commit with the
+  option is on `headless`).
 - **Detector table diff (`scripts/sync/detector-diff.py`)**: writes added,
   removed, renamed, re-identified, and default-changed registrations between the
   base dump and the fresh dump to the job summary of the `linux` and `windows`
@@ -421,11 +426,17 @@ On any normal fork commit that changes detector registrations or adds a test:
   - known device: update or remove its entry in `sync/known-devices.json` (set
     `"enabled_by_default": false` on the entry for a detector that is meant to
     stay off by default);
-  - required detector removed or renamed: add the old name to
-    `sync/acknowledged-removals.txt` (the required-names check needs this too);
-  - required detector re-identified or disabled by default: paste the
-    registration line the failing check prints into
-    `sync/acknowledged-detector-changes.txt`. Clear that file at the next sync.
+  - required detector removed, renamed, re-identified or disabled by default:
+    paste the lines the failing check prints into
+    `sync/acknowledged-detector-changes.txt`. Each line names the base commit,
+    the registration at that commit and what it becomes (`null` when it is
+    gone), and covers exactly that change against that commit: it does not
+    cover a different change to the same detector, and it stops applying once
+    the change is on `headless`. After merging a newer `headless` into the
+    branch, set `base_commit` in the lines to the new `headless` tip. CI warns
+    about lines written against another commit; delete them. A removed or
+    renamed detector also needs its old name in `sync/acknowledged-removals.txt`
+    for the required-names check.
 - **Known-devices list (`sync/known-devices.json`)**: evidence tags are `lab`
   (lab hardware), `confirmed` (devices verified working), and `common` (widely
   used devices). When a device fix or new support is verified working, take its
@@ -448,9 +459,11 @@ On any normal fork commit that changes detector registrations or adds a test:
   upstream sync renamed or removed a required detector, either restore compatibility
   in the fork or add the old name to `sync/acknowledged-removals.txt` in the sync
   pull request. An acknowledged removal means `nexus-service` must be updated for
-  the new detector name in the same submodule bump; remove the entry from
-  `sync/acknowledged-removals.txt` once `nexus-service` no longer references the old
-  name.
+  the new detector name in the same submodule bump. The check fails on a name in
+  `sync/acknowledged-removals.txt` that acknowledges nothing (the detector is
+  registered, or the name is no longer in `sync/required-detectors.txt`), so
+  delete the entry in the commit that regenerates `sync/required-detectors.txt`
+  without the old name.
 - **Fork-delta review checklist (`scripts/sync/fork-delta.py`)**: on pull requests,
   CI compares the fork's patch against upstream before and after the merge and writes
   a Markdown checklist of every changed fork patch to the job summary. This step
@@ -467,6 +480,10 @@ On any normal fork commit that changes detector registrations or adds a test:
   `tests/*.cpp` programs against the headless build objects after `make`. The
   `windows` job does not run `tests/run-tests.sh`. Fix any failing test before
   merging.
+- **Sync script tests (`tests/sync/`)**: the `sync-gate` job runs
+  `python3 -m unittest discover -s tests/sync` over the gate's own scripts (base
+  commit resolution, artifact source, acknowledgements, dump validation). A
+  change to `scripts/sync/` comes with a test there.
 
 Local smoke test:
 

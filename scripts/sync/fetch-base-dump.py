@@ -1,14 +1,20 @@
 #!/usr/bin/env python3
 """Resolve the base commit of a CI run and fetch its detector dump.
 
-Base commit: the pre-push commit on a push, the merge base on a pull request,
-the merge base with the default branch on a manual run (or BASE_SHA_OVERRIDE).
+Base commit: the pre-push commit on a push, the base-branch parent of the merge
+commit being built on a pull request, otherwise the merge base with the default
+branch. BASE_SHA_OVERRIDE replaces any of them.
 
 Writes two step outputs to $GITHUB_OUTPUT:
-  base_sha  the resolved commit, empty when there is none
+  base_sha  the resolved commit
   status    found    the dump was downloaded from a CI artifact into --out
             rebuild  no usable artifact; the workflow must build base_sha
-            none     nothing to compare against (see the notice in the log)
+            none     nothing to compare: the base is the commit being built, or
+                     it is listed in sync/detector-comparison-start.txt
+
+Only an artifact of a push run of this workflow on base_sha counts as its dump:
+a pull_request run is filed under the pull request head but builds the merge
+commit.
 
 Runs inside GitHub Actions and needs the `gh` CLI with GH_TOKEN set.
 """
@@ -24,24 +30,26 @@ import subprocess
 import sys
 import tempfile
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any
 
 ZERO_SHA = "0" * 40
 SHA_RE = re.compile(r"^[0-9a-f]{40}$")
-DUMP_OPTION = "--dump-detectors"
+GH_TIMEOUT_SECONDS = 300
 
 
 class GhError(RuntimeError):
-    def __init__(self, message: str, not_found: bool = False):
-        super().__init__(message)
-        self.not_found = not_found
+    pass
 
 
 def gh(args: list[str]) -> str:
-    proc = subprocess.run(["gh"] + args, capture_output=True, text=True, check=False)
+    try:
+        proc = subprocess.run(
+            ["gh"] + args, capture_output=True, text=True, check=False, timeout=GH_TIMEOUT_SECONDS
+        )
+    except subprocess.TimeoutExpired as exc:
+        raise GhError(f"gh {' '.join(args)} timed out") from exc
     if proc.returncode != 0:
-        err = proc.stderr.strip()
-        raise GhError(f"gh {' '.join(args)} failed: {err}", not_found="HTTP 404" in err)
+        raise GhError(f"gh {' '.join(args)} failed: {proc.stderr.strip()}")
     return proc.stdout
 
 
@@ -53,22 +61,46 @@ def merge_base(repo: str, base: str, head: str) -> str:
     return gh_json(f"repos/{repo}/compare/{base}...{head}")["merge_base_commit"]["sha"]
 
 
-def resolve_base(repo: str, event_name: str, event: dict[str, Any], head_sha: str) -> Optional[str]:
+def pull_request_base(repo: str, built_sha: str, pr_head_sha: str) -> str:
+    parents = [p["sha"] for p in gh_json(f"repos/{repo}/git/commits/{built_sha}")["parents"]]
+    if len(parents) != 2 or parents[1] != pr_head_sha:
+        raise ValueError(
+            f"{built_sha} is not the merge commit of pull request head {pr_head_sha} "
+            f"(parents: {', '.join(parents) or 'none'})"
+        )
+    return parents[0]
+
+
+def resolve_base(repo: str, event_name: str, event: dict[str, Any], built_sha: str) -> str:
     override = os.environ.get("BASE_SHA_OVERRIDE", "").strip().lower()
     if override:
         if not SHA_RE.match(override):
             raise ValueError("base_sha must be a full 40-character commit SHA")
         return override
+    if event_name == "pull_request":
+        return pull_request_base(repo, built_sha, event["pull_request"]["head"]["sha"])
     if event_name == "push":
         before = (event.get("before") or "").strip()
-        if not before or before == ZERO_SHA:
-            return None
-        return before
-    if event_name == "pull_request":
-        pr = event["pull_request"]
-        return merge_base(repo, pr["base"]["sha"], pr["head"]["sha"])
-    default_branch = event["repository"]["default_branch"]
-    return merge_base(repo, default_branch, head_sha)
+        if before and before != ZERO_SHA:
+            return before
+    return merge_base(repo, event["repository"]["default_branch"], built_sha)
+
+
+def workflow_path(repo: str, workflow_ref: str) -> str:
+    path = workflow_ref.split("@", 1)[0]
+    prefix = f"{repo}/"
+    if not path.startswith(prefix + ".github/workflows/"):
+        raise ValueError(f"unexpected GITHUB_WORKFLOW_REF: {workflow_ref}")
+    return path[len(prefix):]
+
+
+def is_push_run_of(run: dict[str, Any], repo: str, workflow: str, sha: str) -> bool:
+    return (
+        run.get("event") == "push"
+        and run.get("head_sha") == sha
+        and run.get("path") == workflow
+        and (run.get("head_repository") or {}).get("full_name") == repo
+    )
 
 
 def valid_dump(path: Path) -> bool:
@@ -81,9 +113,13 @@ def valid_dump(path: Path) -> bool:
         return False
 
 
-def download_artifact(repo: str, base_sha: str, platform: str, out: Path) -> bool:
+def download_artifact(repo: str, workflow: str, base_sha: str, platform: str, out: Path) -> bool:
     name = f"detectors-{platform}-jsonl"
-    runs = gh_json(f"repos/{repo}/actions/runs?head_sha={base_sha}&per_page=100")["workflow_runs"]
+    listed = gh_json(
+        f"repos/{repo}/actions/workflows/{Path(workflow).name}/runs"
+        f"?head_sha={base_sha}&event=push&per_page=100"
+    )["workflow_runs"]
+    runs = [r for r in listed if is_push_run_of(r, repo, workflow, base_sha)]
     for run in sorted(runs, key=lambda r: r["id"], reverse=True):
         artifacts = gh_json(f"repos/{repo}/actions/runs/{run['id']}/artifacts?per_page=100")["artifacts"]
         if not any(a["name"] == name and not a["expired"] for a in artifacts):
@@ -99,19 +135,31 @@ def download_artifact(repo: str, base_sha: str, platform: str, out: Path) -> boo
                 print(f"note: {name} from run {run['id']} is not a usable dump")
                 continue
             shutil.copyfile(candidate, out)
-            print(f"Base dump for {base_sha} taken from the {name} artifact of run {run['id']}.")
+            report(f"Base dump for `{base_sha}` taken from the `{name}` artifact of push run {run['id']}.")
             return True
     return False
 
 
-def base_has_dump_option(repo: str, base_sha: str) -> bool:
-    try:
-        source = gh(["api", "-H", "Accept: application/vnd.github.raw", f"repos/{repo}/contents/cli.cpp?ref={base_sha}"])
-    except GhError as exc:
-        if exc.not_found:
-            return False
-        raise
-    return DUMP_OPTION in source
+def load_comparison_start(path: Path) -> set[str]:
+    if not path.is_file():
+        return set()
+    shas = {
+        line.strip().lower()
+        for line in path.read_text(encoding="utf-8").splitlines()
+        if line.strip() and not line.strip().startswith("#")
+    }
+    bad = sorted(s for s in shas if not SHA_RE.match(s))
+    if bad:
+        raise ValueError(f"{path}: not a full commit SHA: {', '.join(bad)}")
+    return shas
+
+
+def report(message: str, level: str = "") -> None:
+    print(f"::{level}::{message}" if level else message)
+    summary_path = os.environ.get("GITHUB_STEP_SUMMARY")
+    if summary_path:
+        with open(summary_path, "a", encoding="utf-8") as fh:
+            fh.write(message + "\n\n")
 
 
 def write_outputs(base_sha: str, status: str) -> None:
@@ -125,43 +173,45 @@ def write_outputs(base_sha: str, status: str) -> None:
 
 
 def main() -> int:
+    repo_root = Path(__file__).resolve().parents[2]
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--platform", required=True, choices=["linux", "windows"])
     parser.add_argument("--out", required=True, help="Where to write the base dump")
+    parser.add_argument(
+        "--comparison-start",
+        default=str(repo_root / "sync" / "detector-comparison-start.txt"),
+        help="Path to detector-comparison-start.txt",
+    )
     args = parser.parse_args()
 
-    repo = os.environ["GITHUB_REPOSITORY"]
-    event_name = os.environ["GITHUB_EVENT_NAME"]
-    head_sha = os.environ["GITHUB_SHA"]
-    with open(os.environ["GITHUB_EVENT_PATH"], encoding="utf-8") as fh:
-        event = json.load(fh)
-    if event_name == "pull_request":
-        head_sha = event["pull_request"]["head"]["sha"]
-
     try:
-        base_sha = resolve_base(repo, event_name, event, head_sha)
-        if base_sha is None:
-            print("::notice::Detector comparison skipped: this push has no previous commit.")
-            write_outputs("", "none")
-            return 0
-        if base_sha == head_sha:
-            print("::notice::Detector comparison skipped: the base commit is the commit being built.")
+        repo = os.environ["GITHUB_REPOSITORY"]
+        event_name = os.environ["GITHUB_EVENT_NAME"]
+        built_sha = os.environ["GITHUB_SHA"]
+        workflow = workflow_path(repo, os.environ["GITHUB_WORKFLOW_REF"])
+        with open(os.environ["GITHUB_EVENT_PATH"], encoding="utf-8") as fh:
+            event = json.load(fh)
+
+        base_sha = resolve_base(repo, event_name, event, built_sha)
+        if base_sha == built_sha:
+            report("Detector comparison: nothing to compare, the base commit is the commit being built.", "notice")
             write_outputs(base_sha, "none")
             return 0
-        if download_artifact(repo, base_sha, args.platform, Path(args.out)):
+        if base_sha in load_comparison_start(Path(args.comparison_start)):
+            report(
+                f"Detector comparison NOT run: base commit `{base_sha}` is listed in "
+                "sync/detector-comparison-start.txt as unable to produce a detector dump.",
+                "warning",
+            )
+            write_outputs(base_sha, "none")
+            return 0
+        if download_artifact(repo, workflow, base_sha, args.platform, Path(args.out)):
             write_outputs(base_sha, "found")
             return 0
-        if base_has_dump_option(repo, base_sha):
-            print(f"No usable dump artifact for base commit {base_sha}; it will be rebuilt.")
-            write_outputs(base_sha, "rebuild")
-            return 0
-        print(
-            f"::notice::Detector comparison skipped: base commit {base_sha} predates {DUMP_OPTION} "
-            "and cannot produce a dump."
-        )
-        write_outputs(base_sha, "none")
+        report(f"No push run of `{workflow}` on base commit `{base_sha}` has a usable dump artifact; rebuilding it.")
+        write_outputs(base_sha, "rebuild")
         return 0
-    except (GhError, KeyError, ValueError) as exc:
+    except (GhError, KeyError, ValueError, OSError) as exc:
         print(f"::error::could not resolve the base detector dump: {exc}", file=sys.stderr)
         return 1
 

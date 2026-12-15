@@ -25,6 +25,10 @@ jobs:
         with:
           fetch-depth: 0
 
+      - name: Sync script tests
+        run: |
+          python3 -m unittest discover -s tests/sync -p 'test_*.py' -v
+
       - name: Check detector table lock
         run: |
           python3 scripts/sync/list-detectors.py > /tmp/detectors.lock.fresh
@@ -276,10 +280,13 @@ jobs:
       - name: Check protected detectors (Windows)
         if: steps.base.outputs.status != 'none'
         shell: bash
+        env:
+          BASE_SHA: ${{ steps.base.outputs.base_sha }}
         run: |
           python scripts/sync/check-protected-detectors.py \
             --dump detectors-windows.jsonl \
-            --baseline base-detectors-windows.jsonl
+            --baseline base-detectors-windows.jsonl \
+            --base-sha "$BASE_SHA"
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
@@ -345,8 +352,7 @@ jobs:
 
       - name: Dump detectors
         run: |
-          ./bundle/OpenRGB-headless --dump-detectors > detectors-linux.jsonl
-          test -s detectors-linux.jsonl
+          python3 scripts/sync/dump-detectors.py --exe bundle/OpenRGB-headless --out detectors-linux.jsonl
 
       - name: Upload detector dump artifact
         uses: actions/upload-artifact@v4
@@ -376,8 +382,8 @@ jobs:
           cd "$RUNNER_TEMP/base-src"
           qmake OpenRGB.pro CONFIG+=release
           make -j"$(nproc)"
-          ./openrgb --dump-detectors > "$GITHUB_WORKSPACE/base-detectors-linux.jsonl"
-          test -s "$GITHUB_WORKSPACE/base-detectors-linux.jsonl"
+          python3 "$GITHUB_WORKSPACE/scripts/sync/dump-detectors.py" \
+            --exe ./openrgb --out "$GITHUB_WORKSPACE/base-detectors-linux.jsonl"
 
       - name: Detector table diff (Linux)
         if: steps.base.outputs.status != 'none'
@@ -392,10 +398,13 @@ jobs:
 
       - name: Check protected detectors (Linux)
         if: steps.base.outputs.status != 'none'
+        env:
+          BASE_SHA: ${{ steps.base.outputs.base_sha }}
         run: |
           python3 scripts/sync/check-protected-detectors.py \
             --dump detectors-linux.jsonl \
-            --baseline base-detectors-linux.jsonl
+            --baseline base-detectors-linux.jsonl \
+            --base-sha "$BASE_SHA"
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4

@@ -5,5 +5,6 @@
 # are ignored.
 #
 # Adding a name here means nexus-service MUST be updated for the new detector
-# name in the same submodule bump. Remove the entry once nexus-service no
-# longer references the old name.
+# name in the same submodule bump. CI fails on a name that acknowledges nothing
+# (the detector is registered, or it left sync/required-detectors.txt): delete
+# the entry when you regenerate sync/required-detectors.txt without it.

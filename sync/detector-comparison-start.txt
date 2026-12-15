@@ -1,0 +1,9 @@
+# Commits that cannot produce a detector dump because they predate
+# --dump-detectors. A run whose base is one of them skips the detector
+# comparison with a warning. Any other base without a dump is rebuilt, and the
+# job fails when that rebuild cannot dump.
+#
+# One full commit SHA per line: the headless commit the dump comparison lands
+# on. If headless moves before that landing, replace it with the new tip.
+# Delete this file once a commit with --dump-detectors is on headless.
+e73e426870411b7a6488a62e61b150ec99c730cd

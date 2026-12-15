@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Verify that every detector name listed in sync/required-detectors.txt is still
 registered in a fresh run of scripts/sync/list-detectors.py, unless explicitly
-listed in sync/acknowledged-removals.txt.
+listed in sync/acknowledged-removals.txt. An acknowledged name that is not a
+missing required detector fails too, so entries are deleted once used.
 """
 
 from __future__ import annotations
@@ -73,6 +74,7 @@ def main() -> int:
     missing = [name for name in required if name not in present]
     unacknowledged = [name for name in missing if name not in acknowledged]
     acked_missing = [name for name in missing if name in acknowledged]
+    stale = sorted(acknowledged - set(missing))
 
     for name in acked_missing:
         print(f"note: acknowledged missing required detector: {name}")
@@ -89,6 +91,17 @@ def main() -> int:
             "sync/acknowledged-removals.txt and update nexus-service in the same submodule bump.",
             file=sys.stderr,
         )
+        return 1
+
+    if stale:
+        print(
+            f"error: {len(stale)} name(s) in sync/acknowledged-removals.txt acknowledge nothing "
+            "(the detector is registered, or it is no longer in sync/required-detectors.txt). "
+            "Delete them:",
+            file=sys.stderr,
+        )
+        for name in stale:
+            print(f"  - {name}", file=sys.stderr)
         return 1
 
     print(
