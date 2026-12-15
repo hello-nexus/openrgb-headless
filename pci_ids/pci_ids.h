@@ -894,7 +894,6 @@
 #define MSI_RTX4090_SUPRIM_X_CLASSIC_SUB_DEV                    0x5105
 #define MSI_RTX5060TI_GAMING_OC_SUB_DEV                         0x5354
 #define MSI_RTX5060_8G_GAMING_TRIO_OC_DEV                       0x5372
-#define MSI_RTX5060TI_8G_GAMING_TRIO_OC_DEV                     0x5360
 #define MSI_RTX5060TI_16G_GAMING_TRIO_OC_DEV                    0x5353
 #define MSI_RTX5060TI_GAMING_TRIO_OC_SUB_DEV                    0x5360
 #define MSI_RTX5060TI_GAMING_OC_SUB_DEV_2                       0x5361
