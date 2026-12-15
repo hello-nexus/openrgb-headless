@@ -15,11 +15,12 @@
 #include <condition_variable>
 #include <mutex>
 #include "RGBController.h"
+#include "NexusDpiStages.h"
 #include "CorsairPeripheralV2Controller.h"
 #include "CorsairPeripheralV2HardwareController.h"
 #include "CorsairPeripheralV2SoftwareController.h"
 
-class RGBController_CorsairV2SW : public RGBController
+class RGBController_CorsairV2SW : public RGBController, public NexusDpiDevice
 {
 public:
     RGBController_CorsairV2SW(CorsairPeripheralV2Controller* controller_ptr);
@@ -34,6 +35,11 @@ public:
     void DeviceUpdateMode();
 
     void KeepaliveThread();
+
+    bool NexusDpiAvailable();
+    bool NexusDpiGetInfo(std::vector<unsigned char>& payload);
+    bool NexusDpiSetStages(const unsigned char* payload, unsigned int size);
+    bool ReleaseOnDrainExit() const { return(type == DEVICE_TYPE_MOUSE); }
 
 private:
     CorsairPeripheralV2Controller*          controller;

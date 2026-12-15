@@ -493,7 +493,14 @@ void DetectionManager::RegisterRGBController(RGBController *rgb_controller, cons
     | is deleted at once so its destructor hands the device |
     | back instead of taking it again                       |
     \*-----------------------------------------------------*/
-    if(releasing_for_exit.load())
+    /*-----------------------------------------------------*\
+    | releasing_for_exit is stored after releasing_all, so  |
+    | it is read first: seeing it set guarantees the scope  |
+    \*-----------------------------------------------------*/
+    const bool exiting      = releasing_for_exit.load();
+    const bool exiting_all  = releasing_all_for_exit.load();
+
+    if(NexusShouldReleaseLateController(exiting, exiting_all, rgb_controller->ReleaseOnDrainExit()))
     {
         LOG_INFO("[%s] Releasing %s instead of registering it, the daemon is exiting", DETECTIONMANAGER, rgb_controller->GetName().c_str());
 
@@ -1959,24 +1966,27 @@ void DetectionManager::ProcessCleanup()
 }
 
 std::atomic<bool> DetectionManager::releasing_for_exit(false);
+std::atomic<bool> DetectionManager::releasing_all_for_exit(false);
 
 bool DetectionManager::IsReleasingForExit()
 {
     return(releasing_for_exit.load());
 }
 
-std::shared_ptr<ControllerReleaseProgress> DetectionManager::ReleaseControllersForExit(std::chrono::steady_clock::time_point deadline)
+std::shared_ptr<ControllerReleaseProgress> DetectionManager::ReleaseControllersForExit(std::chrono::steady_clock::time_point deadline, bool release_all)
 {
     std::shared_ptr<ControllerReleaseProgress> progress = std::make_shared<ControllerReleaseProgress>();
 
     /*-----------------------------------------------------*\
-    | Set first: from here a controller that a watcher or   |
-    | detector still builds is deleted, not registered, so  |
-    | nothing takes a device back after its release         |
+    | Set release_all before releasing_for_exit: from here  |
+    | a late controller is deleted on registration only     |
+    | when full release is active or the controller         |
+    | requires drain-exit hand-back (Corsair V2 mice).      |
     \*-----------------------------------------------------*/
+    releasing_all_for_exit = release_all;
     releasing_for_exit = true;
 
-    std::thread([this, progress, deadline]()
+    std::thread([this, progress, deadline, release_all]()
     {
         /*-------------------------------------------------*\
         | The same steps as ProcessCleanup up to the        |
@@ -1987,21 +1997,23 @@ std::shared_ptr<ControllerReleaseProgress> DetectionManager::ReleaseControllersF
         WaitForDetection();
 
         /*-------------------------------------------------*\
-        | After the wait, so a hook a detector registers    |
-        | lazily is in the list; one registered later only  |
-        | misses its hook, and what it builds is deleted at |
-        | registration                                      |
+        | Full release stops lazy watcher builds (e.g.      |
+        | Logitech HID++). A selective drain-exit release   |
+        | leaves unrelated hooks untouched.                 |
         \*-------------------------------------------------*/
-        std::vector<ExitReleaseHookFunction> hooks;
-
+        if(release_all)
         {
-            std::lock_guard<std::mutex> hooks_lock(ExitReleaseHooksMutex);
-            hooks = exit_release_hooks;
-        }
+            std::vector<ExitReleaseHookFunction> hooks;
 
-        for(ExitReleaseHookFunction& hook : hooks)
-        {
-            hook();
+            {
+                std::lock_guard<std::mutex> hooks_lock(ExitReleaseHooksMutex);
+                hooks = exit_release_hooks;
+            }
+
+            for(ExitReleaseHookFunction& hook : hooks)
+            {
+                hook();
+            }
         }
 
 #if(HID_HOTPLUG_ENABLED)
@@ -2009,13 +2021,36 @@ std::shared_ptr<ControllerReleaseProgress> DetectionManager::ReleaseControllersF
 #endif
 
         std::vector<RGBController *> rgb_controllers_copy;
+        std::vector<RGBController *> remaining;
+        std::set<std::string>        kept_paths;
 
         RGBControllersMutex.lock();
-        rgb_controllers_copy = rgb_controllers;
-        rgb_controllers.clear();
+        NexusPartitionControllersForExit(
+            rgb_controllers,
+            release_all,
+            [](RGBController* c) { return(c->ReleaseOnDrainExit()); },
+            [](RGBController* c) { return(c->detection_path); },
+            rgb_controllers_copy,
+            remaining,
+            kept_paths);
+        rgb_controllers.swap(remaining);
         RGBControllersMutex.unlock();
 
-        SignalUpdate(DETECTIONMANAGER_UPDATE_REASON_RGBCONTROLLER_LIST_CLEARED);
+        /*-------------------------------------------------*\
+        | Always notify ResourceManager before deleting so  |
+        |   ResourceManager::UpdateDeviceList and           |
+        |   NetworkServer::SetControllers drop the removed  |
+        |   pointers and take the exclusive                 |
+        |   controller_ids_mutex lock to drain in-flight    |
+        |   client handlers. SignalDeviceListUpdated        |
+        |   returns early under exit_release_started.       |
+        \*-------------------------------------------------*/
+        if(release_all || !rgb_controllers_copy.empty())
+        {
+            SignalUpdate(release_all
+                ? DETECTIONMANAGER_UPDATE_REASON_RGBCONTROLLER_LIST_CLEARED
+                : DETECTIONMANAGER_UPDATE_REASON_RGBCONTROLLER_UNREGISTERED);
+        }
 
         std::map<std::string, std::vector<RGBController *>> groups;
 
@@ -2043,7 +2078,7 @@ std::shared_ptr<ControllerReleaseProgress> DetectionManager::ReleaseControllersF
         {
             std::vector<RGBController*> group_list = group.second;
 
-            std::thread([this, progress, deadline, group_list]()
+            std::thread([this, progress, deadline, group_list, kept_paths]()
             {
                 for(RGBController* rgb_controller : group_list)
                 {
@@ -2072,9 +2107,13 @@ std::shared_ptr<ControllerReleaseProgress> DetectionManager::ReleaseControllersF
 
                     /*-------------------------------------*\
                     | A cut release leaves the entry for    |
-                    | the next daemon                       |
+                    | the next daemon; a path still shared  |
+                    | by a kept controller also stays       |
                     \*-------------------------------------*/
-                    ForgetHeldDevice(path);
+                    if(kept_paths.find(path) == kept_paths.end())
+                    {
+                        ForgetHeldDevice(path);
+                    }
 
                     std::lock_guard<std::mutex> progress_lock(progress->mutex);
                     progress->in_flight.erase(key);

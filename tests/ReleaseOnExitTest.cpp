@@ -391,6 +391,139 @@ static void TestReleasedDevices()
     CHECK(keys.count(NexusReleasedDeviceKey("HID: a", "Mouse", "S2")) == 0);
 }
 
+static void TestDrainExitSelectiveRelease()
+{
+    /*-----------------------------------------------------*\
+    | Drain-only exit with a Corsair V2 mouse reserves half |
+    | the budget for its hand-back, while one without any   |
+    | drain-exit controller keeps the full budget for drain |
+    \*-----------------------------------------------------*/
+    std::vector<unsigned char> budget_only = Body({ 1750 });
+    nexus_graceful_exit_request request = NexusParseGracefulExitRequest(budget_only.data(), (unsigned int)budget_only.size(), DEFAULT_MS, MIN_MS, MAX_MS);
+
+    CHECK(NexusGracefulExitReleaseReserveMs(request, false) == 0);
+    CHECK(NexusGracefulExitReleaseReserveMs(request, true) == 875);
+
+    /*-----------------------------------------------------*\
+    | Exit release entry decision: a PC with no Corsair V2  |
+    | mouse on a drain-only exit never enters release       |
+    \*-----------------------------------------------------*/
+    CHECK(!NexusNeedsExitRelease(false, false));
+    CHECK(NexusNeedsExitRelease(false, true));
+    CHECK(NexusNeedsExitRelease(true, false));
+    CHECK(NexusNeedsExitRelease(true, true));
+
+    /*-----------------------------------------------------*\
+    | Selective drain exit releases only controllers whose  |
+    | ReleaseOnDrainExit() is true (Corsair V2 mice); full  |
+    | release still releases every controller               |
+    \*-----------------------------------------------------*/
+    CHECK(NexusShouldReleaseControllerOnExit(false, true));
+    CHECK(!NexusShouldReleaseControllerOnExit(false, false));
+    CHECK(NexusShouldReleaseControllerOnExit(true, false));
+    CHECK(NexusShouldReleaseControllerOnExit(true, true));
+
+    /*-----------------------------------------------------*\
+    | Late controller registration during exit release:     |
+    | selective release drops only late Corsair V2 mice and |
+    | leaves late non-mouse devices untouched               |
+    \*-----------------------------------------------------*/
+    CHECK(!NexusShouldReleaseLateController(false, false, false));
+    CHECK(!NexusShouldReleaseLateController(false, false, true));
+    CHECK(!NexusShouldReleaseLateController(false, true, false));
+    CHECK(!NexusShouldReleaseLateController(true, false, false));
+    CHECK(NexusShouldReleaseLateController(true, false, true));
+    CHECK(NexusShouldReleaseLateController(true, true, false));
+    CHECK(NexusShouldReleaseLateController(true, true, true));
+
+    /*-----------------------------------------------------*\
+    | Selective partition splits released mice from kept    |
+    | devices and tracks kept_paths for non-empty paths     |
+    | still owned by a kept controller (e.g. a shared       |
+    | wireless receiver path)                               |
+    \*-----------------------------------------------------*/
+    struct FakeController
+    {
+        const char* name;
+        bool        release_on_drain_exit;
+        std::string detection_path;
+    };
+
+    std::vector<FakeController> mixed = {
+        { "Dark Core RGB Pro",  true,   "hid-mouse-only" },
+        { "K70 Core RGB",       false,  "hid-keyboard" },
+        { "Slipstream Mouse",   true,   "hid-shared-receiver" },
+        { "Slipstream KB",      false,  "hid-shared-receiver" },
+        { "DRAM Stick",         false,  "" },
+    };
+
+    std::vector<FakeController> to_release;
+    std::vector<FakeController> remaining;
+    std::set<std::string>       kept_paths;
+
+    NexusPartitionControllersForExit(
+        mixed,
+        false,
+        [](const FakeController& c) { return(c.release_on_drain_exit); },
+        [](const FakeController& c) { return(c.detection_path); },
+        to_release,
+        remaining,
+        kept_paths);
+
+    CHECK(to_release.size() == 2);
+    CHECK(std::string(to_release[0].name) == "Dark Core RGB Pro");
+    CHECK(std::string(to_release[1].name) == "Slipstream Mouse");
+    CHECK(remaining.size() == 3);
+    CHECK(std::string(remaining[0].name) == "K70 Core RGB");
+    CHECK(std::string(remaining[1].name) == "Slipstream KB");
+    CHECK(std::string(remaining[2].name) == "DRAM Stick");
+    CHECK(kept_paths.size() == 2);
+    CHECK(kept_paths.count("hid-keyboard") == 1);
+    CHECK(kept_paths.count("hid-shared-receiver") == 1);
+    CHECK(kept_paths.count("hid-mouse-only") == 0);
+    CHECK(kept_paths.count("") == 0);
+
+    /*-----------------------------------------------------*\
+    | Full release takes every controller and leaves no     |
+    | kept paths                                            |
+    \*-----------------------------------------------------*/
+    NexusPartitionControllersForExit(
+        mixed,
+        true,
+        [](const FakeController& c) { return(c.release_on_drain_exit); },
+        [](const FakeController& c) { return(c.detection_path); },
+        to_release,
+        remaining,
+        kept_paths);
+
+    CHECK(to_release.size() == 5);
+    CHECK(remaining.empty());
+    CHECK(kept_paths.empty());
+
+    /*-----------------------------------------------------*\
+    | Drain-only exit with no Corsair V2 mice releases      |
+    | nothing and keeps every controller and non-empty path |
+    \*-----------------------------------------------------*/
+    std::vector<FakeController> no_mice = {
+        { "K70 Core RGB",       false,  "hid-keyboard" },
+        { "DRAM Stick",         false,  "" },
+    };
+
+    NexusPartitionControllersForExit(
+        no_mice,
+        false,
+        [](const FakeController& c) { return(c.release_on_drain_exit); },
+        [](const FakeController& c) { return(c.detection_path); },
+        to_release,
+        remaining,
+        kept_paths);
+
+    CHECK(to_release.empty());
+    CHECK(remaining.size() == 2);
+    CHECK(kept_paths.size() == 1);
+    CHECK(kept_paths.count("hid-keyboard") == 1);
+}
+
 int main()
 {
     TestRequest();
@@ -401,6 +534,7 @@ int main()
     TestCorsairV2Packets();
     TestReleaseExitCode();
     TestReleasedDevices();
+    TestDrainExitSelectiveRelease();
 
     if(failures == 0)
     {

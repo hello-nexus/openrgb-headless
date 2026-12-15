@@ -11,12 +11,16 @@
 
 #pragma once
 
+#include <atomic>
+#include <mutex>
 #include <string>
+#include <thread>
 #include <vector>
 #include <hidapi.h>
 #include "LogManager.h"
 #include "RGBController.h"
 #include "CorsairPeripheralV2Devices.h"
+#include "CorsairPeripheralV2Dpi.h"
 
 #define NA                              0xFFFFFFFF
 #define HID_MAX_STR                     255
@@ -52,6 +56,14 @@
 |   Never index the device list with it.                    |
 \*---------------------------------------------------------*/
 #define CORSAIR_V2_DEVICE_NOT_FOUND     0xFFFF
+
+/*---------------------------------------------------------*\
+| Host DPI: button report read timeout, so the reader       |
+|   thread sees a stop request, and most pending replies    |
+|   dropped before a property read                          |
+\*---------------------------------------------------------*/
+#define CORSAIR_V2_DPI_READ_TIMEOUT     100
+#define CORSAIR_V2_DPI_DRAIN_MAX        16
 
 enum corsair_v2_cmd
 {
@@ -109,9 +121,19 @@ public:
     void                            UpdateHWMode(uint16_t mode, corsair_v2_color color_mode, uint8_t speed,
                                                  uint8_t direction, uint8_t brightness, std::vector<RGBColor> colors);
 
-    virtual void                    SetLedsDirect(std::vector<RGBColor *> colors)                   = 0;
+    void                            SetLedsDirect(std::vector<RGBColor *> colors);
+
+    const corsair_v2_dpi_device*    GetDpiDevice();
+    void                            StartHostDpi(const char* event_path);
+    void                            StopHostDpi();
+
+    bool                            NexusDpiAvailable();
+    bool                            NexusDpiGetInfo(std::vector<unsigned char>& payload);
+    bool                            NexusDpiSetStages(const unsigned char* payload, unsigned int size);
 
 protected:
+    virtual void                    WriteFrame(std::vector<RGBColor>& values)                       = 0;
+
     uint16_t                        device_index;
     std::string                     device_name;
     uint8_t                         light_ctrl          = CORSAIR_V2_LIGHT_CTRL2;
@@ -122,10 +144,42 @@ private:
     void                            ClearPacketBuffer();
     unsigned int                    GetAddress(uint8_t address);
     unsigned int                    GetAddressRetry(uint8_t address);
+    bool                            SetAddress(uint8_t address, unsigned int value);
     int                             StartTransaction(uint8_t opt1);
     void                            StopTransaction(uint8_t opt1);
 
+    unsigned int                    ReadDpiProperty(uint8_t prop, bool* mismatch);
+    void                            ReadDpiTable(corsair_v2_dpi_table* table);
+    void                            ApplyHostDpiStage();
+    void                            RedrawDpiIndicator();
+    void                            ApplyDpiIndicator(std::vector<RGBColor>& values);
+    void                            DpiThread();
+    void                            StepDpi(int direction);
+
     hid_device*                     dev;
+
+    /*---------------------------------------------------------*\
+    | Held for every command transaction and for a whole frame  |
+    |   write.  Recursive: a frame write and a DPI step run     |
+    |   transactions that take it again.                        |
+    \*---------------------------------------------------------*/
+    std::recursive_mutex            cmd_mutex;
+
+    /*---------------------------------------------------------*\
+    | Host DPI state, guarded by cmd_mutex                      |
+    \*---------------------------------------------------------*/
+    const corsair_v2_dpi_device*    dpi_device          = nullptr;
+    hid_device*                     dpi_dev             = nullptr;
+    std::thread*                    dpi_thread          = nullptr;
+    std::atomic<bool>               dpi_thread_run;
+    int                             dpi_stage           = -1;
+    unsigned int                    dpi_mask            = 0;
+    unsigned int                    dpi_values[CORSAIR_V2_DPI_STAGES_MAX];
+    RGBColor                        dpi_colors[CORSAIR_V2_DPI_STAGES_MAX];
+    bool                            dpi_host_stages     = false;
+    bool                            dpi_stages_set      = false;
+    corsair_v2_dpi_table            dpi_hw_table;
+    std::vector<RGBColor>           last_frame;
 
     uint8_t                         write_cmd           = CORSAIR_V2_WRITE_WIRED_ID;
     bool                            skip_reads          = false;

@@ -247,3 +247,18 @@ void RGBController_CorsairV2SW::KeepaliveThread()
         keepalive_cv.wait_for(keepalive_lock, CORSAIR_V2_SLEEP_PERIOD, [this]{ return(!keepalive_thread_run.load()); });
     }
 }
+
+bool RGBController_CorsairV2SW::NexusDpiAvailable()
+{
+    return controller->NexusDpiAvailable();
+}
+
+bool RGBController_CorsairV2SW::NexusDpiGetInfo(std::vector<unsigned char>& payload)
+{
+    return controller->NexusDpiGetInfo(payload);
+}
+
+bool RGBController_CorsairV2SW::NexusDpiSetStages(const unsigned char* payload, unsigned int size)
+{
+    return controller->NexusDpiSetStages(payload, size);
+}
