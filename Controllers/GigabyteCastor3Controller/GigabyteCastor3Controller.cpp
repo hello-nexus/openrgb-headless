@@ -76,7 +76,7 @@ std::string GigabyteCastor3Controller::GetFirmwareVersion()
     return firmware_version;
 }
 
-void GigabyteCastor3Controller::SetEffect
+bool GigabyteCastor3Controller::SetEffect
     (
     unsigned char               style,
     unsigned char               speed,
@@ -110,7 +110,10 @@ void GigabyteCastor3Controller::SetEffect
         b4,
         b5
     };
-    SendPacket(c9_payload, sizeof(c9_payload));
+    if(!SendPacket(c9_payload, sizeof(c9_payload)))
+    {
+        return false;
+    }
 
     /*---------------------------------------------------------*\
     |  Step 2a: cd — primary color for single-color effects     |
@@ -128,7 +131,10 @@ void GigabyteCastor3Controller::SetEffect
         }
 
         unsigned char cd_payload[] = { 0xCD, r, g, b };
-        SendPacket(cd_payload, sizeof(cd_payload));
+        if(!SendPacket(cd_payload, sizeof(cd_payload)))
+        {
+            return false;
+        }
     }
     /*---------------------------------------------------------*\
     |  Step 2b: b0..b3 — palette registers for multi-color      |
@@ -176,7 +182,10 @@ void GigabyteCastor3Controller::SetEffect
                 (unsigned char)RGBGetRValue(c2), (unsigned char)RGBGetGValue(c2), (unsigned char)RGBGetBValue(c2),
                 0x00
             };
-            SendPacket(bN_payload, sizeof(bN_payload));
+            if(!SendPacket(bN_payload, sizeof(bN_payload)))
+            {
+                return false;
+            }
         }
     }
 
@@ -184,7 +193,7 @@ void GigabyteCastor3Controller::SetEffect
     |  Step 3: b6 — commit/apply                                |
     \*---------------------------------------------------------*/
     unsigned char b6_payload[] = { 0xB6 };
-    SendPacket(b6_payload, sizeof(b6_payload));
+    return SendPacket(b6_payload, sizeof(b6_payload));
 }
 
 void GigabyteCastor3Controller::SetOff()
@@ -214,7 +223,7 @@ void GigabyteCastor3Controller::SetOff()
     SendPacket(b6_payload, sizeof(b6_payload));
 }
 
-void GigabyteCastor3Controller::SendPacket(const unsigned char* payload, unsigned int payload_len)
+bool GigabyteCastor3Controller::SendPacket(const unsigned char* payload, unsigned int payload_len)
 {
     /*---------------------------------------------------------*\
     |  Castor3 HID OUT transport:                               |
@@ -234,5 +243,5 @@ void GigabyteCastor3Controller::SendPacket(const unsigned char* payload, unsigne
 
     memcpy(&buf[1], payload, payload_len);
 
-    hid_write(dev, buf, CASTOR3_OUT_TOTAL);
+    return hid_write(dev, buf, CASTOR3_OUT_TOTAL) == CASTOR3_OUT_TOTAL;
 }
