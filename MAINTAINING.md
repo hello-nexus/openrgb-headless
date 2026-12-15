@@ -115,6 +115,8 @@ If upstream re-adds any of these in a merge, `git rm` them again:
 - `OpenRGBPluginInterface.h`
 - `Documentation/Images/` — GUI screenshots
 - `README-HEADLESS.md` — superseded by `README.md`
+- `.github/workflows/pr_opened.yml` - upstream GitLab redirect greeting
+- `.github/workflows/issue_opened.yml` - upstream GitLab redirect greeting
 
 ## Files we relocated
 
