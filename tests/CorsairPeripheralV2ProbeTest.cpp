@@ -17,6 +17,7 @@
 |       Controllers/CorsairPeripheralV2Controller/CorsairPeripheralV2HardwareController.cpp \
 |       Controllers/CorsairPeripheralV2Controller/CorsairPeripheralV2SoftwareController.cpp \
 |       Controllers/CorsairPeripheralV2Controller/CorsairPeripheralV2Devices.cpp \
+|       Controllers/CorsairPeripheralV2Controller/CorsairPeripheralV2Dpi.cpp \
 |       StringUtils.cpp \                                   |
 |       RGBController/RGBControllerKeyNames.cpp \           |
 |       KeyboardLayoutManager/KeyboardLayoutManager.cpp \   |
@@ -159,6 +160,11 @@ int hid_get_serial_number_string(hid_device*, wchar_t* string, size_t maxlen)
 
 void hid_close(hid_device*)
 {
+}
+
+hid_device* hid_open_path(const char*)
+{
+    return nullptr;
 }
 
 } /* extern "C" */
