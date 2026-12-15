@@ -109,6 +109,7 @@ run_test CorsairPeripheralV2ProbeTest \
     "$REPO_ROOT/Controllers/CorsairPeripheralV2Controller/CorsairPeripheralV2HardwareController.cpp" \
     "$REPO_ROOT/Controllers/CorsairPeripheralV2Controller/CorsairPeripheralV2SoftwareController.cpp" \
     "$REPO_ROOT/Controllers/CorsairPeripheralV2Controller/CorsairPeripheralV2Devices.cpp" \
+    "$REPO_ROOT/Controllers/CorsairPeripheralV2Controller/CorsairPeripheralV2Dpi.cpp" \
     "$REPO_ROOT/StringUtils.cpp" \
     "$REPO_ROOT/RGBController/RGBControllerKeyNames.cpp" \
     "$REPO_ROOT/KeyboardLayoutManager/KeyboardLayoutManager.cpp"
