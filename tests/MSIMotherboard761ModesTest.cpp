@@ -166,6 +166,7 @@ static void TestModeCatalogAndLiveDecode()
 
         /* Init including zone setup must not send a setup report */
         CHECK(dev.sent_reports.empty());
+        CHECK(rgb.ReleaseOnDrainExit());
 
         /* Exposed mode catalog matches contract */
         CHECK(rgb.modes.size() == 7);
@@ -271,7 +272,7 @@ static void TestModeCatalogAndLiveDecode()
     CHECK(dev.sent_reports[0][289] == 0x00);
 }
 
-static void TestUnexposedLiveModeReportsMinusOne()
+static void TestUnexposedLiveModeFallsBackToWave()
 {
     const unsigned char unexposed_modes[] = { 0x04, 0x05, 0x07, 0x0A };
     for(unsigned char raw : unexposed_modes)
@@ -286,16 +287,14 @@ static void TestUnexposedLiveModeReportsMinusOne()
         auto* low = new MSIMotherboard761Controller(&dev, "/dev/mock", "MSI PRO B850-VC EVO WIFI6E (MS-7E56)");
         TestDevice rgb(low);
 
-        CHECK(rgb.active_mode == -1);
-        CHECK(rgb.GetActiveMode() == -1);
-        CHECK(dev.sent_reports.empty());
-
-        rgb.DeviceUpdateMode();
-        rgb.DeviceSaveMode();
+        int idx_wave = FindMode(rgb, "Wave");
+        CHECK(idx_wave >= 0);
+        CHECK(rgb.active_mode == idx_wave);
+        CHECK(rgb.GetActiveMode() == idx_wave);
         CHECK(dev.sent_reports.empty());
     }
 
-    /* Linked rows following an unexposed select-all mode also report no active mode */
+    /* Linked rows following an unexposed select-all mode also fall back to Wave */
     {
         hid_device_ dev;
         dev.setup_readback = MakeWaveReadback();
@@ -308,8 +307,10 @@ static void TestUnexposedLiveModeReportsMinusOne()
         auto* low = new MSIMotherboard761Controller(&dev, "/dev/mock", "MSI PRO B850-VC EVO WIFI6E (MS-7E56)");
         TestDevice rgb(low);
 
-        CHECK(rgb.active_mode == -1);
-        CHECK(rgb.GetActiveMode() == -1);
+        int idx_wave = FindMode(rgb, "Wave");
+        CHECK(idx_wave >= 0);
+        CHECK(rgb.active_mode == idx_wave);
+        CHECK(rgb.GetActiveMode() == idx_wave);
         CHECK(dev.sent_reports.empty());
     }
 }
@@ -317,7 +318,7 @@ static void TestUnexposedLiveModeReportsMinusOne()
 int main()
 {
     TestModeCatalogAndLiveDecode();
-    TestUnexposedLiveModeReportsMinusOne();
+    TestUnexposedLiveModeFallsBackToWave();
 
     if(failures == 0)
     {

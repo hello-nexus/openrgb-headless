@@ -30,6 +30,7 @@ public:
 
     void        DeviceUpdateMode();
     void        DeviceSaveMode();
+    bool        ReleaseOnDrainExit() const { return(true); }
 
 private:
     void        SetupModes();
