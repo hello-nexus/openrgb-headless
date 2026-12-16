@@ -374,8 +374,6 @@ MSIMotherboard761Controller::MSIMotherboard761Controller(hid_device* handle, con
     setup_data                                      = nullptr;
     setup_dirty                                     = false;
     direct_mode_active_                             = false;
-    pre_init_was_direct_                            = false;
-    setup_modified_                                 = false;
     memset(configured_led_count_, 0, sizeof(configured_led_count_));
     memset(led_count_configured_, 0, sizeof(led_count_configured_));
     numof_pipe1_leds                                = 0;
@@ -560,8 +558,7 @@ MSIMotherboard761Controller::MSIMotherboard761Controller(hid_device* handle, con
                     int row = GetEffectiveRowIndex((*supported_zones)[i]);
                     if((row >= 0) && (setup_data[ARRAY_ROW_RAW(row, 1)] == MSI_761_MODE_DIRECT))
                     {
-                        direct_mode_active_  = true;
-                        pre_init_was_direct_ = true;
+                        direct_mode_active_ = true;
                         break;
                     }
                 }
@@ -592,12 +589,6 @@ MSIMotherboard761Controller::MSIMotherboard761Controller(hid_device* handle, con
 
 MSIMotherboard761Controller::~MSIMotherboard761Controller()
 {
-    if(dev && setup_modified_ && !pre_init_was_direct_ && (pre_init_setup_.size() == SETUP_ARRAY_SIZE))
-    {
-        pre_init_setup_[SETUP_ARRAY_SIZE - 1] = 0x00;
-        hid_send_feature_report(dev, pre_init_setup_.data(), SETUP_ARRAY_SIZE);
-    }
-
     hid_close(dev);
 
     if(data)
@@ -886,19 +877,6 @@ bool MSIMotherboard761Controller::CommitSetup
 
     setup_dirty = false;
     board_last_sent.assign(setup_data, setup_data + SETUP_ARRAY_SIZE);
-
-    if(save_to_flash)
-    {
-        /* Flash now holds this setup, so exit restore should not roll it back. */
-        pre_init_setup_.assign(setup_data, setup_data + SETUP_ARRAY_SIZE);
-        pre_init_setup_[SETUP_ARRAY_SIZE - 1] = 0x00;
-        pre_init_was_direct_                  = false;
-        setup_modified_                       = false;
-    }
-    else
-    {
-        setup_modified_ = true;
-    }
 
     return true;
 }
@@ -1464,8 +1442,7 @@ void MSIMotherboard761Controller::SendConfiguration()
         return;
     }
 
-    setup_dirty     = false;
-    setup_modified_ = true;
+    setup_dirty = false;
     board_last_sent.assign(setup_data, setup_data + SETUP_ARRAY_SIZE);
     if(direct_mode_active_)
     {
@@ -1605,7 +1582,6 @@ void MSIMotherboard761Controller::SendBoardRows
 
     board_last_sent.assign(setup_data, setup_data + SETUP_ARRAY_SIZE);
     board_dirty     = false;
-    setup_modified_ = true;
     last_board_sent = now;
 }
 

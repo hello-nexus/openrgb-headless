@@ -566,7 +566,7 @@ static void TestHardwareModeRowEncoding()
     CHECK(dev.sent_reports.back()[0 * 16 + 15] == 0x35);
 }
 
-static void TestNonClobberingInitAndDestructorRestore()
+static void TestNonClobberingInitAndSilentDestructor()
 {
     /* Unmodified controller never writes setup on init or destroy */
     {
@@ -582,7 +582,7 @@ static void TestNonClobberingInitAndDestructorRestore()
         CHECK(dev.closed);
     }
 
-    /* Direct mode modifies rows; destructor restores pre-init rows to RAM only */
+    /* Direct mode modifies rows, refuses flash save, and destructor sends no report */
     {
         hid_device_ dev;
         dev.setup_readback = MakeMs7E56Readback();
@@ -596,13 +596,11 @@ static void TestNonClobberingInitAndDestructorRestore()
             CHECK(!ctrl.CommitSetup(true));
             CHECK(dev.sent_reports.empty());
         }
-        CHECK(dev.sent_reports.size() == 1);
-        CHECK(dev.sent_reports[0][0] == 0x50);
-        CHECK(dev.sent_reports[0][0 * 16 + 1] == 0x01);
-        CHECK(dev.sent_reports[0][289] == 0x00);
+        CHECK(dev.sent_reports.empty());
+        CHECK(dev.closed);
     }
 
-    /* Direct-state pre-init snapshot: destructor leaves the board alone, and flash save never writes Direct */
+    /* Direct-state pre-init snapshot: flash save never writes Direct and destructor sends no report */
     {
         hid_device_ dev;
         dev.setup_readback.assign(290, 0x00);
@@ -625,7 +623,7 @@ static void TestNonClobberingInitAndDestructorRestore()
             CHECK(!ctrl.CommitSetup(true));
             CHECK(dev.sent_reports.empty());
 
-            /* Switching to a hardware mode (RAM only) and destroying must not restore Direct */
+            /* Switching to a hardware mode (RAM only) and destroying sends no report */
             ctrl.SetDirectMode(false);
             ctrl.SetBoardMode(MSI_761_MODE_WAVE, 1, 5, true, false, {});
             CHECK(ctrl.CommitSetup(false));
@@ -720,22 +718,7 @@ static void TestNonClobberingInitAndDestructorRestore()
         CHECK(dev.sent_reports.empty());
     }
 
-    /* Saved hardware mode updates restore baseline so exit does not roll back flash save */
-    {
-        hid_device_ dev;
-        dev.setup_readback = MakeMs7E56Readback();
-        {
-            MSIMotherboard761Controller ctrl(&dev, "/dev/mock", "MSI PRO B850-VC EVO WIFI6E (MS-7E56)");
-            ctrl.SetBoardMode(MSI_761_MODE_FLAME, 2, 4, false, false, { { 0xFF, 0x00, 0x00 }, { 0xFF, 0x64, 0x00 } });
-            CHECK(ctrl.CommitSetup(true));
-            CHECK(dev.sent_reports.size() == 1);
-            CHECK(dev.sent_reports[0][289] == 0x01);
-            dev.sent_reports.clear();
-        }
-        CHECK(dev.sent_reports.empty());
-    }
-
-    /* Saved hardware mode followed by Direct restores the saved hardware mode on exit */
+    /* Saved hardware mode followed by Direct: destructor sends no report */
     {
         hid_device_ dev;
         dev.setup_readback = MakeMs7E56Readback();
@@ -746,9 +729,8 @@ static void TestNonClobberingInitAndDestructorRestore()
             ctrl.SetDirectMode(true);
             dev.sent_reports.clear();
         }
-        CHECK(dev.sent_reports.size() == 1);
-        CHECK(dev.sent_reports[0][0 * 16 + 1] == MSI_761_MODE_FLAME);
-        CHECK(dev.sent_reports[0][289] == 0x00);
+        CHECK(dev.sent_reports.empty());
+        CHECK(dev.closed);
     }
 }
 
@@ -1449,7 +1431,7 @@ int main()
     TestMs7E56NoJaf("MSI PRO B850-VC EVO WIFI6E (MS-7E56)");
     TestBoundedTimingLogsAndUnsupportedHeaderOmission();
     TestHardwareModeRowEncoding();
-    TestNonClobberingInitAndDestructorRestore();
+    TestNonClobberingInitAndSilentDestructor();
     TestGetModeDecodesLiveRowsAndSelectAll();
     TestJpipeDirectAndHardwareModeFollowSelectAll();
     TestCarbonBoardZoneAfterHardwareMode();

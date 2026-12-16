@@ -265,10 +265,9 @@ static void TestModeCatalogAndLiveDecode()
         CHECK(dev.sent_reports.empty());
     }
 
-    /* Destructor after Direct restores the saved Flame mode to RAM */
-    CHECK(dev.sent_reports.size() == 1);
-    CHECK(dev.sent_reports[0][0 * 16 + 1] == MSI_761_MODE_FLAME);
-    CHECK(dev.sent_reports[0][289] == 0x00);
+    /* Destructor sends no setup report */
+    CHECK(dev.sent_reports.empty());
+    CHECK(dev.closed);
 }
 
 static void TestUnexposedLiveModeReportsMinusOne()

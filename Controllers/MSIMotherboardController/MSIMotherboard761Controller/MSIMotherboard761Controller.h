@@ -221,8 +221,6 @@ private:
     unsigned char*                                          setup_data;
     bool                                                    setup_dirty;
     bool                                                    direct_mode_active_;
-    bool                                                    pre_init_was_direct_;
-    bool                                                    setup_modified_;
     std::vector<unsigned char>                              pre_init_setup_;
     unsigned char                                           configured_led_count_[4];
     bool                                                    led_count_configured_[4];
