@@ -378,6 +378,9 @@ MSIMotherboard761Controller::MSIMotherboard761Controller(hid_device* handle, con
     setup_modified_                                 = false;
     memset(configured_led_count_, 0, sizeof(configured_led_count_));
     memset(led_count_configured_, 0, sizeof(led_count_configured_));
+    numof_pipe1_leds                                = 0;
+    numof_jrgbs_                                    = 0;
+    numof_onboard_leds_                             = 0;
 
     board_dirty                                     = false;
     last_board_sent                                 = std::chrono::steady_clock::time_point();
@@ -409,6 +412,8 @@ MSIMotherboard761Controller::MSIMotherboard761Controller(hid_device* handle, con
         board_name          = *(board_config->name);
         supported_zones     = (std::vector<MSI_ZONE>*) board_config->supported_zones;
         numof_pipe1_leds    = board_config->numof_pipe1_leds;
+        numof_jrgbs_        = board_config->numof_JRGBs;
+        numof_onboard_leds_ = board_config->numof_onboard_leds;
 
         /*-------------------------------------------------*\
         | The CARBON has lit areas on rows no header or     |
@@ -788,10 +793,10 @@ void MSIMotherboard761Controller::SetMode
         return;
     }
 
-    unsigned char leds = setup_data[ARRAY_ROW_RAW(idx, 16)];
-    if(leds == 0x00)
+    unsigned char leds = 0x1E;
+    if((idx < 4) && led_count_configured_[idx] && (configured_led_count_[idx] > 0))
     {
-        leds = 0x1E;
+        leds = configured_led_count_[idx];
     }
 
     if(encode_hw_row(&setup_data[ARRAY_ROW_RAW(idx, 1)], mode, speed, brightness, rainbow_color, direction, colors, false, leds))
@@ -815,43 +820,16 @@ void MSIMotherboard761Controller::SetBoardMode
         return;
     }
 
-    if(supported_zones)
-    {
-        for(std::size_t i = 0; i < supported_zones->size(); i++)
-        {
-            SetMode((*supported_zones)[i], mode, speed, brightness, rainbow_color, direction, colors);
-        }
-    }
+    /* Unbacked rows match Direct for this board and readback; backed rows and select-all carry the hardware effect. */
+    ApplyDirectModeRows();
 
-    for(std::size_t i = 0; i < board_zones.size(); i++)
-    {
-        SetMode(board_zones[i], mode, speed, brightness, rainbow_color, direction, colors);
-    }
-
-    /* Excluded JAF and JPIPE rows stay off as in the static board layout; onboard/JRGB rows follow the select-all master row. */
     for(int r = 0; r < 17; r++)
     {
         if(IsZoneExposed(setup_map[r]))
         {
-            continue;
+            SetMode(setup_map[r], mode, speed, brightness, rainbow_color, direction, colors);
         }
-
-        if(r <= 3)
-        {
-            for(int col = 1; col <= 16; col++)
-            {
-                setup_data[ARRAY_ROW_RAW(r, col)] = 0x00;
-            }
-        }
-        else if(r <= 8)
-        {
-            for(int col = 1; col <= 15; col++)
-            {
-                setup_data[ARRAY_ROW_RAW(r, col)] = 0x00;
-            }
-            setup_data[ARRAY_ROW_RAW(r, 16)] = initial_setup_array[ARRAY_ROW_RAW(r, 16)];
-        }
-        else
+        else if(IsRowBackedForHardwareMode(r))
         {
             encode_hw_row(&setup_data[ARRAY_ROW_RAW(r, 1)], mode, speed, brightness, rainbow_color, direction, colors, true, 0x1E);
         }
@@ -878,7 +856,7 @@ bool MSIMotherboard761Controller::CommitSetup
 
     if(save_to_flash)
     {
-        if(direct_mode_active_)
+        if(direct_mode_active_ || (pre_init_setup_.size() != SETUP_ARRAY_SIZE))
         {
             return false;
         }
@@ -1782,6 +1760,39 @@ bool MSIMotherboard761Controller::IsZoneExposed
 {
     return IsZoneSupported(zone)
         || (std::find(board_zones.begin(), board_zones.end(), zone) != board_zones.end());
+}
+
+bool MSIMotherboard761Controller::IsRowBackedForHardwareMode
+    (
+    int row
+    ) const
+{
+    if((row < 0) || (row >= 17))
+    {
+        return false;
+    }
+
+    if(IsZoneExposed(setup_map[row]))
+    {
+        return true;
+    }
+
+    if((row == 9) && (numof_jrgbs_ >= 1))
+    {
+        return true;
+    }
+
+    if((row == 10) && (numof_jrgbs_ >= 2))
+    {
+        return true;
+    }
+
+    if((row >= 11) && (row <= 16) && (numof_onboard_leds_ > 0))
+    {
+        return true;
+    }
+
+    return false;
 }
 
 bool MSIMotherboard761Controller::IsDirectModeActive()

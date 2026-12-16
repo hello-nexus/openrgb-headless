@@ -227,6 +227,8 @@ private:
     unsigned char                                           configured_led_count_[4];
     bool                                                    led_count_configured_[4];
     int                                                     numof_pipe1_leds;
+    int                                                     numof_jrgbs_;
+    int                                                     numof_onboard_leds_;
     std::chrono::steady_clock::time_point                   last_sent[5];
     std::vector<MSI_ZONE>                                   board_zones;
     unsigned char                                           board_colors[3][3];
@@ -274,6 +276,7 @@ private:
     void            MarkAllDirty();
     bool            IsZoneSupported(MSI_ZONE zone) const;
     bool            IsZoneExposed(MSI_ZONE zone) const;
+    bool            IsRowBackedForHardwareMode(int row) const;
     int             GetEffectiveRowIndex(MSI_ZONE zone) const;
     void            ApplyDirectModeRows();
 };
