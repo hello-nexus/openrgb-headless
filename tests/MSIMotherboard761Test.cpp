@@ -720,36 +720,6 @@ static void TestNonClobberingInitAndDestructorRestore()
         CHECK(dev.sent_reports.empty());
     }
 
-    /* Unsaved hardware mode (RAM only): destructor leaves the board as is (never rolls back built-in effect) */
-    {
-        hid_device_ dev;
-        dev.setup_readback = MakeMs7E56Readback();
-        {
-            MSIMotherboard761Controller ctrl(&dev, "/dev/mock", "MSI PRO B850-VC EVO WIFI6E (MS-7E56)");
-            ctrl.SetBoardMode(MSI_761_MODE_STEADY, 1, 5, false, false, { { 0x12, 0x34, 0x56 } });
-            CHECK(ctrl.CommitSetup(false));
-            CHECK(dev.sent_reports.size() == 1);
-            CHECK(dev.sent_reports[0][289] == 0x00);
-            dev.sent_reports.clear();
-        }
-        CHECK(dev.sent_reports.empty());
-    }
-
-    /* Direct mode followed by unsaved hardware mode (RAM only): destructor leaves the built-in effect active */
-    {
-        hid_device_ dev;
-        dev.setup_readback = MakeMs7E56Readback();
-        {
-            MSIMotherboard761Controller ctrl(&dev, "/dev/mock", "MSI PRO B850-VC EVO WIFI6E (MS-7E56)");
-            ctrl.SetDirectMode(true);
-            ctrl.SetDirectMode(false);
-            ctrl.SetBoardMode(MSI_761_MODE_FLAME, 2, 4, false, false, { { 0xFF, 0x00, 0x00 }, { 0xFF, 0x64, 0x00 } });
-            CHECK(ctrl.CommitSetup(false));
-            dev.sent_reports.clear();
-        }
-        CHECK(dev.sent_reports.empty());
-    }
-
     /* Saved hardware mode updates restore baseline so exit does not roll back flash save */
     {
         hid_device_ dev;

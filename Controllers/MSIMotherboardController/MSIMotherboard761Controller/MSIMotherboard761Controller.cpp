@@ -440,7 +440,7 @@ MSIMotherboard761Controller::MSIMotherboard761Controller(hid_device* handle, con
         }
 
         /*-------------------------------------------------*\
-        | Build default setup buffer (replaced by readback) |
+        | Need to send configuration to board               |
         \*-------------------------------------------------*/
         unsigned char * conf_arr = initializer_array();
 
@@ -592,7 +592,7 @@ MSIMotherboard761Controller::MSIMotherboard761Controller(hid_device* handle, con
 
 MSIMotherboard761Controller::~MSIMotherboard761Controller()
 {
-    if(dev && direct_mode_active_ && setup_modified_ && !pre_init_was_direct_ && (pre_init_setup_.size() == SETUP_ARRAY_SIZE))
+    if(dev && setup_modified_ && !pre_init_was_direct_ && (pre_init_setup_.size() == SETUP_ARRAY_SIZE))
     {
         pre_init_setup_[SETUP_ARRAY_SIZE - 1] = 0x00;
         hid_send_feature_report(dev, pre_init_setup_.data(), SETUP_ARRAY_SIZE);
@@ -768,6 +768,28 @@ void MSIMotherboard761Controller::SetMode
     int idx = get_zone_setup_index(zone);
     if((idx < 0) || !setup_data)
     {
+        return;
+    }
+
+    if(mode == MSI_761_MODE_DIRECT)
+    {
+        static const unsigned char kDirectPalette[4][3] =
+        {
+            { 0xFF, 0x00, 0x00 },
+            { 0x00, 0xFF, 0x00 },
+            { 0x00, 0x00, 0xFF },
+            { 0xFF, 0xFF, 0xFF },
+        };
+        setup_data[ARRAY_ROW_RAW(idx, 1)] = MSI_761_MODE_DIRECT;
+        for(int c = 0; c < 4; c++)
+        {
+            setup_data[ARRAY_ROW_RAW(idx, 2 + c * 3 + 0)] = kDirectPalette[c][0];
+            setup_data[ARRAY_ROW_RAW(idx, 2 + c * 3 + 1)] = kDirectPalette[c][1];
+            setup_data[ARRAY_ROW_RAW(idx, 2 + c * 3 + 2)] = kDirectPalette[c][2];
+        }
+        setup_data[ARRAY_ROW_RAW(idx, 14)] = 0x03;
+        setup_data[ARRAY_ROW_RAW(idx, 15)] = (idx <= 3) ? 0x15 : 0x95;
+        setup_dirty = true;
         return;
     }
 

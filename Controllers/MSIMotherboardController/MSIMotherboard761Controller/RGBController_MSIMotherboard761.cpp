@@ -128,16 +128,7 @@ int RGBController_MSIMotherboard761::GetDeviceMode()
         }
     }
 
-    /* Fall back to Wave for unexposed live firmware modes so active_mode is valid without claiming Direct. */
-    for(std::size_t i = 0; i < modes.size(); ++i)
-    {
-        if(modes[i].value == MSI_761_MODE_WAVE)
-        {
-            return (int)i;
-        }
-    }
-
-    return 0;
+    return -1;
 }
 
 void RGBController_MSIMotherboard761::SetupZones()
