@@ -376,7 +376,6 @@ MSIMotherboard761Controller::MSIMotherboard761Controller(hid_device* handle, con
     direct_mode_active_                             = false;
     pre_init_was_direct_                            = false;
     setup_modified_                                 = false;
-    board_rows_need_write_                          = false;
     memset(configured_led_count_, 0, sizeof(configured_led_count_));
     memset(led_count_configured_, 0, sizeof(led_count_configured_));
 
@@ -829,10 +828,30 @@ void MSIMotherboard761Controller::SetBoardMode
         SetMode(board_zones[i], mode, speed, brightness, rainbow_color, direction, colors);
     }
 
-    /* Unexposed rows follow the select-all master row so hardware writes never depend on a prior snapshot. */
+    /* Excluded JAF and JPIPE rows stay off as in the static board layout; onboard/JRGB rows follow the select-all master row. */
     for(int r = 0; r < 17; r++)
     {
-        if(!IsZoneExposed(setup_map[r]))
+        if(IsZoneExposed(setup_map[r]))
+        {
+            continue;
+        }
+
+        if(r <= 3)
+        {
+            for(int col = 1; col <= 16; col++)
+            {
+                setup_data[ARRAY_ROW_RAW(r, col)] = 0x00;
+            }
+        }
+        else if(r <= 8)
+        {
+            for(int col = 1; col <= 15; col++)
+            {
+                setup_data[ARRAY_ROW_RAW(r, col)] = 0x00;
+            }
+            setup_data[ARRAY_ROW_RAW(r, 16)] = initial_setup_array[ARRAY_ROW_RAW(r, 16)];
+        }
+        else
         {
             encode_hw_row(&setup_data[ARRAY_ROW_RAW(r, 1)], mode, speed, brightness, rainbow_color, direction, colors, true, 0x1E);
         }
@@ -841,8 +860,7 @@ void MSIMotherboard761Controller::SetBoardMode
     encode_hw_row(&setup_data[ARRAY_ROW_RAW(17, 1)], mode, speed, brightness, rainbow_color, direction, colors, true, 0xFF);
     setup_dirty = true;
 
-    board_dirty            = false;
-    board_rows_need_write_ = true;
+    board_dirty = false;
     memset(board_claimed, 0, sizeof(board_claimed));
     memset(board_color_set, 0, sizeof(board_color_set));
     memset(board_colors, 0, sizeof(board_colors));
@@ -1704,16 +1722,6 @@ void MSIMotherboard761Controller::SetDirectMode
 
     if(mode)
     {
-        if(board_rows_need_write_)
-        {
-            for(std::size_t i = 0; i < board_zones.size(); i++)
-            {
-                board_claimed[i] = true;
-            }
-            last_board_sent        = std::chrono::steady_clock::time_point();
-            board_rows_need_write_ = false;
-        }
-
         bool needs_direct_rows = !was_direct;
         if(!needs_direct_rows && setup_data && supported_zones)
         {

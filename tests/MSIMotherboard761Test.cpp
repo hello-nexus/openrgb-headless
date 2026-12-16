@@ -399,8 +399,20 @@ static void TestHardwareModeRowEncoding()
             CHECK((r[row * 16 + 15] & 0x80) == 0);
             CHECK(r[row * 16 + 16] == 0x3C);
         }
-        /* Unexposed rows follow select-all and master row carries the selected effect */
-        for(int row = 3; row < 17; row++)
+        /* Unsupported JAF row stays zeroed, excluded JPIPE rows stay off, onboard/JRGB follow select-all */
+        for(int col = 1; col <= 16; col++)
+        {
+            CHECK(r[3 * 16 + col] == 0x00);
+        }
+        for(int row = 4; row <= 8; row++)
+        {
+            for(int col = 1; col <= 15; col++)
+            {
+                CHECK(r[row * 16 + col] == 0x00);
+            }
+            CHECK(r[row * 16 + 16] == 0x1E);
+        }
+        for(int row = 9; row < 17; row++)
         {
             CHECK(r[row * 16 + 1] == 0x00);
             CHECK(r[row * 16 + 14] == 0x00);
@@ -427,6 +439,10 @@ static void TestHardwareModeRowEncoding()
         CHECK(r[0 * 16 + 14] == 0x03);
         CHECK(r[0 * 16 + 15] == 0x14);
         CHECK(r[0 * 16 + 16] == 0x3C);
+        for(int col = 1; col <= 16; col++)
+        {
+            CHECK(r[3 * 16 + col] == 0x00);
+        }
     }
 
     /* Steady: single custom color and brightness */
@@ -440,6 +456,10 @@ static void TestHardwareModeRowEncoding()
         CHECK(r[0 * 16 + 5] == 0x00 && r[0 * 16 + 6] == 0x00 && r[0 * 16 + 7] == 0x00);
         CHECK(r[0 * 16 + 14] == 0x00);
         CHECK(r[0 * 16 + 15] == 0x2D);
+        for(int col = 1; col <= 16; col++)
+        {
+            CHECK(r[3 * 16 + col] == 0x00);
+        }
     }
 
     /* Flame: two custom colors, speed and brightness */
@@ -453,6 +473,10 @@ static void TestHardwareModeRowEncoding()
         CHECK(r[0 * 16 + 5] == 0xFF && r[0 * 16 + 6] == 0x64 && r[0 * 16 + 7] == 0x00);
         CHECK(r[0 * 16 + 14] == 0x01);
         CHECK(r[0 * 16 + 15] == 0x32);
+        for(int col = 1; col <= 16; col++)
+        {
+            CHECK(r[3 * 16 + col] == 0x00);
+        }
     }
 
     /* Lightning: single custom color, speed and brightness */
@@ -465,6 +489,10 @@ static void TestHardwareModeRowEncoding()
         CHECK(r[0 * 16 + 2] == 0x00 && r[0 * 16 + 3] == 0x00 && r[0 * 16 + 4] == 0xFF);
         CHECK(r[0 * 16 + 14] == 0x00);
         CHECK(r[0 * 16 + 15] == 0x24);
+        for(int col = 1; col <= 16; col++)
+        {
+            CHECK(r[3 * 16 + col] == 0x00);
+        }
     }
 
     /* Meteor: rainbow palette forward, then custom color reversed */
@@ -480,6 +508,10 @@ static void TestHardwareModeRowEncoding()
         CHECK(r[0 * 16 + 11] == 0xFF && r[0 * 16 + 12] == 0xFF && r[0 * 16 + 13] == 0xFF);
         CHECK(r[0 * 16 + 14] == 0x03);
         CHECK(r[0 * 16 + 15] == 0x16);
+        for(int col = 1; col <= 16; col++)
+        {
+            CHECK(r[3 * 16 + col] == 0x00);
+        }
     }
 
     ctrl.SetBoardMode(MSI_761_MODE_METEOR, 2, 5, false, true, { { 0xAA, 0xBB, 0xCC } });
@@ -491,6 +523,10 @@ static void TestHardwareModeRowEncoding()
         CHECK(r[0 * 16 + 2] == 0xAA && r[0 * 16 + 3] == 0xBB && r[0 * 16 + 4] == 0xCC);
         CHECK(r[0 * 16 + 14] == 0x03);
         CHECK(r[0 * 16 + 15] == 0x76);
+        for(int col = 1; col <= 16; col++)
+        {
+            CHECK(r[3 * 16 + col] == 0x00);
+        }
     }
 
     /* Out-of-range speed and brightness clamp to valid bounds */
@@ -508,9 +544,13 @@ static void TestHardwareModeRowEncoding()
     CHECK(dev.sent_reports.back()[289] == 0x00);
     CHECK(dev.sent_reports.back()[0 * 16 + 15] == 0x35);
 
-    /* Flash save flag is set only on CommitSetup(true) and cleared immediately */
+    /* Flash save flag is set only on CommitSetup(true) and cleared immediately; JAF stays zeroed */
     CHECK(ctrl.CommitSetup(true));
     CHECK(dev.sent_reports.back()[289] == 0x01);
+    for(int col = 1; col <= 16; col++)
+    {
+        CHECK(dev.sent_reports.back()[3 * 16 + col] == 0x00);
+    }
 
     ctrl.SetBoardMode(MSI_761_MODE_STEADY, 1, 5, false, false, { { 0xFF, 0xFF, 0xFF } });
     CHECK(ctrl.CommitSetup(false));
@@ -585,7 +625,7 @@ static void TestNonClobberingInitAndDestructorRestore()
         }
         CHECK(dev.sent_reports.empty());
 
-        /* Flash save after a Direct-state snapshot writes hardware mode to all rows and never Direct */
+        /* Flash save after a Direct-state snapshot writes hardware mode to active/onboard rows and never Direct */
         dev.sent_reports.clear();
         {
             MSIMotherboard761Controller ctrl(&dev, "/dev/mock", "MSI PRO B850-VC EVO WIFI6E (MS-7E56)");
@@ -597,9 +637,30 @@ static void TestNonClobberingInitAndDestructorRestore()
             CHECK(r[289] == 0x01);
             for(int row = 0; row < 18; row++)
             {
-                CHECK(r[row * 16 + 1] == MSI_761_MODE_FLAME);
                 CHECK(r[row * 16 + 1] != MSI_761_MODE_DIRECT);
             }
+            for(int row = 0; row < 3; row++)
+            {
+                CHECK(r[row * 16 + 1] == MSI_761_MODE_FLAME);
+            }
+            for(int col = 1; col <= 16; col++)
+            {
+                CHECK(r[3 * 16 + col] == 0x00);
+            }
+            for(int row = 4; row <= 8; row++)
+            {
+                for(int col = 1; col <= 15; col++)
+                {
+                    CHECK(r[row * 16 + col] == 0x00);
+                }
+                CHECK(r[row * 16 + 16] == 0x1E);
+            }
+            for(int row = 9; row < 17; row++)
+            {
+                CHECK(r[row * 16 + 1] == MSI_761_MODE_FLAME);
+                CHECK(r[row * 16 + 15] == 0xB2);
+            }
+            CHECK(r[17 * 16 + 1] == MSI_761_MODE_FLAME);
             CHECK(r[17 * 16 + 15] == 0xB2);
             CHECK(r[17 * 16 + 16] == 0xFF);
             dev.sent_reports.clear();
@@ -607,7 +668,7 @@ static void TestNonClobberingInitAndDestructorRestore()
         CHECK(dev.sent_reports.empty());
     }
 
-    /* Flash save after a failed readback still writes complete hardware mode without Direct rows */
+    /* Flash save after a failed readback writes complete hardware mode with excluded rows off */
     {
         hid_device_ dev;
         dev.fail_readback = true;
@@ -622,18 +683,32 @@ static void TestNonClobberingInitAndDestructorRestore()
             CHECK(r[289] == 0x01);
             for(int row = 0; row < 18; row++)
             {
-                CHECK(r[row * 16 + 1] == MSI_761_MODE_LIGHTNING);
                 CHECK(r[row * 16 + 1] != MSI_761_MODE_DIRECT);
             }
             for(int row = 0; row < 3; row++)
             {
+                CHECK(r[row * 16 + 1] == MSI_761_MODE_LIGHTNING);
                 CHECK(r[row * 16 + 15] == 0x2D);
             }
-            for(int row = 3; row < 17; row++)
+            for(int col = 1; col <= 16; col++)
             {
+                CHECK(r[3 * 16 + col] == 0x00);
+            }
+            for(int row = 4; row <= 8; row++)
+            {
+                for(int col = 1; col <= 15; col++)
+                {
+                    CHECK(r[row * 16 + col] == 0x00);
+                }
+                CHECK(r[row * 16 + 16] == 0x1E);
+            }
+            for(int row = 9; row < 17; row++)
+            {
+                CHECK(r[row * 16 + 1] == MSI_761_MODE_LIGHTNING);
                 CHECK(r[row * 16 + 15] == 0xAD);
                 CHECK(r[row * 16 + 16] == 0x1E);
             }
+            CHECK(r[17 * 16 + 1] == MSI_761_MODE_LIGHTNING);
             CHECK(r[17 * 16 + 15] == 0xAD);
             CHECK(r[17 * 16 + 16] == 0xFF);
             dev.sent_reports.clear();
@@ -778,28 +853,46 @@ static void TestJpipeDirectAndHardwareModeFollowSelectAll()
         CHECK(r[17 * 16 + 16] == 0x1E);
     }
 
-    /* Hardware mode writes Flame to exposed rows, links unexposed rows to select-all, and never writes Direct */
-    dev.sent_reports.clear();
-    ctrl.SetDirectMode(false);
-    ctrl.SetBoardMode(MSI_761_MODE_FLAME, 2, 4, false, false, { { 0xFF, 0x00, 0x00 }, { 0xFF, 0x64, 0x00 } });
-    CHECK(ctrl.CommitSetup(true));
-    CHECK(dev.sent_reports.size() == 1);
+    /* Every hardware mode and flash save keeps JPIPE4/JPIPE5 off while linking onboard/JRGB to select-all */
+    const MSI_761_MODE hw_modes[] =
     {
+        MSI_761_MODE_OFF,
+        MSI_761_MODE_WAVE,
+        MSI_761_MODE_STEADY,
+        MSI_761_MODE_FLAME,
+        MSI_761_MODE_LIGHTNING,
+        MSI_761_MODE_METEOR,
+    };
+    ctrl.SetDirectMode(false);
+    for(MSI_761_MODE hw : hw_modes)
+    {
+        dev.sent_reports.clear();
+        ctrl.SetBoardMode(hw, 2, 4, hw == MSI_761_MODE_WAVE, false, { { 0xFF, 0x00, 0x00 }, { 0xFF, 0x64, 0x00 } });
+        CHECK(ctrl.CommitSetup(hw == MSI_761_MODE_FLAME));
+        CHECK(dev.sent_reports.size() == 1);
         const auto& r = dev.sent_reports[0];
-        CHECK(r[289] == 0x01);
+        CHECK(r[289] == ((hw == MSI_761_MODE_FLAME) ? 0x01 : 0x00));
         for(int row = 0; row <= 6; row++)
         {
-            CHECK(r[row * 16 + 1] == MSI_761_MODE_FLAME);
-            CHECK(r[row * 16 + 15] == 0x32);
+            CHECK(r[row * 16 + 1] == (unsigned char)hw);
+            CHECK((r[row * 16 + 15] & 0x80) == 0);
         }
-        for(int row = 7; row < 17; row++)
+        for(int row = 7; row <= 8; row++)
         {
-            CHECK(r[row * 16 + 1] == MSI_761_MODE_FLAME);
-            CHECK(r[row * 16 + 15] == 0xB2);
+            for(int col = 1; col <= 15; col++)
+            {
+                CHECK(r[row * 16 + col] == 0x00);
+            }
             CHECK(r[row * 16 + 16] == 0x1E);
         }
-        CHECK(r[17 * 16 + 1] == MSI_761_MODE_FLAME);
-        CHECK(r[17 * 16 + 15] == 0xB2);
+        for(int row = 9; row < 17; row++)
+        {
+            CHECK(r[row * 16 + 1] == (unsigned char)hw);
+            CHECK((r[row * 16 + 15] & 0x80) != 0);
+            CHECK(r[row * 16 + 16] == 0x1E);
+        }
+        CHECK(r[17 * 16 + 1] == (unsigned char)hw);
+        CHECK((r[17 * 16 + 15] & 0x80) != 0);
         CHECK(r[17 * 16 + 16] == 0xFF);
     }
 }
@@ -827,7 +920,7 @@ static void TestCarbonBoardZoneAfterHardwareMode()
     }
     CHECK(saw_steady_red);
 
-    /* Returning to Direct after a hardware mode must write board rows even when the first frame is black */
+    /* After a hardware round trip, black on an unassigned board area is ignored just like first entry to Direct */
     ctrl.SetDirectMode(false);
     ctrl.SetBoardMode(MSI_761_MODE_WAVE, 1, 5, true, false, {});
     CHECK(ctrl.CommitSetup(false));
@@ -836,26 +929,22 @@ static void TestCarbonBoardZoneAfterHardwareMode()
     ctrl.SetLedColor(MSI_ZONE_J_PIPE_1, 0, 0x00, 0x00, 0x00);
     ctrl.SetLedColor(MSI_ZONE_J_PIPE_3, 0, 0x00, 0x00, 0x00);
     ctrl.SetLedColor(MSI_ZONE_J_RGB_1, 0, 0x00, 0x00, 0x00);
+    AdvanceClockMs(1100);
     dev.sent_reports.clear();
     CHECK(ctrl.Update(false));
-    bool saw_board_off = false;
+    bool saw_setup_report = false;
     for(const auto& r : dev.sent_reports)
     {
-        if((r.size() == 290) && (r[0] == 0x50)
-        && (r[4 * 16 + 1] == 0x00) && (r[6 * 16 + 1] == 0x00) && (r[9 * 16 + 1] == 0x00))
+        if((r.size() == 290) && (r[0] == 0x50))
         {
-            saw_board_off = true;
+            saw_setup_report = true;
         }
     }
-    CHECK(saw_board_off);
+    CHECK(!saw_setup_report);
 
-    /* Returning to Direct after a hardware mode and sending the same red color must also rewrite JPIPE1 */
-    ctrl.SetDirectMode(false);
-    ctrl.SetBoardMode(MSI_761_MODE_WAVE, 1, 5, true, false, {});
-    CHECK(ctrl.CommitSetup(false));
-
-    ctrl.SetDirectMode(true);
+    /* Sending the same red color after a hardware round trip claims and writes JPIPE1 */
     ctrl.SetLedColor(MSI_ZONE_J_PIPE_1, 0, 0xFF, 0x00, 0x00);
+    AdvanceClockMs(1100);
     dev.sent_reports.clear();
     CHECK(ctrl.Update(false));
     saw_steady_red = false;
