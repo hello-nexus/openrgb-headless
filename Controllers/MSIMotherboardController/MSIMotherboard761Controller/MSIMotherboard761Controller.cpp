@@ -785,8 +785,12 @@ void MSIMotherboard761Controller::SetBoardMode
         SetMode(board_zones[i], mode, speed, brightness, rainbow_color, direction, colors);
     }
 
+    RestoreUnexposedRows();
+
     board_dirty = false;
     memset(board_claimed, 0, sizeof(board_claimed));
+    memset(board_color_set, 0, sizeof(board_color_set));
+    memset(board_colors, 0, sizeof(board_colors));
 }
 
 bool MSIMotherboard761Controller::CommitSetup
@@ -797,6 +801,11 @@ bool MSIMotherboard761Controller::CommitSetup
     if(!dev || !setup_data)
     {
         return false;
+    }
+
+    if(save_to_flash)
+    {
+        RestoreUnexposedRows();
     }
 
     setup_data[SETUP_ARRAY_SIZE - 1] = save_to_flash ? 0x01 : 0x00;
@@ -883,11 +892,7 @@ bool MSIMotherboard761Controller::Update
 {
     if(!direct_mode_active_)
     {
-        if(save)
-        {
-            return CommitSetup(true);
-        }
-        if(setup_dirty)
+        if(save || setup_dirty)
         {
             return CommitSetup(false);
         }
@@ -1554,8 +1559,15 @@ void MSIMotherboard761Controller::ApplyDirectModeRows()
                 {
                     setup_data[ARRAY_ROW_RAW(i, col)] = 0x00;
                 }
+                if(setup_data[ARRAY_ROW_RAW(i, 16)] == 0x00)
+                {
+                    setup_data[ARRAY_ROW_RAW(i, 16)] = initial_setup_array[ARRAY_ROW_RAW(i, 16)];
+                }
             }
         }
+
+        /* JPIPE rows use opt 0x95 (b7=1, follow Row 17), so Row 17 must be Direct. */
+        memcpy(&setup_data[ARRAY_ROW_RAW(17, 1)], &initial_setup_array[ARRAY_ROW_RAW(17, 1)], 16);
     }
 
     const std::vector<Color> empty_colors;
@@ -1649,6 +1661,33 @@ bool MSIMotherboard761Controller::IsZoneSupported
 {
     return (supported_zones != nullptr)
         && (std::find(supported_zones->begin(), supported_zones->end(), zone) != supported_zones->end());
+}
+
+bool MSIMotherboard761Controller::IsZoneExposed
+    (
+    MSI_ZONE zone
+    ) const
+{
+    return IsZoneSupported(zone)
+        || (std::find(board_zones.begin(), board_zones.end(), zone) != board_zones.end());
+}
+
+void MSIMotherboard761Controller::RestoreUnexposedRows()
+{
+    if(!setup_data || (pre_init_setup_.size() != SETUP_ARRAY_SIZE))
+    {
+        return;
+    }
+
+    for(int r = 0; r < 17; r++)
+    {
+        if(!IsZoneExposed(setup_map[r]))
+        {
+            memcpy(&setup_data[ARRAY_ROW_RAW(r, 1)], &pre_init_setup_[ARRAY_ROW_RAW(r, 1)], 16);
+        }
+    }
+
+    memcpy(&setup_data[ARRAY_ROW_RAW(17, 1)], &pre_init_setup_[ARRAY_ROW_RAW(17, 1)], 16);
 }
 
 bool MSIMotherboard761Controller::IsDirectModeActive()

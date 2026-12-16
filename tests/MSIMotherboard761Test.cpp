@@ -426,7 +426,7 @@ static void TestHardwareModeRowEncoding()
         CHECK(r[0 * 16 + 2] == 0x12 && r[0 * 16 + 3] == 0x34 && r[0 * 16 + 4] == 0x56);
         CHECK(r[0 * 16 + 5] == 0x00 && r[0 * 16 + 6] == 0x00 && r[0 * 16 + 7] == 0x00);
         CHECK(r[0 * 16 + 14] == 0x00);
-        CHECK(r[0 * 16 + 15] == (0x20 | (3 << 2) | 1));
+        CHECK(r[0 * 16 + 15] == 0x2D);
     }
 
     /* Flame (0x03): 2 colors, cc=1, speed 2, brightness 4 */
@@ -439,7 +439,7 @@ static void TestHardwareModeRowEncoding()
         CHECK(r[0 * 16 + 2] == 0xFF && r[0 * 16 + 3] == 0x00 && r[0 * 16 + 4] == 0x00);
         CHECK(r[0 * 16 + 5] == 0xFF && r[0 * 16 + 6] == 0x64 && r[0 * 16 + 7] == 0x00);
         CHECK(r[0 * 16 + 14] == 0x01);
-        CHECK(r[0 * 16 + 15] == (0x20 | (4 << 2) | 2));
+        CHECK(r[0 * 16 + 15] == 0x32);
     }
 
     /* Lightning (0x06): 1 color, cc=0, speed 0, brightness 1 */
@@ -451,7 +451,7 @@ static void TestHardwareModeRowEncoding()
         CHECK(r[0 * 16 + 1] == 0x06);
         CHECK(r[0 * 16 + 2] == 0x00 && r[0 * 16 + 3] == 0x00 && r[0 * 16 + 4] == 0xFF);
         CHECK(r[0 * 16 + 14] == 0x00);
-        CHECK(r[0 * 16 + 15] == (0x20 | (1 << 2) | 0));
+        CHECK(r[0 * 16 + 15] == 0x24);
     }
 
     /* Meteor (0x08): rainbow + direction=0, then custom + direction=1 */
@@ -462,8 +462,11 @@ static void TestHardwareModeRowEncoding()
         CHECK(r[289] == 0x00);
         CHECK(r[0 * 16 + 1] == 0x08);
         CHECK(r[0 * 16 + 2] == 0xFF && r[0 * 16 + 3] == 0x00 && r[0 * 16 + 4] == 0x00);
+        CHECK(r[0 * 16 + 5] == 0x00 && r[0 * 16 + 6] == 0xFF && r[0 * 16 + 7] == 0x00);
+        CHECK(r[0 * 16 + 8] == 0x00 && r[0 * 16 + 9] == 0x00 && r[0 * 16 + 10] == 0xFF);
+        CHECK(r[0 * 16 + 11] == 0xFF && r[0 * 16 + 12] == 0xFF && r[0 * 16 + 13] == 0xFF);
         CHECK(r[0 * 16 + 14] == 0x03);
-        CHECK(r[0 * 16 + 15] == ((5 << 2) | 2));
+        CHECK(r[0 * 16 + 15] == 0x16);
     }
 
     ctrl.SetBoardMode(MSI_761_MODE_METEOR, 2, 5, false, true, { { 0xAA, 0xBB, 0xCC } });
@@ -474,17 +477,23 @@ static void TestHardwareModeRowEncoding()
         CHECK(r[0 * 16 + 1] == 0x08);
         CHECK(r[0 * 16 + 2] == 0xAA && r[0 * 16 + 3] == 0xBB && r[0 * 16 + 4] == 0xCC);
         CHECK(r[0 * 16 + 14] == 0x03);
-        CHECK(r[0 * 16 + 15] == (0x40 | 0x20 | (5 << 2) | 2));
+        CHECK(r[0 * 16 + 15] == 0x76);
     }
 
     /* Out-of-range speed/brightness clamp to 0..2 and 1..5 */
     ctrl.SetBoardMode(MSI_761_MODE_WAVE, 9, 0, true, false, {});
     CHECK(ctrl.CommitSetup(false));
-    CHECK(dev.sent_reports.back()[0 * 16 + 15] == ((1 << 2) | 2));
+    CHECK(dev.sent_reports.back()[0 * 16 + 15] == 0x06);
 
     ctrl.SetBoardMode(MSI_761_MODE_WAVE, 1, 9, true, false, {});
     CHECK(ctrl.CommitSetup(false));
-    CHECK(dev.sent_reports.back()[0 * 16 + 15] == ((5 << 2) | 1));
+    CHECK(dev.sent_reports.back()[0 * 16 + 15] == 0x15);
+
+    /* Update(true) outside Direct never writes flash */
+    ctrl.SetBoardMode(MSI_761_MODE_STEADY, 1, 5, false, false, { { 0x00, 0xFF, 0x00 } });
+    CHECK(ctrl.Update(true));
+    CHECK(dev.sent_reports.back()[289] == 0x00);
+    CHECK(dev.sent_reports.back()[0 * 16 + 15] == 0x35);
 
     /* Byte 289 = 0x01 only on CommitSetup(true), immediately reset to 0x00 */
     CHECK(ctrl.CommitSetup(true));
@@ -493,6 +502,7 @@ static void TestHardwareModeRowEncoding()
     ctrl.SetBoardMode(MSI_761_MODE_STEADY, 1, 5, false, false, { { 0xFF, 0xFF, 0xFF } });
     CHECK(ctrl.CommitSetup(false));
     CHECK(dev.sent_reports.back()[289] == 0x00);
+    CHECK(dev.sent_reports.back()[0 * 16 + 15] == 0x35);
 }
 
 static void TestNonClobberingInitAndDestructorRestore()
@@ -580,7 +590,7 @@ static void TestGetModeDecodesLiveRowsAndSelectAll()
     dev.setup_readback[17 * 16 + 6]  = 0x59;
     dev.setup_readback[17 * 16 + 7]  = 0xFF;
     dev.setup_readback[17 * 16 + 14] = 0x01;
-    dev.setup_readback[17 * 16 + 15] = 0xB2; /* b7=1, b5=1, bri=4, spd=2 */
+    dev.setup_readback[17 * 16 + 15] = 0xB2;
     dev.setup_readback[17 * 16 + 16] = 0xFF;
 
     MSIMotherboard761Controller ctrl(&dev, "/dev/mock", "MSI PRO B850-VC EVO WIFI6E (MS-7E56)");
@@ -614,6 +624,259 @@ static void TestGetModeDecodesLiveRowsAndSelectAll()
     CHECK(direction);
     CHECK(colors.size() == 4);
     CHECK(colors[0] == ToRGBColor(0x10, 0x20, 0x30));
+}
+
+static void TestJpipeDirectRow17AndFlashSaveRestoresUnexposedRows()
+{
+    /* GODLIKE MAX: JAF + JARGB1-3 + JPIPE1-3 exposed; JPIPE4 and Row 17 must be handled properly */
+    hid_device_ dev;
+    dev.setup_readback.assign(290, 0x00);
+    dev.setup_readback[0] = 0x50;
+    for(int r = 0; r < 18; r++)
+    {
+        dev.setup_readback[r * 16 + 1]  = MSI_761_MODE_WAVE;
+        dev.setup_readback[r * 16 + 2]  = 0xFF;
+        dev.setup_readback[r * 16 + 14] = 0x03;
+        dev.setup_readback[r * 16 + 15] = 0x95;
+        dev.setup_readback[r * 16 + 16] = 0x1E;
+    }
+    /* Distinct marker on unexposed JPIPE4 (row 7) and JRGB1 (row 9) */
+    dev.setup_readback[7 * 16 + 1] = MSI_761_MODE_STEADY;
+    dev.setup_readback[7 * 16 + 2] = 0x12;
+    dev.setup_readback[7 * 16 + 3] = 0x34;
+    dev.setup_readback[7 * 16 + 4] = 0x56;
+    dev.setup_readback[9 * 16 + 1] = MSI_761_MODE_LIGHTNING;
+    dev.setup_readback[9 * 16 + 4] = 0xEE;
+
+    MSIMotherboard761Controller ctrl(&dev, "/dev/mock", "MSI MEG X870E GODLIKE MAX (MS-7E48)");
+    CHECK(dev.sent_reports.empty());
+
+    /* Direct mode: rows 0..3 get 0x09/0x15, JPIPE1..3 (rows 4..6) get 0x09/0x95,
+       unexposed rows 7..16 get zeroed (col 1..15), and Row 17 gets Direct 0x09/0x95. */
+    ctrl.SetDirectMode(true);
+    CHECK(dev.sent_reports.size() == 1);
+    {
+        const auto& r = dev.sent_reports[0];
+        CHECK(r.size() == 290);
+        CHECK(r[0] == 0x50);
+        CHECK(r[289] == 0x00);
+        for(int row = 0; row <= 3; row++)
+        {
+            CHECK(r[row * 16 + 1] == MSI_761_MODE_DIRECT);
+            CHECK(r[row * 16 + 14] == 0x03);
+            CHECK(r[row * 16 + 15] == 0x15);
+        }
+        for(int row = 4; row <= 6; row++)
+        {
+            CHECK(r[row * 16 + 1] == MSI_761_MODE_DIRECT);
+            CHECK(r[row * 16 + 14] == 0x03);
+            CHECK(r[row * 16 + 15] == 0x95);
+        }
+        for(int col = 1; col <= 15; col++)
+        {
+            CHECK(r[7 * 16 + col] == 0x00);
+            CHECK(r[9 * 16 + col] == 0x00);
+        }
+        CHECK(r[17 * 16 + 1] == MSI_761_MODE_DIRECT);
+        CHECK(r[17 * 16 + 14] == 0x03);
+        CHECK(r[17 * 16 + 15] == 0x95);
+        CHECK(r[17 * 16 + 16] == 0x1E);
+    }
+
+    /* Switching to Flame and saving to flash restores unexposed rows and Row 17 from pre_init_setup_ */
+    dev.sent_reports.clear();
+    ctrl.SetDirectMode(false);
+    ctrl.SetBoardMode(MSI_761_MODE_FLAME, 2, 4, false, false, { { 0xFF, 0x00, 0x00 }, { 0xFF, 0x64, 0x00 } });
+    CHECK(ctrl.CommitSetup(true));
+    CHECK(dev.sent_reports.size() == 1);
+    {
+        const auto& r = dev.sent_reports[0];
+        CHECK(r[289] == 0x01);
+        for(int row = 0; row <= 6; row++)
+        {
+            CHECK(r[row * 16 + 1] == MSI_761_MODE_FLAME);
+            CHECK(r[row * 16 + 15] == 0x32);
+        }
+        /* Unexposed JPIPE4 (row 7), JRGB1 (row 9), and Row 17 match pre_init_setup_ */
+        CHECK(r[7 * 16 + 1] == MSI_761_MODE_STEADY);
+        CHECK(r[7 * 16 + 2] == 0x12 && r[7 * 16 + 3] == 0x34 && r[7 * 16 + 4] == 0x56);
+        CHECK(r[9 * 16 + 1] == MSI_761_MODE_LIGHTNING);
+        CHECK(r[9 * 16 + 4] == 0xEE);
+        CHECK(r[17 * 16 + 1] == MSI_761_MODE_WAVE);
+        CHECK(r[17 * 16 + 15] == 0x95);
+    }
+}
+
+static void TestCarbonBoardZoneAfterHardwareMode()
+{
+    hid_device_ dev;
+    dev.setup_readback = MakeMs7E56Readback();
+
+    MSIMotherboard761Controller ctrl(&dev, "/dev/mock", "MSI MPG X870E CARBON WIFI (MS-7E49)");
+    ctrl.SetClockForTesting(&FakeClock);
+
+    ctrl.SetDirectMode(true);
+    ctrl.SetLedColor(MSI_ZONE_J_PIPE_1, 0, 0xFF, 0x00, 0x00);
+    AdvanceClockMs(1100);
+    dev.sent_reports.clear();
+    CHECK(ctrl.Update(false));
+    bool saw_steady_red = false;
+    for(const auto& r : dev.sent_reports)
+    {
+        if((r.size() == 290) && (r[0] == 0x50) && (r[4 * 16 + 1] == 0x02) && (r[4 * 16 + 2] == 0xFF))
+        {
+            saw_steady_red = true;
+        }
+    }
+    CHECK(saw_steady_red);
+
+    /* Hardware mode overwrites board zones and resets cached board color state */
+    ctrl.SetDirectMode(false);
+    ctrl.SetBoardMode(MSI_761_MODE_WAVE, 1, 5, true, false, {});
+    CHECK(ctrl.CommitSetup(false));
+
+    /* Returning to Direct and sending the same red color must rewrite JPIPE1 to Steady red */
+    ctrl.SetDirectMode(true);
+    ctrl.SetLedColor(MSI_ZONE_J_PIPE_1, 0, 0xFF, 0x00, 0x00);
+    AdvanceClockMs(1100);
+    dev.sent_reports.clear();
+    CHECK(ctrl.Update(false));
+    saw_steady_red = false;
+    for(const auto& r : dev.sent_reports)
+    {
+        if((r.size() == 290) && (r[0] == 0x50) && (r[4 * 16 + 1] == 0x02) && (r[4 * 16 + 2] == 0xFF))
+        {
+            saw_steady_red = true;
+        }
+    }
+    CHECK(saw_steady_red);
+}
+
+static uint64_t HashReports(const std::vector<std::vector<unsigned char>>& reports, size_t& total_bytes)
+{
+    uint64_t h = 14695981039346656037ULL;
+    total_bytes = 0;
+    for(const auto& r : reports)
+    {
+        total_bytes += r.size();
+        uint64_t len = r.size();
+        for(int b = 0; b < 8; b++)
+        {
+            h ^= (len >> (b * 8)) & 0xFF;
+            h *= 1099511628211ULL;
+        }
+        for(unsigned char c : r)
+        {
+            h ^= c;
+            h *= 1099511628211ULL;
+        }
+    }
+    return h;
+}
+
+static void TestAllNonMs7E56BoardsMatchOriginHeadlessGolden()
+{
+    struct GoldenRow
+    {
+        const char* name;
+        size_t      report_count;
+        size_t      total_bytes;
+        uint64_t    fnv64;
+    };
+
+    /* Direct path golden for all 43 non-MS-7E56 boards, adjusted from
+       origin/headless for the dropped init write and the added SetDirectMode(true)
+       write before the first Update. All 4 JPIPE boards match origin/headless
+       byte-for-byte. On the 39 non-JPIPE boards (empty mock readback), the only
+       differing bytes are in 0x50 unexposed rows 4..16 col 16 (0x00 from readback
+       instead of 0x1E) and Row 17 cols 1..16 (0x00 from readback instead of
+       initial_setup_array Direct), because readback is now preserved verbatim. */
+    static const GoldenRow rows[] =
+    {
+        { "MSI MAG X870 TOMAHAWK WIFI (MS-7E51)",          23, 15847, 0xd53f874643859571ULL },
+        { "MSI MAG B850M MORTAR WIFI (MS-7E61)",           23, 15847, 0xd53f874643859571ULL },
+        { "MSI MPG B850I EDGE TI WIFI (MS-7E79)",          23, 15847, 0xd53f874643859571ULL },
+        { "MSI X870 GAMING PLUS WIFI (MS-7E47)",           23, 15847, 0xd53f874643859571ULL },
+        { "MSI B850 GAMING PLUS WIFI6E (MS-7E80)",         23, 15847, 0xd53f874643859571ULL },
+        { "MSI B850M GAMING PLUS WIFI6E (MS-7E81)",        23, 15847, 0xd53f874643859571ULL },
+        { "MSI MPG X870E CARBON WIFI (MS-7E49)",           24, 16137, 0x67bbe6dd12d59e10ULL },
+        { "MSI Z890 GAMING PLUS WIFI (MS-7E34)",           23, 15847, 0xd53f874643859571ULL },
+        { "MSI Z890 GAMING PLUS WIFI6E (MS-7E34)",         23, 15847, 0xd53f874643859571ULL },
+        { "MSI X870E GAMING PLUS WIFI (MS-7E70)",          23, 15847, 0xd53f874643859571ULL },
+        { "MSI MAG X870E TOMAHAWK WIFI (MS-7E59)",         23, 15847, 0xd53f874643859571ULL },
+        { "MSI B850M GAMING PLUS WIFI (MS-7E66)",          23, 15847, 0xd53f874643859571ULL },
+        { "MSI PRO X870E-P WIFI (MS-7E70)",                23, 15847, 0xd53f874643859571ULL },
+        { "MSI MPG X870I EDGE TI EVO WIFI (MS-7E50)",      23, 15847, 0xd53f874643859571ULL },
+        { "MSI PRO X870-P WIFI (MS-7E47)",                 23, 15847, 0xd53f874643859571ULL },
+        { "MSI MPG X870E EDGE TI WIFI (MS-7E59)",          27, 18755, 0xf93c6475b31474c5ULL },
+        { "MSI MAG B850 TOMAHAWK MAX WIFI (MS-7E62)",      23, 15847, 0xd53f874643859571ULL },
+        { "MSI PRO B850M-P WIFI (MS-7E71)",                23, 15847, 0xd53f874643859571ULL },
+        { "MSI MAG Z890 TOMAHAWK WIFI (MS-7E32)",          23, 15847, 0xd53f874643859571ULL },
+        { "MSI MPG B850 EDGE TI WIFI (MS-7E62)",           27, 18755, 0xf93c6475b31474c5ULL },
+        { "MSI PRO B850M-VC WIFI6E (MS-7E71)",             23, 15847, 0xd53f874643859571ULL },
+        { "MSI MAG B850 TOMAHAWK WIFI (MS-7E53)",          23, 15847, 0xd53f874643859571ULL },
+        { "MSI MEG Z890 UNIFY-X (MS-7E20)",                23, 15847, 0xd53f874643859571ULL },
+        { "MSI PRO X870E-S EVO WIFI (MS-7E86)",            23, 15847, 0xd53f874643859571ULL },
+        { "MSI MAG X870E GAMING MAX WIFI (MS-7E86)",       23, 15847, 0xd53f874643859571ULL },
+        { "MSI PRO Z890-P WIFI (MS-7E34)",                 23, 15847, 0xd53f874643859571ULL },
+        { "MSI B850 GAMING PLUS WIFI PZ (MS-7E75)",        23, 15847, 0xd53f874643859571ULL },
+        { "MSI MAG X870E TOMAHAWK MAX WIFI PZ (MS-7E84)",  23, 15847, 0xd53f874643859571ULL },
+        { "MSI PRO B850M-A WIFI PZ (MS-7E78)",             23, 15847, 0xd53f874643859571ULL },
+        { "MSI B850MPOWER (MS-7E83)",                      23, 15847, 0xd53f874643859571ULL },
+        { "MSI B840M GAMING WIFI6E (MS-7E76)",             23, 15847, 0xd53f874643859571ULL },
+        { "MSI PRO B850M-A WIFI (MS-7E66)",                23, 15847, 0xd53f874643859571ULL },
+        { "MSI PRO B850-S WIFI6E (MS-7E80)",               23, 15847, 0xd53f874643859571ULL },
+        { "MSI B850M GAMING WIFI (MS-7E82)",               23, 15847, 0xd53f874643859571ULL },
+        { "MSI PRO B850-S EVO WIFI (MS-7E97)",             23, 15847, 0xd53f874643859571ULL },
+        { "MSI MEG X870E GODLIKE (MS-7E48)",               27, 18755, 0x2482e3421f6b98e0ULL },
+        { "MSI MEG X870E GODLIKE MAX (MS-7E48)",           27, 18755, 0x2410c9785f6a2fa0ULL },
+        { "MSI B850M GAMING WIFI6E (MS-7E87)",             23, 15847, 0xd53f874643859571ULL },
+        { "MSI PRO B840-P WIFI (MS-7E57)",                 23, 15847, 0xd53f874643859571ULL },
+        { "MSI MEG X870E ACE MAX (MS-7E85)",               23, 15847, 0xd53f874643859571ULL },
+        { "MSI B850 GAMING PRO WIFI6E (MS-7E89)",          23, 15847, 0xd53f874643859571ULL },
+        { "MSI PRO B860-P WIFI (MS-7E41)",                 23, 15847, 0xd53f874643859571ULL },
+        { "MSI MAG X870E TOMAHAWK MAX WIFI (MS-7E59)",     23, 15847, 0xd53f874643859571ULL },
+    };
+
+    for(const auto& row : rows)
+    {
+        fake_now = std::chrono::steady_clock::time_point(std::chrono::seconds(100));
+        hid_device_ dev;
+        dev.serial = L"7E5900000001";
+        MSIMotherboard761Controller ctrl(&dev, "/dev/mock", row.name);
+        ctrl.SetClockForTesting(&FakeClock);
+
+        CHECK(dev.sent_reports.empty());
+        ctrl.SetDirectMode(true);
+        CHECK(ctrl.Update(false));
+        ctrl.SetDirectMode(true);
+        CHECK(ctrl.Update(false));
+        ctrl.SetZoneLEDCount(MSI_ZONE_JARGB_1, 30);
+        ctrl.SetZoneLEDCount(MSI_ZONE_JARGB_2, 0);
+        ctrl.SetZoneLEDCount(MSI_ZONE_JAF, 0);
+        CHECK(ctrl.Update(false));
+        ctrl.SetLedColor(MSI_ZONE_JAF, 0, 0x11, 0x22, 0x33);
+        ctrl.SetLedColor(MSI_ZONE_JARGB_1, 1, 0x44, 0x55, 0x66);
+        ctrl.SetLedColor(MSI_ZONE_JARGB_2, 2, 0x77, 0x88, 0x99);
+        ctrl.SetLedColor(MSI_ZONE_JARGB_3, 3, 0xAA, 0xBB, 0xCC);
+        ctrl.SetLedColor(MSI_ZONE_J_PIPE_1, 0, 0xDD, 0xEE, 0xFF);
+        ctrl.SetLedColor(MSI_ZONE_J_PIPE_3, 0, 0x12, 0x34, 0x56);
+        ctrl.SetLedColor(MSI_ZONE_J_RGB_1, 0, 0x65, 0x43, 0x21);
+        CHECK(ctrl.Update(false));
+        ctrl.SetZoneColor(MSI_ZONE_JARGB_1, 0x10, 0x20, 0x30, 0x40, 0x50, 0x60);
+        CHECK(ctrl.Update(false));
+        for(int k = 0; k < 5; k++)
+        {
+            AdvanceClockMs(1100);
+            CHECK(ctrl.Update(false));
+        }
+
+        size_t total_bytes = 0;
+        uint64_t digest = HashReports(dev.sent_reports, total_bytes);
+        CHECK(dev.sent_reports.size() == row.report_count);
+        CHECK(total_bytes == row.total_bytes);
+        CHECK(digest == row.fnv64);
+    }
 }
 
 static void TestAllNonMs7E56BoardsKeepJafAndUnsizedKeepalive()
@@ -729,6 +992,9 @@ int main()
     TestHardwareModeRowEncoding();
     TestNonClobberingInitAndDestructorRestore();
     TestGetModeDecodesLiveRowsAndSelectAll();
+    TestJpipeDirectRow17AndFlashSaveRestoresUnexposedRows();
+    TestCarbonBoardZoneAfterHardwareMode();
+    TestAllNonMs7E56BoardsMatchOriginHeadlessGolden();
     TestAllNonMs7E56BoardsKeepJafAndUnsizedKeepalive();
 
     if(failures == 0)

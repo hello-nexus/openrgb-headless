@@ -129,7 +129,7 @@ static std::vector<unsigned char> MakeWaveReadback()
         buf[r * 16 + 12] = 0xFF;
         buf[r * 16 + 13] = 0xFF;
         buf[r * 16 + 14] = 0x03;
-        buf[r * 16 + 15] = 0x12; /* b7=0, b5=0, bri=4, spd=2 */
+        buf[r * 16 + 15] = 0x12;
         buf[r * 16 + 16] = 0x1E;
     }
     return buf;
@@ -213,7 +213,7 @@ static void TestModeCatalogAndLiveDecode()
         CHECK(dev.sent_reports[0][289] == 0x00);
         CHECK(dev.sent_reports[0][0 * 16 + 1] == MSI_761_MODE_METEOR);
         CHECK(dev.sent_reports[0][0 * 16 + 14] == 0x03);
-        CHECK(dev.sent_reports[0][0 * 16 + 15] == ((4 << 2) | 1));
+        CHECK(dev.sent_reports[0][0 * 16 + 15] == 0x11);
 
         dev.sent_reports.clear();
         rgb.modes[idx_meteor].color_mode = MODE_COLORS_MODE_SPECIFIC;
@@ -225,7 +225,7 @@ static void TestModeCatalogAndLiveDecode()
         CHECK(dev.sent_reports[0][0 * 16 + 2] == 0x11);
         CHECK(dev.sent_reports[0][0 * 16 + 3] == 0x22);
         CHECK(dev.sent_reports[0][0 * 16 + 4] == 0x33);
-        CHECK(dev.sent_reports[0][0 * 16 + 15] == (0x40 | 0x20 | (4 << 2) | 1));
+        CHECK(dev.sent_reports[0][0 * 16 + 15] == 0x71);
 
         /* DeviceUpdateMode sends 0x50 with byte 289 = 0x00 */
         dev.sent_reports.clear();
@@ -243,7 +243,7 @@ static void TestModeCatalogAndLiveDecode()
         CHECK(dev.sent_reports[0][0 * 16 + 2] == 0xAA);
         CHECK(dev.sent_reports[0][0 * 16 + 5] == 0x33);
         CHECK(dev.sent_reports[0][0 * 16 + 14] == 0x01);
-        CHECK(dev.sent_reports[0][0 * 16 + 15] == (0x20 | (3 << 2) | 2));
+        CHECK(dev.sent_reports[0][0 * 16 + 15] == 0x2E);
 
         /* DeviceSaveMode sends 0x50 with byte 289 = 0x01 once */
         dev.sent_reports.clear();
@@ -271,9 +271,34 @@ static void TestModeCatalogAndLiveDecode()
     CHECK(dev.sent_reports[0][289] == 0x00);
 }
 
+static void TestUnexposedLiveModeReportsMinusOne()
+{
+    const unsigned char unexposed_modes[] = { 0x04, 0x05, 0x07, 0x0A };
+    for(unsigned char raw : unexposed_modes)
+    {
+        hid_device_ dev;
+        dev.setup_readback = MakeWaveReadback();
+        for(int r = 0; r < 3; r++)
+        {
+            dev.setup_readback[r * 16 + 1] = raw;
+        }
+
+        auto* low = new MSIMotherboard761Controller(&dev, "/dev/mock", "MSI PRO B850-VC EVO WIFI6E (MS-7E56)");
+        TestDevice rgb(low);
+
+        CHECK(rgb.active_mode == -1);
+        CHECK(dev.sent_reports.empty());
+
+        rgb.DeviceUpdateMode();
+        rgb.DeviceSaveMode();
+        CHECK(dev.sent_reports.empty());
+    }
+}
+
 int main()
 {
     TestModeCatalogAndLiveDecode();
+    TestUnexposedLiveModeReportsMinusOne();
 
     if(failures == 0)
     {

@@ -272,6 +272,8 @@ private:
     void            SelectPerLedProtocol();
     void            MarkAllDirty();
     bool            IsZoneSupported(MSI_ZONE zone) const;
+    bool            IsZoneExposed(MSI_ZONE zone) const;
     int             GetEffectiveRowIndex(MSI_ZONE zone) const;
     void            ApplyDirectModeRows();
+    void            RestoreUnexposedRows();
 };

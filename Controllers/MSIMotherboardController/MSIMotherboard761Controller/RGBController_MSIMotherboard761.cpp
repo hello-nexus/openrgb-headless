@@ -128,7 +128,7 @@ int RGBController_MSIMotherboard761::GetDeviceMode()
         }
     }
 
-    return 0;
+    return -1;
 }
 
 void RGBController_MSIMotherboard761::SetupZones()
@@ -340,6 +340,11 @@ void RGBController_MSIMotherboard761::DeviceUpdateSingleLED
 
 void RGBController_MSIMotherboard761::ApplyActiveHardwareMode()
 {
+    if((active_mode < 0) || ((std::size_t)active_mode >= modes.size()))
+    {
+        return;
+    }
+
     const mode& active = modes[active_mode];
 
     MSI_761_MODE  hw_mode    = (MSI_761_MODE)active.value;
@@ -364,6 +369,11 @@ void RGBController_MSIMotherboard761::ApplyActiveHardwareMode()
 
 void RGBController_MSIMotherboard761::DeviceUpdateMode()
 {
+    if((active_mode < 0) || ((std::size_t)active_mode >= modes.size()))
+    {
+        return;
+    }
+
     if(modes[active_mode].value == MSI_761_MODE_DIRECT)
     {
         controller->SetDirectMode(true);
@@ -378,6 +388,11 @@ void RGBController_MSIMotherboard761::DeviceUpdateMode()
 
 void RGBController_MSIMotherboard761::DeviceSaveMode()
 {
+    if((active_mode < 0) || ((std::size_t)active_mode >= modes.size()))
+    {
+        return;
+    }
+
     if(modes[active_mode].value == MSI_761_MODE_DIRECT)
     {
         return;
@@ -516,6 +531,11 @@ void RGBController_MSIMotherboard761::SetupMode
     }
     else
     {
+        /*---------------------------------------------------------*\
+        | For modes without speed this needs to be set to avoid     |
+        | bad values in the saved profile which in turn corrupts    |
+        | the brightness calculation when loading the profile       |
+        \*---------------------------------------------------------*/
         Mode.speed      = 0;
         Mode.speed_max  = 0;
         Mode.speed_min  = 0;
