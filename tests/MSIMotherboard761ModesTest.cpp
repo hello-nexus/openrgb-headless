@@ -2,8 +2,8 @@
 | MSIMotherboard761ModesTest.cpp                            |
 |                                                           |
 |   Tests RGBController_MSIMotherboard761 mode catalog,     |
-|   live readback decoding, DeviceUpdateMode (byte 289=0),  |
-|   and DeviceSaveMode (byte 289=1 once).                   |
+|   live readback decoding, live mode updates, and flash    |
+|   save behavior.                                          |
 |                                                           |
 |   This file is part of the OpenRGB project                |
 |   SPDX-License-Identifier: GPL-2.0-or-later               |
@@ -164,10 +164,10 @@ static void TestModeCatalogAndLiveDecode()
         auto* low = new MSIMotherboard761Controller(&dev, "/dev/mock", "MSI PRO B850-VC EVO WIFI6E (MS-7E56)");
         TestDevice rgb(low);
 
-        /* Init including SetupZones() must not write 0x50 */
+        /* Init including zone setup must not send a setup report */
         CHECK(dev.sent_reports.empty());
 
-        /* Exact 7 modes in expected contract */
+        /* Exposed mode catalog matches contract */
         CHECK(rgb.modes.size() == 7);
         int idx_direct    = FindMode(rgb, "Direct");
         int idx_off       = FindMode(rgb, "Off");
@@ -185,7 +185,7 @@ static void TestModeCatalogAndLiveDecode()
         CHECK(idx_lightning >= 0);
         CHECK(idx_meteor    >= 0);
 
-        /* Active mode and params decoded from Wave readback (bri=4, spd=2) */
+        /* Active mode and parameters decoded from Wave readback */
         CHECK(rgb.active_mode == idx_wave);
         CHECK(rgb.modes[idx_wave].speed == 2);
         CHECK(rgb.modes[idx_wave].brightness == 4);
@@ -193,7 +193,7 @@ static void TestModeCatalogAndLiveDecode()
         CHECK(rgb.modes[idx_wave].brightness_min == 1 && rgb.modes[idx_wave].brightness_max == 5);
         CHECK(rgb.modes[idx_wave].color_mode == MODE_COLORS_RANDOM);
 
-        /* Color counts and flags per R7 */
+        /* Mode-specific color counts and capability flags */
         CHECK(rgb.modes[idx_steady].colors_min == 1 && rgb.modes[idx_steady].colors_max == 1);
         CHECK(rgb.modes[idx_flame].colors_min == 2 && rgb.modes[idx_flame].colors_max == 2);
         CHECK(rgb.modes[idx_lightning].colors_min == 1 && rgb.modes[idx_lightning].colors_max == 1);
@@ -201,7 +201,7 @@ static void TestModeCatalogAndLiveDecode()
         CHECK((rgb.modes[idx_meteor].flags & MODE_FLAG_HAS_RANDOM_COLOR) != 0);
         CHECK((rgb.modes[idx_meteor].flags & MODE_FLAG_HAS_DIRECTION_LR) != 0);
 
-        /* Meteor through RGBController: rainbow vs custom and direction L/R */
+        /* Meteor through RGBController: rainbow vs custom and direction */
         dev.sent_reports.clear();
         rgb.active_mode = idx_meteor;
         rgb.modes[idx_meteor].color_mode = MODE_COLORS_RANDOM;
@@ -227,7 +227,7 @@ static void TestModeCatalogAndLiveDecode()
         CHECK(dev.sent_reports[0][0 * 16 + 4] == 0x33);
         CHECK(dev.sent_reports[0][0 * 16 + 15] == 0x71);
 
-        /* DeviceUpdateMode sends 0x50 with byte 289 = 0x00 */
+        /* Live mode update writes RAM only */
         dev.sent_reports.clear();
         rgb.active_mode = idx_flame;
         rgb.modes[idx_flame].speed      = 2;
@@ -245,14 +245,14 @@ static void TestModeCatalogAndLiveDecode()
         CHECK(dev.sent_reports[0][0 * 16 + 14] == 0x01);
         CHECK(dev.sent_reports[0][0 * 16 + 15] == 0x2E);
 
-        /* DeviceSaveMode sends 0x50 with byte 289 = 0x01 once */
+        /* DeviceSaveMode writes flash once */
         dev.sent_reports.clear();
         rgb.DeviceSaveMode();
         CHECK(dev.sent_reports.size() == 1);
         CHECK(dev.sent_reports[0][289] == 0x01);
         CHECK(dev.sent_reports[0][0 * 16 + 1] == MSI_761_MODE_FLAME);
 
-        /* Switching to Direct sends 0x50 with byte 289 = 0x00; SaveMode in Direct is a no-op */
+        /* Switching to Direct writes RAM only; saving in Direct is a no-op */
         dev.sent_reports.clear();
         rgb.active_mode = idx_direct;
         rgb.DeviceUpdateMode();
@@ -265,7 +265,7 @@ static void TestModeCatalogAndLiveDecode()
         CHECK(dev.sent_reports.empty());
     }
 
-    /* Destructor after Direct restores the saved Flame mode with byte 289 = 0x00 */
+    /* Destructor after Direct restores the saved Flame mode to RAM */
     CHECK(dev.sent_reports.size() == 1);
     CHECK(dev.sent_reports[0][0 * 16 + 1] == MSI_761_MODE_FLAME);
     CHECK(dev.sent_reports[0][289] == 0x00);
@@ -287,10 +287,29 @@ static void TestUnexposedLiveModeReportsMinusOne()
         TestDevice rgb(low);
 
         CHECK(rgb.active_mode == -1);
+        CHECK(rgb.GetActiveMode() == -1);
         CHECK(dev.sent_reports.empty());
 
         rgb.DeviceUpdateMode();
         rgb.DeviceSaveMode();
+        CHECK(dev.sent_reports.empty());
+    }
+
+    /* Linked rows following an unexposed select-all mode also report no active mode */
+    {
+        hid_device_ dev;
+        dev.setup_readback = MakeWaveReadback();
+        for(int r = 0; r < 3; r++)
+        {
+            dev.setup_readback[r * 16 + 15] = 0x95;
+        }
+        dev.setup_readback[17 * 16 + 1] = 0x07;
+
+        auto* low = new MSIMotherboard761Controller(&dev, "/dev/mock", "MSI PRO B850-VC EVO WIFI6E (MS-7E56)");
+        TestDevice rgb(low);
+
+        CHECK(rgb.active_mode == -1);
+        CHECK(rgb.GetActiveMode() == -1);
         CHECK(dev.sent_reports.empty());
     }
 }

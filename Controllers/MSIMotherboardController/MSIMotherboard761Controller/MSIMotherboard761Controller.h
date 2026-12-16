@@ -221,7 +221,9 @@ private:
     unsigned char*                                          setup_data;
     bool                                                    setup_dirty;
     bool                                                    direct_mode_active_;
+    bool                                                    pre_init_was_direct_;
     bool                                                    setup_modified_;
+    bool                                                    board_rows_need_write_;
     std::vector<unsigned char>                              pre_init_setup_;
     unsigned char                                           configured_led_count_[4];
     bool                                                    led_count_configured_[4];
@@ -275,5 +277,4 @@ private:
     bool            IsZoneExposed(MSI_ZONE zone) const;
     int             GetEffectiveRowIndex(MSI_ZONE zone) const;
     void            ApplyDirectModeRows();
-    void            RestoreUnexposedRows();
 };
