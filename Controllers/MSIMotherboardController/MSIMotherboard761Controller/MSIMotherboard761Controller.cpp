@@ -856,8 +856,13 @@ bool MSIMotherboard761Controller::CommitSetup
 
     if(save_to_flash)
     {
-        if(direct_mode_active_ || (pre_init_setup_.size() != SETUP_ARRAY_SIZE))
+        if(direct_mode_active_)
         {
+            return false;
+        }
+        if(pre_init_setup_.size() != SETUP_ARRAY_SIZE)
+        {
+            LOG_WARNING("[%s] setup readback unavailable, skipping flash save", name.c_str());
             return false;
         }
         for(int r = 0; r < 18; r++)
