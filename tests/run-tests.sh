@@ -167,6 +167,13 @@ run_test GigabyteCastor3LightingTest \
     "$REPO_ROOT/tests/GigabyteCastor3LightingTest.cpp" \
     $HEADLESS_OBJS $LIBS
 
+# 11. MSIMotherboard761ModesTest (headless build objects minus main, hid_* stubbed in the test)
+# shellcheck disable=SC2086
+run_test MSIMotherboard761ModesTest \
+    "$CXX" -std=c++17 -pthread $INCPATH \
+    "$REPO_ROOT/tests/MSIMotherboard761ModesTest.cpp" \
+    $HEADLESS_OBJS $LIBS
+
 # Ensure every tests/*.cpp file is either run above or explicitly listed in EXCLUDED_TESTS.
 for test_src in "$REPO_ROOT"/tests/*.cpp; do
     [ -f "$test_src" ] || continue
