@@ -104,6 +104,7 @@ NetworkClientInfo::NetworkClientInfo()
     client_protocol_version = 0;
     client_is_local         = false;
     client_is_local_client  = false;
+    client_authenticated    = false;
     client_send_thread      = nullptr;
     client_send_running     = false;
 }
@@ -316,11 +317,24 @@ NetworkServer::NetworkServer()
     controller_updating         = false;
     server_flags                = NET_SERVER_FLAG_SUPPORTS_RGBCONTROLLER
                                 | NET_SERVER_FLAG_SUPPORTS_LOGMANAGER
+#ifndef OPENRGB_HEADLESS
                                 | NET_SERVER_FLAG_SUPPORTS_PROFILEMANAGER
                                 | NET_SERVER_FLAG_SUPPORTS_PLUGINMANAGER
+#endif
                                 | NET_SERVER_FLAG_SUPPORTS_SETTINGSMANAGER
                                 | NET_SERVER_FLAG_SUPPORTS_DETECTION
                                 | NET_SERVER_FLAG_SUPPORTS_DEVICE_INFO;
+
+    const char* env_auth = std::getenv("NEXUS_OPENRGB_AUTH_TOKEN");
+    if((env_auth != nullptr) && (env_auth[0] != '\0'))
+    {
+        auth_token = env_auth;
+#ifdef _WIN32
+        _putenv_s("NEXUS_OPENRGB_AUTH_TOKEN", "");
+#else
+        unsetenv("NEXUS_OPENRGB_AUTH_TOKEN");
+#endif
+    }
 
     for(int i = 0; i < MAXSOCK; i++)
     {
@@ -510,6 +524,7 @@ void NetworkServer::SignalLogManagerLoggedEntry(LogMessage& logged_entry)
         \*-------------------------------------------------*/
         for(unsigned int client_idx = 0; client_idx < ServerClients.size(); client_idx++)
         {
+            if(!IsClientAuthenticated(ServerClients[client_idx])) continue;
             if(ServerClients[client_idx]->client_is_local_client
             && (ServerClients[client_idx]->client_protocol_version >= 6)
             && (ServerClients[client_idx]->client_flags & NET_CLIENT_FLAG_SUPPORTS_LOGMANAGER))
@@ -577,6 +592,14 @@ void NetworkServer::RegisterServerListeningChangeCallback(NetServerCallback new_
 /*---------------------------------------------------------*\
 | Server Configuration functions                            |
 \*---------------------------------------------------------*/
+void NetworkServer::SetAuthToken(std::string new_token)
+{
+    if(server_online == false)
+    {
+        auth_token = std::move(new_token);
+    }
+}
+
 void NetworkServer::SetHost(std::string new_host)
 {
     if(server_online == false)
@@ -602,6 +625,7 @@ void NetworkServer::SetName(std::string new_name)
     \*-----------------------------------------------------*/
     for(std::size_t client_idx = 0; client_idx < ServerClients.size(); client_idx++)
     {
+        if(!IsClientAuthenticated(ServerClients[client_idx])) continue;
         SendReply_ServerString(ServerClients[client_idx]);
     }
 }
@@ -1013,6 +1037,7 @@ void NetworkServer::SignalActiveProfileChanged()
         \*-------------------------------------------------*/
         for(unsigned int client_idx = 0; client_idx < ServerClients.size(); client_idx++)
         {
+            if(!IsClientAuthenticated(ServerClients[client_idx])) continue;
             if((ServerClients[client_idx]->client_protocol_version >= 6) && (ServerClients[client_idx]->client_flags & NET_CLIENT_FLAG_SUPPORTS_PROFILEMANAGER))
             {
                 SendRequest_ProfileManager_ActiveProfileChanged(ServerClients[client_idx], active_profile);
@@ -1043,6 +1068,7 @@ void NetworkServer::SignalDetectionCompleted()
     \*-----------------------------------------------------*/
     for(unsigned int client_idx = 0; client_idx < ServerClients.size(); client_idx++)
     {
+        if(!IsClientAuthenticated(ServerClients[client_idx])) continue;
         SendRequest_DetectionCompleted(ServerClients[client_idx]);
     }
 }
@@ -1057,6 +1083,7 @@ void NetworkServer::SignalDetectionProgress()
     \*-----------------------------------------------------*/
     for(unsigned int client_idx = 0; client_idx < ServerClients.size(); client_idx++)
     {
+        if(!IsClientAuthenticated(ServerClients[client_idx])) continue;
         SendRequest_DetectionProgress(ServerClients[client_idx], detection_percent, detection_string);
     }
 }
@@ -1068,6 +1095,7 @@ void NetworkServer::SignalDetectionStarted()
     \*-----------------------------------------------------*/
     for(unsigned int client_idx = 0; client_idx < ServerClients.size(); client_idx++)
     {
+        if(!IsClientAuthenticated(ServerClients[client_idx])) continue;
         SendRequest_DetectionStarted(ServerClients[client_idx]);
     }
 }
@@ -1089,6 +1117,7 @@ void NetworkServer::SignalDeviceListUpdated()
     \*-----------------------------------------------------*/
     for(unsigned int client_idx = 0; client_idx < ServerClients.size(); client_idx++)
     {
+        if(!IsClientAuthenticated(ServerClients[client_idx])) continue;
         SendRequest_DeviceListChanged(ServerClients[client_idx]);
     }
 }
@@ -1105,6 +1134,7 @@ void NetworkServer::SignalProfileListUpdated()
         \*-------------------------------------------------*/
         for(unsigned int client_idx = 0; client_idx < ServerClients.size(); client_idx++)
         {
+            if(!IsClientAuthenticated(ServerClients[client_idx])) continue;
             if((ServerClients[client_idx]->client_protocol_version >= 6) && (ServerClients[client_idx]->client_flags & NET_CLIENT_FLAG_SUPPORTS_PROFILEMANAGER))
             {
                 SendRequest_ProfileManager_ProfileListChanged(ServerClients[client_idx], profile_list_description);
@@ -1528,6 +1558,21 @@ void NetworkServer::ListenThreadFunction(NetworkClientInfo* client_info)
         } while(bytes_read != sizeof(header) - sizeof(header.pkt_magic));
 
         /*-------------------------------------------------*\
+        | When a per-launch auth token is configured,       |
+        | reject non-auth or oversized packets before       |
+        | allocating the payload buffer                     |
+        \*-------------------------------------------------*/
+        if(!auth_token.empty() && !client_info->client_authenticated.load())
+        {
+            const std::size_t max_auth_pkt_size = std::max<std::size_t>(1024, auth_token.size());
+            if((header.pkt_id != NET_PACKET_ID_NEXUS_AUTH) || (header.pkt_size == 0) || (header.pkt_size > max_auth_pkt_size))
+            {
+                LOG_WARNING("[%s] Rejecting unauthenticated client packet %u (size %u) from %s", NETWORKSERVER, header.pkt_id, header.pkt_size, client_info->client_ip.c_str());
+                goto listen_done;
+            }
+        }
+
+        /*-------------------------------------------------*\
         | Header received, now receive the data             |
         \*-------------------------------------------------*/
         bytes_read = 0;
@@ -1549,11 +1594,31 @@ void NetworkServer::ListenThreadFunction(NetworkClientInfo* client_info)
                 if(tmp_bytes_read <= 0)
                 {
                     LOG_ERROR("[%s] recv_select failed receiving data, closing listener", NETWORKSERVER);
+                    delete[] data;
                     goto listen_done;
                 }
                 bytes_read += tmp_bytes_read;
 
             } while ((unsigned int)bytes_read < header.pkt_size);
+        }
+
+        /*-------------------------------------------------*\
+        | When a per-launch auth token is configured, the   |
+        | first packet must authenticate before any other   |
+        | request is accepted                               |
+        \*-------------------------------------------------*/
+        if(!auth_token.empty() && !client_info->client_authenticated.load())
+        {
+            if((header.pkt_id == NET_PACKET_ID_NEXUS_AUTH) && VerifyAuthToken(data, header.pkt_size))
+            {
+                delete[] data;
+                SendAuthAck(client_info, header.pkt_dev_id, NET_PACKET_STATUS_OK);
+                client_info->client_authenticated.store(true);
+                continue;
+            }
+            LOG_WARNING("[%s] Rejecting unauthenticated client packet %u from %s", NETWORKSERVER, header.pkt_id, client_info->client_ip.c_str());
+            delete[] data;
+            goto listen_done;
         }
 
         /*-------------------------------------------------*\
@@ -1653,6 +1718,7 @@ void NetworkServer::ListenThreadFunction(NetworkClientInfo* client_info)
                 status = ProcessRequest_LogManager_SetLogLevel(client_info, header.pkt_size, data);
                 break;
 
+#ifndef OPENRGB_HEADLESS
         /*-------------------------------------------------*\
         | ProfileManager functions are handled in a         |
         | separate thread, queue the messages               |
@@ -1722,14 +1788,17 @@ void NetworkServer::ListenThreadFunction(NetworkClientInfo* client_info)
             case NET_PACKET_ID_SETTINGSMANAGER_MODIFY_SETTINGS:
                 status = ProcessRequest_SettingsManager_ModifySettings(client_info, header.pkt_size, data);
                 break;
+#endif
 
             case NET_PACKET_ID_SETTINGSMANAGER_SET_SETTINGS:
                 status = ProcessRequest_SettingsManager_SetSettings(client_info, header.pkt_size, data);
                 break;
 
+#ifndef OPENRGB_HEADLESS
             case NET_PACKET_ID_SETTINGSMANAGER_SAVE_SETTINGS:
                 status = ProcessRequest_SettingsManager_SaveSettings(client_info);
                 break;
+#endif
 
         /*-------------------------------------------------*\
         | RGBController functions                           |
@@ -1879,6 +1948,17 @@ void NetworkServer::ListenThreadFunction(NetworkClientInfo* client_info)
             case NET_PACKET_ID_NEXUS_GRACEFUL_EXIT:
                 status = ProcessRequest_NexusGracefulExit(client_info, header.pkt_dev_id, header.pkt_size, data);
                 break;
+
+            case NET_PACKET_ID_NEXUS_AUTH:
+                if(auth_token.empty() || VerifyAuthToken(data, header.pkt_size))
+                {
+                    delete[] data;
+                    SendAuthAck(client_info, header.pkt_dev_id, NET_PACKET_STATUS_OK);
+                    continue;
+                }
+                LOG_WARNING("[%s] Rejecting invalid auth packet from %s", NETWORKSERVER, client_info->client_ip.c_str());
+                delete[] data;
+                goto listen_done;
 
             default:
                 status = NET_PACKET_STATUS_ERROR_UNSUPPORTED;
@@ -4325,6 +4405,43 @@ NetPacketStatus NetworkServer::ProcessRequest_RGBController_UpdateZoneMode(Netwo
     return(NET_PACKET_STATUS_OK);
 }
 
+bool NetworkServer::IsClientAuthenticated(const NetworkClientInfo* client_info) const
+{
+    return(auth_token.empty() || client_info->client_authenticated.load());
+}
+
+bool NetworkServer::VerifyAuthToken(const unsigned char* data, unsigned int data_size) const
+{
+    if(auth_token.empty() || (data == nullptr) || (data_size != auth_token.size()))
+    {
+        return(false);
+    }
+
+    volatile unsigned char diff = 0;
+    for(std::size_t i = 0; i < auth_token.size(); i++)
+    {
+        diff = static_cast<unsigned char>(diff | (data[i] ^ static_cast<unsigned char>(auth_token[i])));
+    }
+
+    return(diff == 0);
+}
+
+void NetworkServer::SendAuthAck(NetworkClientInfo* client_info, unsigned int dev_id, NetPacketStatus status)
+{
+    NetPacketHeader ack_hdr;
+    NetPacketAck    ack_data;
+
+    InitNetPacketHeader(&ack_hdr, dev_id, NET_PACKET_ID_ACK, sizeof(NetPacketAck));
+
+    ack_data.acked_pkt_id   = NET_PACKET_ID_NEXUS_AUTH;
+    ack_data.status         = status;
+
+    send_in_progress.lock();
+    send(client_info->client_sock, (const char *)&ack_hdr, sizeof(NetPacketHeader), MSG_NOSIGNAL);
+    send(client_info->client_sock, (const char *)&ack_data, sizeof(ack_data), MSG_NOSIGNAL);
+    send_in_progress.unlock();
+}
+
 void NetworkServer::SendAck(NetworkClientInfo* client_info, unsigned int acked_pkt_dev_id, unsigned int acked_pkt_id, NetPacketStatus status)
 {
     /*-----------------------------------------------------*\
@@ -4854,6 +4971,7 @@ void NetworkServer::SendRequest_ProfileManager_ActiveProfileChanged(std::string 
 
     for(std::size_t client_idx = 0; client_idx < ServerClients.size(); client_idx++)
     {
+        if(!IsClientAuthenticated(ServerClients[client_idx])) continue;
         if((ServerClients[client_idx]->client_protocol_version >= 6) && (ServerClients[client_idx]->client_flags & NET_CLIENT_FLAG_SUPPORTS_PROFILEMANAGER))
         {
             SOCKET client_sock = ServerClients[client_idx]->client_sock;
@@ -4877,6 +4995,7 @@ void NetworkServer::SendRequest_ProfileManager_ProfileAboutToLoad()
 
     for(std::size_t client_idx = 0; client_idx < ServerClients.size(); client_idx++)
     {
+        if(!IsClientAuthenticated(ServerClients[client_idx])) continue;
         if((ServerClients[client_idx]->client_protocol_version >= 6) && (ServerClients[client_idx]->client_flags & NET_CLIENT_FLAG_SUPPORTS_PROFILEMANAGER))
         {
             profile_about_to_load_count++;
@@ -4921,6 +5040,7 @@ void NetworkServer::SendRequest_ProfileManager_ProfileLoaded(std::string profile
 
     for(std::size_t client_idx = 0; client_idx < ServerClients.size(); client_idx++)
     {
+        if(!IsClientAuthenticated(ServerClients[client_idx])) continue;
         if((ServerClients[client_idx]->client_protocol_version >= 6) && (ServerClients[client_idx]->client_flags & NET_CLIENT_FLAG_SUPPORTS_PROFILEMANAGER) && (ServerClients[client_idx]->client_is_local_client))
         {
             SOCKET client_sock = ServerClients[client_idx]->client_sock;
@@ -4988,6 +5108,11 @@ void NetworkServer::SendRequest_RGBController_SignalUpdate(RGBController * contr
         for(std::size_t client_idx = 0; client_idx < ServerClients.size(); client_idx++)
         {
             NetworkClientInfo* client_info = ServerClients[client_idx];
+
+            if(!IsClientAuthenticated(client_info))
+            {
+                continue;
+            }
 
             if((update_reason == RGBCONTROLLER_UPDATE_REASON_UPDATELEDS) && (client_info == led_write_client))
             {

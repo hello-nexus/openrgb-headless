@@ -216,6 +216,7 @@ enum
     NET_PACKET_ID_NEXUS_GRACEFUL_EXIT               = 40003,/* Finish pending device writes, then exit the daemon */
     NET_PACKET_ID_NEXUS_DPI_GET_INFO                = 40004,/* Request host DPI stage info, reply carries it    */
     NET_PACKET_ID_NEXUS_DPI_SET_STAGES              = 40005,/* Replace the host DPI stages                      */
+    NET_PACKET_ID_NEXUS_AUTH                        = 40006,/* Present per-launch auth token before any request */
 };
 
 std::string GetHostname();

@@ -65,6 +65,7 @@ public:
     std::string     client_ip;
     bool            client_is_local;
     bool            client_is_local_client;
+    std::atomic<bool> client_authenticated;
 
     /*-----------------------------------------------------*\
     | Per-client outbound queue for SignalUpdate packets,   |
@@ -148,6 +149,7 @@ public:
     /*-----------------------------------------------------*\
     | Server Configuration functions                        |
     \*-----------------------------------------------------*/
+    void                                SetAuthToken(std::string new_token);
     void                                SetHost(std::string host);
     void                                SetLegacyWorkaroundEnable(bool enable);
     void                                SetName(std::string new_name);
@@ -178,6 +180,7 @@ private:
     | Server variables                                      |
     \*-----------------------------------------------------*/
     std::string                         host;
+    std::string                         auth_token;
     bool                                legacy_workaround_enabled;
     unsigned short                      port_num;
     std::mutex                          send_in_progress;
@@ -262,6 +265,10 @@ private:
     void                                ListenThreadFunction(NetworkClientInfo* client_info);
     void                                ClientSendThreadFunction(NetworkClientInfo* client_info);
     void                                ProfileManagerListenThread(NetworkServerControllerThread* this_thread);
+
+    bool                                IsClientAuthenticated(const NetworkClientInfo* client_info) const;
+    bool                                VerifyAuthToken(const unsigned char* data, unsigned int data_size) const;
+    void                                SendAuthAck(NetworkClientInfo* client_info, unsigned int dev_id, NetPacketStatus status);
 
     /*-----------------------------------------------------*\
     | Server Protocol functions                             |
