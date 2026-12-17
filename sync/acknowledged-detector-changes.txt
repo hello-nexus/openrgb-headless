@@ -1,0 +1,21 @@
+# Intended changes to registrations of detectors nexus-service relies on.
+#
+# One JSON object per line and per changed detector, as printed by
+# scripts/sync/check-protected-detectors.py when it fails:
+#
+#   {"base":[...],"base_commit":"<sha>","detector":"<name>","head":[...]}
+#
+# base_commit  the commit the run compares against (the headless tip the change
+#              lands on).
+# base         every registration of the detector in the dump of base_commit.
+# head         every registration of the detector in the dump of the build
+#              ([] when the detector is gone).
+#
+# An entry applies only when all of these are exactly what a job sees, so a
+# detector whose registrations differ per OS needs the line each OS job prints.
+# Any other change to the detector, and the same change against any other
+# commit, fails. When headless moves before the change
+# lands, set base_commit to the new tip (or paste the lines the next failing
+# run prints). Once the change is on headless the entry matches nothing and CI
+# flags it with a warning: delete it.
+# Blank lines and lines starting with '#' are ignored.

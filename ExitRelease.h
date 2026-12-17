@@ -16,6 +16,7 @@
 #include <cstdint>
 #include <set>
 #include <string>
+#include <vector>
 #include <nlohmann/json.hpp>
 
 /*---------------------------------------------------------*\
@@ -71,18 +72,92 @@ static inline nexus_graceful_exit_request NexusParseGracefulExitRequest(const un
 
 /*---------------------------------------------------------*\
 | Share of the budget kept back from the drain for the      |
-|   release: none without the release flag, so a drain-only |
-|   request drains exactly as before; half with it, since   |
-|   handing the devices back is then the point of the stop  |
+|   release: none without a release, so a drain-only        |
+|   request drains as before; half when either the full     |
+|   release flag is set or a controller requires hand-back  |
+|   on drain exit (Corsair V2 mice).                        |
 \*---------------------------------------------------------*/
-static inline unsigned int NexusGracefulExitReleaseReserveMs(const nexus_graceful_exit_request& request)
+static inline unsigned int NexusGracefulExitReleaseReserveMs(const nexus_graceful_exit_request& request, bool has_drain_exit_release = false)
 {
-    if((request.flags & NEXUS_GRACEFUL_EXIT_FLAG_RELEASE_CONTROLLERS) == 0)
+    if((request.flags & NEXUS_GRACEFUL_EXIT_FLAG_RELEASE_CONTROLLERS) == 0 && !has_drain_exit_release)
     {
         return(0);
     }
 
     return(request.budget_ms / 2);
+}
+
+/*---------------------------------------------------------*\
+| Whether a graceful exit enters controller release: either |
+|   full release was requested or a controller with         |
+|   ReleaseOnDrainExit() (Corsair V2 mouse) is registered.  |
+\*---------------------------------------------------------*/
+static inline bool NexusNeedsExitRelease(bool release_all, bool has_drain_exit_release)
+{
+    return(release_all || has_drain_exit_release);
+}
+
+/*---------------------------------------------------------*\
+| Whether a controller is deleted during graceful exit:     |
+|   every controller on a full release, or only controllers |
+|   that must hand back hardware mode on every exit.        |
+\*---------------------------------------------------------*/
+static inline bool NexusShouldReleaseControllerOnExit(bool release_all, bool controller_release_on_drain_exit)
+{
+    return(release_all || controller_release_on_drain_exit);
+}
+
+/*---------------------------------------------------------*\
+| Whether a controller arriving late during an exit release |
+|   is deleted on registration instead of being registered. |
+|   On a selective drain exit only controllers that must    |
+|   hand back on drain exit are released; non-mouse devices |
+|   are left untouched as before this branch.               |
+\*---------------------------------------------------------*/
+static inline bool NexusShouldReleaseLateController(bool releasing_for_exit, bool releasing_all_for_exit, bool controller_release_on_drain_exit)
+{
+    return(releasing_for_exit && NexusShouldReleaseControllerOnExit(releasing_all_for_exit, controller_release_on_drain_exit));
+}
+
+/*---------------------------------------------------------*\
+| Partitions controllers into those to delete on exit and   |
+|   those kept untouched, plus kept_paths: non-empty HID    |
+|   detection paths still owned by a kept controller so a   |
+|   released device on the same path does not drop it from  |
+|   held-devices.json.                                      |
+\*---------------------------------------------------------*/
+template<typename T, typename ShouldReleaseFn, typename GetPathFn>
+static inline void NexusPartitionControllersForExit(
+    const std::vector<T>&   controllers,
+    bool                    release_all,
+    ShouldReleaseFn         should_release,
+    GetPathFn               get_path,
+    std::vector<T>&         to_release,
+    std::vector<T>&         remaining,
+    std::set<std::string>&  kept_paths)
+{
+    to_release.clear();
+    remaining.clear();
+    kept_paths.clear();
+
+    for(const T& controller : controllers)
+    {
+        if(NexusShouldReleaseControllerOnExit(release_all, should_release(controller)))
+        {
+            to_release.push_back(controller);
+        }
+        else
+        {
+            remaining.push_back(controller);
+
+            std::string path = get_path(controller);
+
+            if(!path.empty())
+            {
+                kept_paths.insert(path);
+            }
+        }
+    }
 }
 
 /*---------------------------------------------------------*\

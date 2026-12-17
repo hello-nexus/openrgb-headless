@@ -27,9 +27,10 @@ public:
     CorsairPeripheralV2HWController(hid_device* dev_handle, const char* path, std::string name, uint16_t vid, uint16_t pid);
     ~CorsairPeripheralV2HWController();
 
-    void    SetLedsDirect(std::vector<RGBColor *> colors);
+protected:
+    void    WriteFrame(std::vector<RGBColor>& values);
 
 private:
-    void    SetLedsDirectColourBlocks(std::vector<RGBColor *> colors);
-    void    SetLedsDirectTriplets(std::vector<RGBColor *> colors);
+    void    SetLedsDirectColourBlocks(std::vector<RGBColor>& values);
+    void    SetLedsDirectTriplets(std::vector<RGBColor>& values);
 };

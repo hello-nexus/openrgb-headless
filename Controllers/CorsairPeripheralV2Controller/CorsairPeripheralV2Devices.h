@@ -13,6 +13,7 @@
 #include "RGBController.h"
 #include "RGBControllerKeyNames.h"
 #include "KeyboardLayoutManager.h"
+#include "CorsairPeripheralV2Dpi.h"
 
 #define CORSAIR_ZONES_MAX               6
 
@@ -81,6 +82,8 @@ typedef struct
 #define CORSAIR_K65_MINI_PID                        0x1BAF
 #define CORSAIR_K70_CORE_RGB_PID                    0x1BFD
 #define CORSAIR_K70_CORE_RGB_TKL_PID                0x2B01
+#define CORSAIR_K70_PRO_MINI_WIRELESS_B_PID         0x1BB6
+#define CORSAIR_K70_PRO_MINI_WIRELESS_W_PID         0x1BD3
 #define CORSAIR_K70_RGB_PRO_PID                     0x1BC4
 #define CORSAIR_K70_RGB_PRO_V2_PID                  0x1BB3
 #define CORSAIR_K70_RGB_PRO_OPTICAL_PID             0x1BD4
@@ -128,3 +131,25 @@ typedef struct
 \*-----------------------------------------------------*/
 extern const unsigned int CORSAIR_V2_DEVICE_COUNT;
 extern const corsair_v2_device** corsair_v2_device_list;
+
+/*-----------------------------------------------------*\
+| Mice whose DPI stages the host steps while they are   |
+|   in software lighting mode.  The button bits index   |
+|   the bit field of the button report, the indicator   |
+|   LEDs are frame positions of the DPI dots.           |
+\*-----------------------------------------------------*/
+typedef struct
+{
+    uint16_t                            pid;
+    uint8_t                             dpi_up_bit;
+    uint8_t                             dpi_down_bit;
+    uint8_t                             indicator_first;
+    uint8_t                             indicator_count;
+    bool                                wrap;
+    corsair_v2_dpi_limits               limits;
+    const corsair_v2_host_stage*        default_stages;
+    uint8_t                             default_count;
+}   corsair_v2_dpi_device;
+
+extern const unsigned int CORSAIR_V2_DPI_DEVICE_COUNT;
+extern const corsair_v2_dpi_device corsair_v2_dpi_device_list[];

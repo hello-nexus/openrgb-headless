@@ -200,6 +200,7 @@ public:
     bool                    WaitForDeviceUpdate(unsigned int timeout_ms);
     void                    HoldDeviceCalls();
     bool                    WaitForDeviceCallEnd(unsigned int timeout_ms);
+    virtual bool            ReleaseOnDrainExit() const { return(false); }
 
     void                    UpdateLEDs();
     void                    UpdateZoneLEDs(int zone);

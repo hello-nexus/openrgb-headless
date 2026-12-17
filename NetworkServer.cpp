@@ -20,6 +20,7 @@
 #include "LogManager.h"
 #include "NetworkServer.h"
 #include "NexusCooling.h"
+#include "NexusDpiStages.h"
 #include "StringUtils.h"
 
 #ifndef _WIN32
@@ -177,6 +178,7 @@ static bool IsDeviceWritePacket(unsigned int pkt_id)
         case NET_PACKET_ID_RGBCONTROLLER_UPDATEZONEMODE:
         case NET_PACKET_ID_RGBCONTROLLER_RESIZEZONE:
         case NET_PACKET_ID_NEXUS_COOLING_SET_DUTIES:
+        case NET_PACKET_ID_NEXUS_DPI_SET_STAGES:
         case NET_PACKET_ID_REQUEST_RESCAN_DEVICES:
         case NET_PACKET_ID_PROFILEMANAGER_LOAD_PROFILE:
             return(true);
@@ -1865,6 +1867,11 @@ void NetworkServer::ListenThreadFunction(NetworkClientInfo* client_info)
                 status = ProcessRequest_NexusCooling(client_info, header.pkt_id, header.pkt_size, data, header.pkt_dev_id);
                 break;
 
+            case NET_PACKET_ID_NEXUS_DPI_GET_INFO:
+            case NET_PACKET_ID_NEXUS_DPI_SET_STAGES:
+                status = ProcessRequest_NexusDpi(client_info, header.pkt_id, header.pkt_size, data, header.pkt_dev_id);
+                break;
+
             case NET_PACKET_ID_NEXUS_WRITE_HEALTH:
                 status = ProcessRequest_NexusWriteHealth(client_info, header.pkt_dev_id);
                 break;
@@ -3178,6 +3185,56 @@ NetPacketStatus NetworkServer::ProcessRequest_NexusCooling(NetworkClientInfo* cl
     return(NET_PACKET_STATUS_OK);
 }
 
+NetPacketStatus NetworkServer::ProcessRequest_NexusDpi(NetworkClientInfo* client_info, unsigned int packet_id, unsigned int data_size, unsigned char* data_ptr, unsigned int controller_id)
+{
+    if(client_info->client_protocol_version < 6)
+    {
+        return(NET_PACKET_STATUS_ERROR_UNSUPPORTED);
+    }
+
+    std::shared_lock<std::shared_mutex> ids_lock(controller_ids_mutex);
+
+    bool            controller_idx_valid;
+    unsigned int    controller_idx  = index_from_id_locked(controller_id, client_info->client_protocol_version, &controller_idx_valid);
+
+    if(!controller_idx_valid || controller_idx >= controllers.size())
+    {
+        return(NET_PACKET_STATUS_ERROR_INVALID_ID);
+    }
+
+    NexusDpiDevice* dpi = dynamic_cast<NexusDpiDevice*>(controllers[controller_idx]);
+
+    if(dpi == nullptr || !dpi->NexusDpiAvailable())
+    {
+        return(NET_PACKET_STATUS_ERROR_UNSUPPORTED);
+    }
+
+    if(packet_id == NET_PACKET_ID_NEXUS_DPI_SET_STAGES)
+    {
+        return(dpi->NexusDpiSetStages(data_ptr, data_size) ? NET_PACKET_STATUS_OK : NET_PACKET_STATUS_ERROR_INVALID_DATA);
+    }
+
+    std::vector<unsigned char> payload;
+
+    if(!dpi->NexusDpiGetInfo(payload))
+    {
+        return(NET_PACKET_STATUS_ERROR_GENERIC);
+    }
+
+    ids_lock.unlock();
+
+    NetPacketHeader reply_hdr;
+
+    InitNetPacketHeader(&reply_hdr, controller_id, NET_PACKET_ID_NEXUS_DPI_GET_INFO, (unsigned int)payload.size());
+
+    send_in_progress.lock();
+    send(client_info->client_sock, (const char *)&reply_hdr, sizeof(NetPacketHeader), MSG_NOSIGNAL);
+    send(client_info->client_sock, (const char *)payload.data(), (int)payload.size(), MSG_NOSIGNAL);
+    send_in_progress.unlock();
+
+    return(NET_PACKET_STATUS_OK);
+}
+
 NetPacketStatus NetworkServer::ProcessRequest_NexusWriteHealth(NetworkClientInfo* client_info, unsigned int controller_id)
 {
     /*-----------------------------------------------------*\
@@ -3281,6 +3338,25 @@ bool NetworkServer::WaitForControllerQueues(std::chrono::steady_clock::time_poin
     }
 }
 
+bool NetworkServer::HasDrainExitReleaseControllers()
+{
+    controller_ids_mutex.lock_shared();
+
+    bool found = false;
+
+    for(std::size_t controller_idx = 0; controller_idx < controllers.size(); controller_idx++)
+    {
+        if(controllers[controller_idx]->ReleaseOnDrainExit())
+        {
+            found = true;
+            break;
+        }
+    }
+
+    controller_ids_mutex.unlock_shared();
+    return(found);
+}
+
 NetPacketStatus NetworkServer::ProcessRequest_NexusGracefulExit(NetworkClientInfo* client_info, unsigned int dev_id, unsigned int data_size, unsigned char* data_ptr)
 {
     /*-----------------------------------------------------*\
@@ -3289,23 +3365,28 @@ NetPacketStatus NetworkServer::ProcessRequest_NexusGracefulExit(NetworkClientInf
     | it below its own deadline, so this side always       |
     | exits first.                                          |
     \*-----------------------------------------------------*/
-    nexus_graceful_exit_request request = NexusParseGracefulExitRequest(data_ptr, data_size, NEXUS_GRACEFUL_EXIT_DEFAULT_BUDGET_MS, NEXUS_GRACEFUL_EXIT_MIN_BUDGET_MS, NEXUS_GRACEFUL_EXIT_MAX_BUDGET_MS);
-    unsigned int                budget_ms   = request.budget_ms;
-    bool                        release     = (request.flags & NEXUS_GRACEFUL_EXIT_FLAG_RELEASE_CONTROLLERS) != 0;
+    nexus_graceful_exit_request request             = NexusParseGracefulExitRequest(data_ptr, data_size, NEXUS_GRACEFUL_EXIT_DEFAULT_BUDGET_MS, NEXUS_GRACEFUL_EXIT_MIN_BUDGET_MS, NEXUS_GRACEFUL_EXIT_MAX_BUDGET_MS);
+    unsigned int                budget_ms           = request.budget_ms;
+    bool                        release             = (request.flags & NEXUS_GRACEFUL_EXIT_FLAG_RELEASE_CONTROLLERS) != 0;
+    bool                        release_required    = !release && HasDrainExitReleaseControllers();
 
     /*-----------------------------------------------------*\
-    | With the release flag the drain ends early enough to  |
-    | leave the release a share of the budget, and whatever |
-    | the drain does not use goes to the release as well.   |
-    | Without it the drain has the whole budget.            |
+    | With a full release or a controller that requires     |
+    | hand-back on drain exit (Corsair V2 mice), keep half  |
+    | the budget for the release. Without either, drain has |
+    | the full budget and the exit path is unchanged.       |
     \*-----------------------------------------------------*/
-    unsigned int                            release_reserve_ms  = NexusGracefulExitReleaseReserveMs(request);
+    unsigned int                            release_reserve_ms  = NexusGracefulExitReleaseReserveMs(request, release_required);
     std::chrono::steady_clock::time_point   exit_deadline       = std::chrono::steady_clock::now() + std::chrono::milliseconds(budget_ms);
     std::chrono::steady_clock::time_point   deadline            = exit_deadline - std::chrono::milliseconds(release_reserve_ms);
 
     if(release)
     {
         LOG_INFO("[%s] Graceful exit requested with release, draining pending device writes for up to %u ms, releasing controllers within %u ms", NETWORKSERVER, budget_ms - release_reserve_ms, budget_ms);
+    }
+    else if(release_required)
+    {
+        LOG_INFO("[%s] Graceful exit requested, draining pending device writes for up to %u ms, releasing required controllers within %u ms", NETWORKSERVER, budget_ms - release_reserve_ms, budget_ms);
     }
     else
     {
@@ -3409,9 +3490,16 @@ NetPacketStatus NetworkServer::ProcessRequest_NexusGracefulExit(NetworkClientInf
 
     int exit_code = drained ? 0 : 3;
 
-    if(release)
+    /*-----------------------------------------------------*\
+    | Re-check after the drain so a Corsair V2 mouse        |
+    | registered during the drain is still released, while  |
+    | a PC with no Corsair V2 mouse never enters            |
+    | ReleaseControllersBeforeExit and keeps the exact      |
+    | pre-branch drain-only exit path.                      |
+    \*-----------------------------------------------------*/
+    if(NexusNeedsExitRelease(release, HasDrainExitReleaseControllers()))
     {
-        exit_code = ReleaseControllersBeforeExit(exit_deadline, exit_code);
+        exit_code = ReleaseControllersBeforeExit(exit_deadline, exit_code, release);
     }
 
     /*-----------------------------------------------------*\
@@ -3425,7 +3513,7 @@ NetPacketStatus NetworkServer::ProcessRequest_NexusGracefulExit(NetworkClientInf
     std::_Exit(exit_code);
 }
 
-int NetworkServer::ReleaseControllersBeforeExit(std::chrono::steady_clock::time_point exit_deadline, int exit_code)
+int NetworkServer::ReleaseControllersBeforeExit(std::chrono::steady_clock::time_point exit_deadline, int exit_code, bool release_all)
 {
     /*-----------------------------------------------------*\
     | Delete every controller so each driver's destructor   |
@@ -3473,7 +3561,7 @@ int NetworkServer::ReleaseControllersBeforeExit(std::chrono::steady_clock::time_
         return(NEXUS_GRACEFUL_EXIT_CODE_RELEASE_SKIPPED);
     }
 
-    std::shared_ptr<ControllerReleaseProgress> progress = DetectionManager::get()->ReleaseControllersForExit(exit_deadline);
+    std::shared_ptr<ControllerReleaseProgress> progress = DetectionManager::get()->ReleaseControllersForExit(exit_deadline, release_all);
 
     bool        released    = progress->WaitUntil(exit_deadline);
     long long   release_ms  = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - release_start).count();
@@ -3498,7 +3586,10 @@ int NetworkServer::ReleaseControllersBeforeExit(std::chrono::steady_clock::time_
 
     if(released && skipped == 0)
     {
-        LOG_INFO("[%s] Graceful exit: released %u controllers in %u groups in %lld ms", NETWORKSERVER, (unsigned int)total, (unsigned int)groups, release_ms);
+        if(total > 0 || release_all)
+        {
+            LOG_INFO("[%s] Graceful exit: released %u controllers in %u groups in %lld ms", NETWORKSERVER, (unsigned int)total, (unsigned int)groups, release_ms);
+        }
     }
     else if(!listed)
     {

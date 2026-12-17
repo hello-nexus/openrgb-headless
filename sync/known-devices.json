@@ -1,0 +1,5315 @@
+[
+  {
+    "device": "ASUS PRIME H510M-E",
+    "detector": "ASUS Super IO RGB",
+    "kind": "generic",
+    "controller": "AsusSuperIORGBController",
+    "evidence": [
+      "confirmed"
+    ]
+  },
+  {
+    "device": "ASRock Polychrome USB (Z790 Taichi Lite / B650M-C / B850 Riptide)",
+    "detector": "ASRock Polychrome USB",
+    "kind": "hid",
+    "vid": 9934,
+    "pid": 418,
+    "interface": -1,
+    "usage_page": -1,
+    "usage": -1,
+    "bus": -1,
+    "controller": "ASRockPolychromeUSBController",
+    "evidence": [
+      "common",
+      "confirmed"
+    ]
+  },
+  {
+    "device": "ASUS Aura Addressable",
+    "detector": "ASUS Aura Addressable",
+    "kind": "hid",
+    "vid": 2821,
+    "pid": 6247,
+    "interface": -1,
+    "usage_page": -1,
+    "usage": -1,
+    "bus": -1,
+    "controller": "AsusAuraUSBController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "ASUS Aura Addressable",
+    "detector": "ASUS Aura Addressable",
+    "kind": "hid",
+    "vid": 2821,
+    "pid": 6258,
+    "interface": -1,
+    "usage_page": -1,
+    "usage": -1,
+    "bus": -1,
+    "controller": "AsusAuraUSBController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "ASUS Aura Addressable",
+    "detector": "ASUS Aura Addressable",
+    "kind": "hid",
+    "vid": 2821,
+    "pid": 6307,
+    "interface": -1,
+    "usage_page": -1,
+    "usage": -1,
+    "bus": -1,
+    "controller": "AsusAuraUSBController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "ASUS Aura Addressable",
+    "detector": "ASUS Aura Addressable",
+    "kind": "hid",
+    "vid": 2821,
+    "pid": 6309,
+    "interface": -1,
+    "usage_page": -1,
+    "usage": -1,
+    "bus": -1,
+    "controller": "AsusAuraUSBController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "ASUS Aura Motherboard",
+    "detector": "ASUS Aura Motherboard",
+    "kind": "hid",
+    "vid": 2821,
+    "pid": 6387,
+    "interface": -1,
+    "usage_page": -1,
+    "usage": -1,
+    "bus": -1,
+    "controller": "AsusAuraUSBController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "ASUS Aura Motherboard",
+    "detector": "ASUS Aura Motherboard",
+    "kind": "hid",
+    "vid": 2821,
+    "pid": 6457,
+    "interface": -1,
+    "usage_page": -1,
+    "usage": -1,
+    "bus": -1,
+    "controller": "AsusAuraUSBController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "ASUS Aura Motherboard",
+    "detector": "ASUS Aura Motherboard",
+    "kind": "hid",
+    "vid": 2821,
+    "pid": 6575,
+    "interface": -1,
+    "usage_page": 65394,
+    "usage": 161,
+    "bus": -1,
+    "controller": "AsusAuraUSBController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "ASUS Aura Motherboard",
+    "detector": "ASUS Aura Motherboard",
+    "kind": "hid",
+    "vid": 2821,
+    "pid": 6822,
+    "interface": -1,
+    "usage_page": -1,
+    "usage": -1,
+    "bus": -1,
+    "controller": "AsusAuraUSBController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "ASUS ROG Strix X870E-E WIFI 7 NEO",
+    "detector": "ASUS Aura Motherboard",
+    "kind": "hid",
+    "vid": 2821,
+    "pid": 7149,
+    "interface": -1,
+    "usage_page": -1,
+    "usage": -1,
+    "bus": -1,
+    "controller": "AsusAuraUSBController",
+    "evidence": [
+      "common",
+      "confirmed"
+    ]
+  },
+  {
+    "device": "ASUS ROG Azoth 2.4GHz",
+    "detector": "ASUS ROG Azoth 2.4GHz",
+    "kind": "hid",
+    "vid": 2821,
+    "pid": 6789,
+    "interface": 1,
+    "usage_page": 65280,
+    "usage": -1,
+    "bus": -1,
+    "controller": "AsusAuraUSBController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "ASUS ROG Azoth USB",
+    "detector": "ASUS ROG Azoth USB",
+    "kind": "hid",
+    "vid": 2821,
+    "pid": 6787,
+    "interface": 1,
+    "usage_page": 65280,
+    "usage": -1,
+    "bus": -1,
+    "controller": "AsusAuraUSBController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "ASUS ROG Chakram X 2.4GHz",
+    "detector": "ASUS ROG Chakram X 2.4GHz",
+    "kind": "hid",
+    "vid": 2821,
+    "pid": 6682,
+    "interface": 0,
+    "usage_page": 65281,
+    "usage": -1,
+    "bus": -1,
+    "controller": "AsusAuraUSBController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "ASUS ROG Gladius III Wireless AimPoint 2.4Ghz",
+    "detector": "ASUS ROG Gladius III Wireless AimPoint 2.4Ghz",
+    "kind": "hid",
+    "vid": 2821,
+    "pid": 6770,
+    "interface": 0,
+    "usage_page": 65281,
+    "usage": -1,
+    "bus": -1,
+    "controller": "AsusAuraUSBController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "ASUS ROG Strix Flare",
+    "detector": "ASUS ROG Strix Flare",
+    "kind": "hid",
+    "vid": 2821,
+    "pid": 6261,
+    "interface": 1,
+    "usage_page": 65280,
+    "usage": -1,
+    "bus": -1,
+    "controller": "AsusAuraUSBController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "ASUS ROG Strix Flare II Animate",
+    "detector": "ASUS ROG Strix Flare II Animate",
+    "kind": "hid",
+    "vid": 2821,
+    "pid": 6652,
+    "interface": 1,
+    "usage_page": 65280,
+    "usage": -1,
+    "bus": -1,
+    "controller": "AsusAuraUSBController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "ASUS ROG Strix LC",
+    "detector": "ASUS ROG Strix LC",
+    "kind": "hid",
+    "vid": 2821,
+    "pid": 34718,
+    "interface": -1,
+    "usage_page": 255,
+    "usage": 1,
+    "bus": -1,
+    "controller": "AsusAuraUSBController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "ASUS ROG Strix LC III",
+    "detector": "ASUS ROG Strix LC III",
+    "kind": "hid",
+    "vid": 2821,
+    "pid": 6953,
+    "interface": -1,
+    "usage_page": -1,
+    "usage": -1,
+    "bus": -1,
+    "controller": "AsusAuraUSBController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "ASUS ROG Strix Scope II",
+    "detector": "ASUS ROG Strix Scope II",
+    "kind": "hid",
+    "vid": 2821,
+    "pid": 6835,
+    "interface": 1,
+    "usage_page": 65280,
+    "usage": -1,
+    "bus": -1,
+    "controller": "AsusAuraUSBController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "ASUS ROG Strix Scope II 96 Wireless USB",
+    "detector": "ASUS ROG Strix Scope II 96 Wireless USB",
+    "kind": "hid",
+    "vid": 2821,
+    "pid": 6830,
+    "interface": 1,
+    "usage_page": 65280,
+    "usage": -1,
+    "bus": -1,
+    "controller": "AsusAuraUSBController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "ASUS ROG Strix Scope II RX",
+    "detector": "ASUS ROG Strix Scope II RX",
+    "kind": "hid",
+    "vid": 2821,
+    "pid": 6837,
+    "interface": 1,
+    "usage_page": 65280,
+    "usage": -1,
+    "bus": -1,
+    "controller": "AsusAuraUSBController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "ASUS TUF Gaming K1",
+    "detector": "ASUS TUF Gaming K1",
+    "kind": "hid",
+    "vid": 2821,
+    "pid": 6469,
+    "interface": 2,
+    "usage_page": 65280,
+    "usage": -1,
+    "bus": -1,
+    "controller": "AsusAuraUSBController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "ASUS TUF Gaming K3 GEN II MIKU EDITION",
+    "detector": "ASUS TUF Gaming K3 GEN II MIKU EDITION",
+    "kind": "hid",
+    "vid": 2821,
+    "pid": 7262,
+    "interface": 1,
+    "usage_page": 65280,
+    "usage": -1,
+    "bus": -1,
+    "controller": "AsusAuraUSBController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "ASUS TUF Gaming M3 Gen II",
+    "detector": "ASUS TUF Gaming M3 Gen II",
+    "kind": "hid",
+    "vid": 2821,
+    "pid": 6811,
+    "interface": 2,
+    "usage_page": 65281,
+    "usage": -1,
+    "bus": -1,
+    "controller": "AsusAuraUSBController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "AULA F75 Max",
+    "detector": "AULA F75 Max",
+    "kind": "hid",
+    "vid": 3141,
+    "pid": 32778,
+    "interface": -1,
+    "usage_page": 65299,
+    "usage": 1,
+    "bus": -1,
+    "controller": "AULAKeyboardController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Alienware AW3225QF",
+    "detector": "Alienware AW3225QF",
+    "kind": "hid",
+    "vid": 6268,
+    "pid": 4115,
+    "interface": -1,
+    "usage_page": -1,
+    "usage": -1,
+    "bus": -1,
+    "controller": "AlienwareMonitorController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Alienware AW3423DWF",
+    "detector": "Alienware AW3423DWF",
+    "kind": "hid",
+    "vid": 6268,
+    "pid": 4110,
+    "interface": -1,
+    "usage_page": -1,
+    "usage": -1,
+    "bus": -1,
+    "controller": "AlienwareMonitorController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Alienware AW510K",
+    "detector": "Alienware AW510K",
+    "kind": "hid",
+    "vid": 1266,
+    "pid": 6192,
+    "interface": 2,
+    "usage_page": 65280,
+    "usage": 1,
+    "bus": -1,
+    "controller": "AlienwareKeyboardController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Anko KM43243952 USB Gaming Mouse",
+    "detector": "Anko KM43243952 USB Gaming Mouse",
+    "kind": "hid",
+    "vid": 12538,
+    "pid": 5184,
+    "interface": 1,
+    "usage_page": 65281,
+    "usage": 1,
+    "bus": -1,
+    "controller": "InstantMouseController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "AntEsports GM600 USB Gaming Mouse",
+    "detector": "AntEsports GM600 USB Gaming Mouse",
+    "kind": "hid",
+    "vid": 12538,
+    "pid": 4160,
+    "interface": 1,
+    "usage_page": 65281,
+    "usage": 1,
+    "bus": -1,
+    "controller": "InstantMouseController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Asus ROG SWIFT PG32UCDM",
+    "detector": "Asus ROG SWIFT PG32UCDM",
+    "kind": "hid",
+    "vid": 2821,
+    "pid": 6955,
+    "interface": 1,
+    "usage_page": 65394,
+    "usage": 161,
+    "bus": -1,
+    "controller": "AsusMonitorController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Asus ROG SWIFT PG32UCDP",
+    "detector": "Asus ROG SWIFT PG32UCDP",
+    "kind": "hid",
+    "vid": 2821,
+    "pid": 7114,
+    "interface": 1,
+    "usage_page": 65394,
+    "usage": 161,
+    "bus": -1,
+    "controller": "AsusMonitorController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Asus ROG Spatha X 2.4GHz",
+    "detector": "Asus ROG Spatha X 2.4GHz",
+    "kind": "hid",
+    "vid": 2821,
+    "pid": 6521,
+    "interface": 0,
+    "usage_page": 65281,
+    "usage": -1,
+    "bus": -1,
+    "controller": "AsusAuraUSBController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Asus ROG Spatha X Dock",
+    "detector": "Asus ROG Spatha X Dock",
+    "kind": "hid",
+    "vid": 2821,
+    "pid": 6521,
+    "interface": 0,
+    "usage_page": 65281,
+    "usage": -1,
+    "bus": -1,
+    "controller": "AsusAuraUSBController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Asus ROG Spatha X USB",
+    "detector": "Asus ROG Spatha X USB",
+    "kind": "hid",
+    "vid": 2821,
+    "pid": 6519,
+    "interface": 0,
+    "usage_page": 65281,
+    "usage": -1,
+    "bus": -1,
+    "controller": "AsusAuraUSBController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Attack Shark K86 (USB Cable)",
+    "detector": "Attack Shark K86 (USB Cable)",
+    "kind": "hid",
+    "vid": 12625,
+    "pid": 16405,
+    "interface": 2,
+    "usage_page": -1,
+    "usage": -1,
+    "bus": -1,
+    "controller": "RoyuanKeyboardController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Cooler Master ARGB Gen 2 A1 V2",
+    "detector": "Cooler Master ARGB Gen 2 A1 V2",
+    "kind": "hid",
+    "vid": 9494,
+    "pid": 457,
+    "interface": 1,
+    "usage_page": 65281,
+    "usage": 1,
+    "bus": -1,
+    "controller": "CoolerMasterController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Cooler Master Radeon RX 6000 GPU",
+    "detector": "Cooler Master Radeon RX 6000 GPU",
+    "kind": "hid",
+    "vid": 9494,
+    "pid": 333,
+    "interface": 1,
+    "usage_page": -1,
+    "usage": -1,
+    "bus": -1,
+    "controller": "CoolerMasterController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Corsair Commander Core",
+    "detector": "Corsair Commander Core",
+    "kind": "hid",
+    "vid": 6940,
+    "pid": 3100,
+    "interface": 0,
+    "usage_page": 65346,
+    "usage": 1,
+    "bus": -1,
+    "controller": "CorsairCommanderCoreController",
+    "evidence": [
+      "common",
+      "confirmed"
+    ]
+  },
+  {
+    "device": "Corsair Commander Core",
+    "detector": "Corsair Commander Core",
+    "kind": "hid",
+    "vid": 6940,
+    "pid": 3101,
+    "interface": 0,
+    "usage_page": 65346,
+    "usage": 1,
+    "bus": -1,
+    "controller": "CorsairCommanderCoreController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Corsair Commander Core (iCUE H150i / H100i ELITE)",
+    "detector": "Corsair Commander Core",
+    "kind": "hid",
+    "vid": 6940,
+    "pid": 3122,
+    "interface": 0,
+    "usage_page": 65346,
+    "usage": 1,
+    "bus": -1,
+    "controller": "CorsairCommanderCoreController",
+    "evidence": [
+      "common",
+      "confirmed"
+    ]
+  },
+  {
+    "device": "Corsair Commander Core",
+    "detector": "Corsair Commander Core",
+    "kind": "hid",
+    "vid": 6940,
+    "pid": 3132,
+    "interface": 0,
+    "usage_page": 65346,
+    "usage": 1,
+    "bus": -1,
+    "controller": "CorsairCommanderCoreController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Corsair Commander Core",
+    "detector": "Corsair Commander Core",
+    "kind": "hid",
+    "vid": 6940,
+    "pid": 3133,
+    "interface": 0,
+    "usage_page": 65346,
+    "usage": 1,
+    "bus": -1,
+    "controller": "CorsairCommanderCoreController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Corsair Commander Core",
+    "detector": "Corsair Commander Core",
+    "kind": "hid",
+    "vid": 6940,
+    "pid": 3134,
+    "interface": 0,
+    "usage_page": 65346,
+    "usage": 1,
+    "bus": -1,
+    "controller": "CorsairCommanderCoreController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Corsair Commander Core XT",
+    "detector": "Corsair Commander Core XT",
+    "kind": "hid",
+    "vid": 6940,
+    "pid": 3114,
+    "interface": 0,
+    "usage_page": 65346,
+    "usage": 1,
+    "bus": -1,
+    "controller": "CorsairCommanderCoreController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Corsair Commander Pro",
+    "detector": "Corsair Commander Pro",
+    "kind": "hid",
+    "vid": 6940,
+    "pid": 3088,
+    "interface": -1,
+    "usage_page": -1,
+    "usage": -1,
+    "bus": -1,
+    "controller": "CorsairLightingNodeController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Corsair Dark Core RGB Pro (Wired)",
+    "detector": "Corsair Dark Core RGB Pro (Wired)",
+    "kind": "hid",
+    "vid": 6940,
+    "pid": 7040,
+    "interface": 1,
+    "usage_page": 65346,
+    "usage": -1,
+    "bus": -1,
+    "controller": "CorsairPeripheralV2Controller",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Corsair Dark Core RGB Pro SE (Wired)",
+    "detector": "Corsair Dark Core RGB Pro SE (Wired)",
+    "kind": "hid",
+    "vid": 6940,
+    "pid": 7038,
+    "interface": 1,
+    "usage_page": 65346,
+    "usage": -1,
+    "bus": -1,
+    "controller": "CorsairPeripheralV2Controller",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Corsair Harpoon RGB",
+    "detector": "Corsair Harpoon RGB",
+    "kind": "hid",
+    "vid": 6940,
+    "pid": 6972,
+    "interface": 1,
+    "usage_page": 65474,
+    "usage": -1,
+    "bus": -1,
+    "controller": "CorsairPeripheralController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Corsair Harpoon RGB PRO",
+    "detector": "Corsair Harpoon RGB PRO",
+    "kind": "hid",
+    "vid": 6940,
+    "pid": 7029,
+    "interface": 1,
+    "usage_page": 65474,
+    "usage": -1,
+    "bus": -1,
+    "controller": "CorsairPeripheralController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Corsair Harpoon Wireless (Wired)",
+    "detector": "Corsair Harpoon Wireless (Wired)",
+    "kind": "hid",
+    "vid": 6940,
+    "pid": 7006,
+    "interface": 1,
+    "usage_page": 65346,
+    "usage": -1,
+    "bus": -1,
+    "controller": "CorsairPeripheralV2Controller",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Corsair Ironclaw Wireless SE",
+    "detector": "Corsair Ironclaw Wireless SE",
+    "kind": "hid",
+    "vid": 6940,
+    "pid": 11008,
+    "interface": 1,
+    "usage_page": 65346,
+    "usage": -1,
+    "bus": -1,
+    "controller": "CorsairPeripheralV2Controller",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Corsair K100 MX Red",
+    "detector": "Corsair K100 MX Red",
+    "kind": "hid",
+    "vid": 6940,
+    "pid": 7037,
+    "interface": 1,
+    "usage_page": 65346,
+    "usage": -1,
+    "bus": -1,
+    "controller": "CorsairPeripheralV2Controller",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Corsair K100 RGB Optical",
+    "detector": "Corsair K100 RGB Optical",
+    "kind": "hid",
+    "vid": 6940,
+    "pid": 7036,
+    "interface": 1,
+    "usage_page": 65346,
+    "usage": -1,
+    "bus": -1,
+    "controller": "CorsairPeripheralV2Controller",
+    "evidence": [
+      "common",
+      "confirmed"
+    ]
+  },
+  {
+    "device": "Corsair K100 RGB Optical",
+    "detector": "Corsair K100 RGB Optical",
+    "kind": "hid",
+    "vid": 6940,
+    "pid": 7109,
+    "interface": 1,
+    "usage_page": 65346,
+    "usage": -1,
+    "bus": -1,
+    "controller": "CorsairPeripheralV2Controller",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Corsair K55 RGB",
+    "detector": "Corsair K55 RGB",
+    "kind": "hid",
+    "vid": 6940,
+    "pid": 6973,
+    "interface": 1,
+    "usage_page": 65474,
+    "usage": -1,
+    "bus": -1,
+    "controller": "CorsairPeripheralController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Corsair K55 RGB PRO",
+    "detector": "Corsair K55 RGB PRO",
+    "kind": "hid",
+    "vid": 6940,
+    "pid": 7076,
+    "interface": 1,
+    "usage_page": 65346,
+    "usage": -1,
+    "bus": -1,
+    "controller": "CorsairPeripheralV2Controller",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Corsair K70 Core RGB",
+    "detector": "Corsair K70 Core RGB",
+    "kind": "hid",
+    "vid": 6940,
+    "pid": 7165,
+    "interface": 1,
+    "usage_page": 65346,
+    "usage": -1,
+    "bus": -1,
+    "controller": "CorsairPeripheralV2Controller",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Corsair K70 RGB MK.2",
+    "detector": "Corsair K70 RGB MK.2",
+    "kind": "hid",
+    "vid": 6940,
+    "pid": 6985,
+    "interface": 1,
+    "usage_page": 65474,
+    "usage": -1,
+    "bus": -1,
+    "controller": "CorsairPeripheralController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Corsair K70 RGB MK.2 Low Profile",
+    "detector": "Corsair K70 RGB MK.2 Low Profile",
+    "kind": "hid",
+    "vid": 6940,
+    "pid": 6997,
+    "interface": 1,
+    "usage_page": 65474,
+    "usage": -1,
+    "bus": -1,
+    "controller": "CorsairPeripheralController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Corsair K70 RGB MK.2 SE",
+    "detector": "Corsair K70 RGB MK.2 SE",
+    "kind": "hid",
+    "vid": 6940,
+    "pid": 7019,
+    "interface": 1,
+    "usage_page": 65474,
+    "usage": -1,
+    "bus": -1,
+    "controller": "CorsairPeripheralController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Corsair K70 RGB PRO Optical",
+    "detector": "Corsair K70 RGB PRO Optical",
+    "kind": "hid",
+    "vid": 6940,
+    "pid": 7124,
+    "interface": 1,
+    "usage_page": 65346,
+    "usage": -1,
+    "bus": -1,
+    "controller": "CorsairPeripheralV2Controller",
+    "evidence": [
+      "common",
+      "confirmed"
+    ]
+  },
+  {
+    "device": "Corsair K70 RGB PRO Optomechanical",
+    "detector": "Corsair K70 RGB PRO Optomechanical",
+    "kind": "hid",
+    "vid": 6940,
+    "pid": 7110,
+    "interface": 1,
+    "usage_page": 65474,
+    "usage": -1,
+    "bus": -1,
+    "controller": "CorsairPeripheralController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Corsair K70 RGB PRO V2",
+    "detector": "Corsair K70 RGB PRO V2",
+    "kind": "hid",
+    "vid": 6940,
+    "pid": 7091,
+    "interface": 1,
+    "usage_page": 65346,
+    "usage": -1,
+    "bus": -1,
+    "controller": "CorsairPeripheralV2Controller",
+    "evidence": [
+      "common",
+      "confirmed"
+    ]
+  },
+  {
+    "device": "Corsair K95 RGB PLATINUM",
+    "detector": "Corsair K95 RGB PLATINUM",
+    "kind": "hid",
+    "vid": 6940,
+    "pid": 6957,
+    "interface": 1,
+    "usage_page": 65474,
+    "usage": -1,
+    "bus": -1,
+    "controller": "CorsairPeripheralController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Corsair K95 RGB PLATINUM XT",
+    "detector": "Corsair K95 RGB PLATINUM XT",
+    "kind": "hid",
+    "vid": 6940,
+    "pid": 7049,
+    "interface": 1,
+    "usage_page": 65346,
+    "usage": -1,
+    "bus": -1,
+    "controller": "CorsairPeripheralV2Controller",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Corsair Katar Pro",
+    "detector": "Corsair Katar Pro",
+    "kind": "hid",
+    "vid": 6940,
+    "pid": 7059,
+    "interface": 1,
+    "usage_page": 65346,
+    "usage": -1,
+    "bus": -1,
+    "controller": "CorsairPeripheralV2Controller",
+    "evidence": [
+      "confirmed"
+    ]
+  },
+  {
+    "device": "Corsair Katar Pro V2",
+    "detector": "Corsair Katar Pro V2",
+    "kind": "hid",
+    "vid": 6940,
+    "pid": 7098,
+    "interface": 1,
+    "usage_page": 65346,
+    "usage": -1,
+    "bus": -1,
+    "controller": "CorsairPeripheralV2Controller",
+    "evidence": [
+      "confirmed"
+    ]
+  },
+  {
+    "device": "Corsair Katar Pro XT",
+    "detector": "Corsair Katar Pro XT",
+    "kind": "hid",
+    "vid": 6940,
+    "pid": 7084,
+    "interface": 1,
+    "usage_page": 65346,
+    "usage": -1,
+    "bus": -1,
+    "controller": "CorsairPeripheralV2Controller",
+    "evidence": [
+      "confirmed"
+    ]
+  },
+  {
+    "device": "Corsair LT100",
+    "detector": "Corsair LT100",
+    "kind": "hid",
+    "vid": 6940,
+    "pid": 3107,
+    "interface": -1,
+    "usage_page": -1,
+    "usage": -1,
+    "bus": -1,
+    "controller": "CorsairLightingNodeController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Corsair Lighting Node Core",
+    "detector": "Corsair Lighting Node Core",
+    "kind": "hid",
+    "vid": 6940,
+    "pid": 3098,
+    "interface": -1,
+    "usage_page": -1,
+    "usage": -1,
+    "bus": -1,
+    "controller": "CorsairLightingNodeController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Corsair Lighting Node Pro",
+    "detector": "Corsair Lighting Node Pro",
+    "kind": "hid",
+    "vid": 6940,
+    "pid": 3083,
+    "interface": -1,
+    "usage_page": -1,
+    "usage": -1,
+    "bus": -1,
+    "controller": "CorsairLightingNodeController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Corsair M55 RGB PRO",
+    "detector": "Corsair M55 RGB PRO",
+    "kind": "hid",
+    "vid": 6940,
+    "pid": 7024,
+    "interface": 1,
+    "usage_page": 65346,
+    "usage": -1,
+    "bus": -1,
+    "controller": "CorsairPeripheralV2Controller",
+    "evidence": [
+      "confirmed"
+    ]
+  },
+  {
+    "device": "Corsair M65 PRO",
+    "detector": "Corsair M65 PRO",
+    "kind": "hid",
+    "vid": 6940,
+    "pid": 6958,
+    "interface": 1,
+    "usage_page": 65474,
+    "usage": -1,
+    "bus": -1,
+    "controller": "CorsairPeripheralController",
+    "evidence": [
+      "lab",
+      "common"
+    ]
+  },
+  {
+    "device": "Corsair M65 RGB Elite",
+    "detector": "Corsair M65 RGB Elite",
+    "kind": "hid",
+    "vid": 6940,
+    "pid": 7002,
+    "interface": 1,
+    "usage_page": 65474,
+    "usage": -1,
+    "bus": -1,
+    "controller": "CorsairPeripheralController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Corsair M65 RGB Ultra Wired",
+    "detector": "Corsair M65 RGB Ultra Wired",
+    "kind": "hid",
+    "vid": 6940,
+    "pid": 7070,
+    "interface": 1,
+    "usage_page": 65346,
+    "usage": -1,
+    "bus": -1,
+    "controller": "CorsairPeripheralV2Controller",
+    "evidence": [
+      "common",
+      "confirmed"
+    ]
+  },
+  {
+    "device": "Corsair M75 Wireless",
+    "detector": "Corsair M75 Wireless",
+    "kind": "hid",
+    "vid": 6940,
+    "pid": 7132,
+    "interface": 1,
+    "usage_page": 65346,
+    "usage": -1,
+    "bus": -1,
+    "controller": "CorsairPeripheralV2Controller",
+    "evidence": [
+      "common",
+      "confirmed"
+    ]
+  },
+  {
+    "device": "Corsair MM700",
+    "detector": "Corsair MM700",
+    "kind": "hid",
+    "vid": 6940,
+    "pid": 7067,
+    "interface": 1,
+    "usage_page": 65346,
+    "usage": -1,
+    "bus": -1,
+    "controller": "CorsairPeripheralV2Controller",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Corsair MM700 3XL",
+    "detector": "Corsair MM700 3XL",
+    "kind": "hid",
+    "vid": 6940,
+    "pid": 7113,
+    "interface": 1,
+    "usage_page": 65346,
+    "usage": -1,
+    "bus": -1,
+    "controller": "CorsairPeripheralV2Controller",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Corsair MM800 RGB Polaris",
+    "detector": "Corsair MM800 RGB Polaris",
+    "kind": "hid",
+    "vid": 6940,
+    "pid": 6971,
+    "interface": -1,
+    "usage_page": 65474,
+    "usage": -1,
+    "bus": -1,
+    "controller": "CorsairPeripheralController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Corsair Nightsword",
+    "detector": "Corsair Nightsword",
+    "kind": "hid",
+    "vid": 6940,
+    "pid": 7004,
+    "interface": 1,
+    "usage_page": 65474,
+    "usage": -1,
+    "bus": -1,
+    "controller": "CorsairPeripheralController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Corsair ST100 RGB",
+    "detector": "Corsair ST100 RGB",
+    "kind": "hid",
+    "vid": 6940,
+    "pid": 2612,
+    "interface": -1,
+    "usage_page": 65474,
+    "usage": -1,
+    "bus": -1,
+    "controller": "CorsairPeripheralController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Corsair Scimitar Elite RGB",
+    "detector": "Corsair Scimitar Elite RGB",
+    "kind": "hid",
+    "vid": 6940,
+    "pid": 7051,
+    "interface": 1,
+    "usage_page": 65474,
+    "usage": -1,
+    "bus": -1,
+    "controller": "CorsairPeripheralV2Controller",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Corsair Scimitar Elite RGB",
+    "detector": "Corsair Scimitar Elite RGB",
+    "kind": "hid",
+    "vid": 6940,
+    "pid": 7139,
+    "interface": 1,
+    "usage_page": 65346,
+    "usage": -1,
+    "bus": -1,
+    "controller": "CorsairPeripheralV2Controller",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Corsair Scimitar PRO RGB",
+    "detector": "Corsair Scimitar PRO RGB",
+    "kind": "hid",
+    "vid": 6940,
+    "pid": 6974,
+    "interface": 1,
+    "usage_page": 65474,
+    "usage": -1,
+    "bus": -1,
+    "controller": "CorsairPeripheralController",
+    "evidence": [
+      "common",
+      "confirmed"
+    ]
+  },
+  {
+    "device": "Corsair Slipstream Wireless Receiver HW",
+    "detector": "Corsair Slipstream Wireless Receiver HW",
+    "kind": "hid",
+    "vid": 6940,
+    "pid": 7014,
+    "interface": 1,
+    "usage_page": 65346,
+    "usage": -1,
+    "bus": -1,
+    "controller": "CorsairPeripheralV2Controller",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Corsair Slipstream Wireless Receiver HW",
+    "detector": "Corsair Slipstream Wireless Receiver HW",
+    "kind": "hid",
+    "vid": 6940,
+    "pid": 7078,
+    "interface": 1,
+    "usage_page": 65346,
+    "usage": -1,
+    "bus": -1,
+    "controller": "CorsairPeripheralV2Controller",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Corsair Strafe MK.2",
+    "detector": "Corsair Strafe MK.2",
+    "kind": "hid",
+    "vid": 6940,
+    "pid": 6984,
+    "interface": 1,
+    "usage_page": 65474,
+    "usage": -1,
+    "bus": -1,
+    "controller": "CorsairPeripheralController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Corsair Void Pro Wireless",
+    "detector": "Corsair Void Pro Wireless",
+    "kind": "hid",
+    "vid": 6940,
+    "pid": 2580,
+    "interface": -1,
+    "usage_page": 65477,
+    "usage": 1,
+    "bus": -1,
+    "controller": "CorsairVoidController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Corsair Void Pro Wireless",
+    "detector": "Corsair Void Pro Wireless",
+    "kind": "hid",
+    "vid": 6940,
+    "pid": 2586,
+    "interface": -1,
+    "usage_page": 65477,
+    "usage": 1,
+    "bus": -1,
+    "controller": "CorsairVoidController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Corsair iCUE Link System Hub",
+    "detector": "Corsair iCUE Link System Hub",
+    "kind": "hid",
+    "vid": 6940,
+    "pid": 3135,
+    "interface": 0,
+    "usage_page": 65346,
+    "usage": 1,
+    "bus": -1,
+    "controller": "CorsairICueLinkController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Creative SoundBlasterX G6",
+    "detector": "Creative SoundBlasterX G6",
+    "kind": "hid",
+    "vid": 1054,
+    "pid": 12886,
+    "interface": 4,
+    "usage_page": -1,
+    "usage": -1,
+    "bus": -1,
+    "controller": "CreativeController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "RK RDK588",
+    "detector": "EVision Keyboard 0C45:5004",
+    "kind": "hid",
+    "vid": 3141,
+    "pid": 20484,
+    "interface": 1,
+    "usage_page": 65308,
+    "usage": -1,
+    "bus": -1,
+    "controller": "EVisionKeyboardController",
+    "evidence": [
+      "common",
+      "confirmed"
+    ]
+  },
+  {
+    "device": "EVision Keyboard 0C45:652F",
+    "detector": "EVision Keyboard 0C45:652F",
+    "kind": "hid",
+    "vid": 3141,
+    "pid": 25903,
+    "interface": 1,
+    "usage_page": 65308,
+    "usage": -1,
+    "bus": -1,
+    "controller": "EVisionKeyboardController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "EVision Keyboard 320F:5000",
+    "detector": "EVision Keyboard 320F:5000",
+    "kind": "hid",
+    "vid": 12815,
+    "pid": 20480,
+    "interface": 1,
+    "usage_page": 65308,
+    "usage": -1,
+    "bus": -1,
+    "controller": "EVisionKeyboardController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "EVision Keyboard 320F:5055",
+    "detector": "EVision Keyboard 320F:5055",
+    "kind": "hid",
+    "vid": 12815,
+    "pid": 20565,
+    "interface": 1,
+    "usage_page": 65308,
+    "usage": -1,
+    "bus": -1,
+    "controller": "EVisionKeyboardController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "EVision Keyboard 320F:505B",
+    "detector": "EVision Keyboard 320F:505B",
+    "kind": "hid",
+    "vid": 12815,
+    "pid": 20571,
+    "interface": 1,
+    "usage_page": 65308,
+    "usage": -1,
+    "bus": -1,
+    "controller": "EVisionKeyboardController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Elgato Stream Deck MK.2",
+    "detector": "Elgato Stream Deck MK.2",
+    "kind": "hid",
+    "vid": 4057,
+    "pid": 128,
+    "interface": -1,
+    "usage_page": -1,
+    "usage": -1,
+    "bus": -1,
+    "controller": "StreamDeckController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Epomaker TH80 Pro (USB Cable)",
+    "detector": "Epomaker TH80 Pro (USB Cable)",
+    "kind": "hid",
+    "vid": 12625,
+    "pid": 16400,
+    "interface": 2,
+    "usage_page": -1,
+    "usage": -1,
+    "bus": -1,
+    "controller": "RoyuanKeyboardController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Epomaker TH80 Pro (USB Dongle)",
+    "detector": "Epomaker TH80 Pro (USB Dongle)",
+    "kind": "hid",
+    "vid": 12625,
+    "pid": 16401,
+    "interface": 2,
+    "usage_page": -1,
+    "usage": -1,
+    "bus": -1,
+    "controller": "RoyuanKeyboardController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Fractal Design Scape",
+    "detector": "Fractal Design Scape",
+    "kind": "hid",
+    "vid": 14012,
+    "pid": 1,
+    "interface": -1,
+    "usage_page": 65280,
+    "usage": 1,
+    "bus": -1,
+    "controller": "FractalDesignController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Genesis Xenon 200",
+    "detector": "Genesis Xenon 200",
+    "kind": "hid",
+    "vid": 9610,
+    "pid": 4103,
+    "interface": -1,
+    "usage_page": 65280,
+    "usage": 1,
+    "bus": -1,
+    "controller": "SinowealthController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Gigabyte Aorus Waterforce X II 360",
+    "detector": "Gigabyte Aorus Waterforce X II 360",
+    "kind": "hid",
+    "vid": 1044,
+    "pid": 31326,
+    "interface": 0,
+    "usage_page": 0,
+    "usage": 2,
+    "bus": -1,
+    "controller": "GigabyteCastor3Controller",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Gigabyte Z790M AORUS ELITE AX ICE",
+    "detector": "Gigabyte RGB Fusion 2 USB",
+    "kind": "hid",
+    "vid": 1165,
+    "pid": 22274,
+    "interface": -1,
+    "usage_page": 65417,
+    "usage": 204,
+    "bus": -1,
+    "controller": "GigabyteRGBFusion2USBController",
+    "evidence": [
+      "confirmed"
+    ]
+  },
+  {
+    "device": "Gigabyte X870E AORUS ELITE WIFI7",
+    "detector": "Gigabyte RGB Fusion 2 USB",
+    "kind": "hid",
+    "vid": 1165,
+    "pid": 22289,
+    "interface": -1,
+    "usage_page": 65417,
+    "usage": 204,
+    "bus": -1,
+    "controller": "GigabyteRGBFusion2USBController",
+    "evidence": [
+      "confirmed"
+    ]
+  },
+  {
+    "device": "Glorious Model D / D-",
+    "detector": "Glorious Model D / D-",
+    "kind": "hid",
+    "vid": 9610,
+    "pid": 51,
+    "interface": -1,
+    "usage_page": 65280,
+    "usage": -1,
+    "bus": -1,
+    "controller": "SinowealthController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Glorious Model D / D- Wireless",
+    "detector": "Glorious Model D / D- Wireless",
+    "kind": "hid",
+    "vid": 9610,
+    "pid": 8210,
+    "interface": -1,
+    "usage_page": 65535,
+    "usage": 0,
+    "bus": -1,
+    "controller": "SinowealthController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Glorious Model D / D- Wireless",
+    "detector": "Glorious Model D / D- Wireless",
+    "kind": "hid",
+    "vid": 9610,
+    "pid": 8227,
+    "interface": -1,
+    "usage_page": 65535,
+    "usage": 0,
+    "bus": -1,
+    "controller": "SinowealthController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Glorious Model O / O-",
+    "detector": "Glorious Model O / O-",
+    "kind": "hid",
+    "vid": 9610,
+    "pid": 54,
+    "interface": -1,
+    "usage_page": 65280,
+    "usage": -1,
+    "bus": -1,
+    "controller": "SinowealthController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Glorious Model O / O- Wireless",
+    "detector": "Glorious Model O / O- Wireless",
+    "kind": "hid",
+    "vid": 9610,
+    "pid": 8209,
+    "interface": -1,
+    "usage_page": 65535,
+    "usage": 0,
+    "bus": -1,
+    "controller": "SinowealthController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Glorious Model O / O- Wireless",
+    "detector": "Glorious Model O / O- Wireless",
+    "kind": "hid",
+    "vid": 9610,
+    "pid": 8226,
+    "interface": -1,
+    "usage_page": 65535,
+    "usage": 1,
+    "bus": -1,
+    "controller": "SinowealthController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "HYTE Keeb TKL",
+    "detector": "HYTE Keeb TKL",
+    "kind": "hid",
+    "vid": 13314,
+    "pid": 768,
+    "interface": -1,
+    "usage_page": 65297,
+    "usage": 240,
+    "bus": -1,
+    "controller": "HYTEKeyboardController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "HyperX Alloy Origins (HP)",
+    "detector": "HyperX Alloy Origins (HP)",
+    "kind": "hid",
+    "vid": 1008,
+    "pid": 1425,
+    "interface": 3,
+    "usage_page": 65424,
+    "usage": -1,
+    "bus": -1,
+    "controller": "HyperXKeyboardController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "HyperX Alloy Origins 65 (HP)",
+    "detector": "HyperX Alloy Origins 65 (HP)",
+    "kind": "hid",
+    "vid": 1008,
+    "pid": 911,
+    "interface": 3,
+    "usage_page": -1,
+    "usage": -1,
+    "bus": -1,
+    "controller": "HyperXKeyboardController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "HyperX Alloy Origins Core",
+    "detector": "HyperX Alloy Origins Core",
+    "kind": "hid",
+    "vid": 2385,
+    "pid": 5862,
+    "interface": 2,
+    "usage_page": -1,
+    "usage": -1,
+    "bus": -1,
+    "controller": "HyperXKeyboardController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "HyperX Pulsefire Haste (HP)",
+    "detector": "HyperX Pulsefire Haste",
+    "kind": "hid",
+    "vid": 1008,
+    "pid": 3983,
+    "interface": 3,
+    "usage_page": 65424,
+    "usage": -1,
+    "bus": -1,
+    "controller": "HyperXMouseController",
+    "evidence": [
+      "confirmed"
+    ]
+  },
+  {
+    "device": "HyperX Pulsefire Haste (Kingston)",
+    "detector": "HyperX Pulsefire Haste",
+    "kind": "hid",
+    "vid": 2385,
+    "pid": 5927,
+    "interface": 3,
+    "usage_page": 65424,
+    "usage": -1,
+    "bus": -1,
+    "controller": "HyperXMouseController",
+    "evidence": [
+      "confirmed"
+    ]
+  },
+  {
+    "device": "HyperX QuadCast 2 S",
+    "detector": "HyperX QuadCast 2 S",
+    "kind": "hid",
+    "vid": 1008,
+    "pid": 693,
+    "interface": 1,
+    "usage_page": 65299,
+    "usage": 65280,
+    "bus": -1,
+    "controller": "HyperXMicrophoneV2Controller",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Keychron Gaming Keyboard 1",
+    "detector": "Keychron Gaming Keyboard 1",
+    "kind": "hid",
+    "vid": 1452,
+    "pid": 591,
+    "interface": 0,
+    "usage_page": 1,
+    "usage": 6,
+    "bus": -1,
+    "controller": "KeychronKeyboardController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "LG 27GN950-B Monitor",
+    "detector": "LG 27GN950-B Monitor",
+    "kind": "hid",
+    "vid": 1086,
+    "pid": 39562,
+    "interface": 1,
+    "usage_page": 65281,
+    "usage": 1,
+    "bus": -1,
+    "controller": "LGMonitorController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Lian Li GA II Trinity",
+    "detector": "Lian Li GA II Trinity",
+    "kind": "hid",
+    "vid": 1046,
+    "pid": 29555,
+    "interface": 2,
+    "usage_page": -1,
+    "usage": -1,
+    "bus": -1,
+    "controller": "LianLiController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Lian Li Strimer L Connect",
+    "detector": "Lian Li Strimer L Connect",
+    "kind": "hid",
+    "vid": 3314,
+    "pid": 41472,
+    "interface": 1,
+    "usage_page": 65394,
+    "usage": 161,
+    "bus": -1,
+    "controller": "LianLiController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Lian Li Uni Hub - AL",
+    "detector": "Lian Li Uni Hub - AL",
+    "kind": "hid",
+    "vid": 3314,
+    "pid": 41217,
+    "interface": 1,
+    "usage_page": 65394,
+    "usage": 161,
+    "bus": -1,
+    "controller": "LianLiController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Lian Li Uni Hub - AL V2",
+    "detector": "Lian Li Uni Hub - AL V2",
+    "kind": "hid",
+    "vid": 3314,
+    "pid": 41220,
+    "interface": 1,
+    "usage_page": 65394,
+    "usage": 161,
+    "bus": -1,
+    "controller": "LianLiController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Lian Li Uni Hub - SL",
+    "detector": "Lian Li Uni Hub - SL",
+    "kind": "hid",
+    "vid": 3314,
+    "pid": 41216,
+    "interface": 1,
+    "usage_page": 65394,
+    "usage": 161,
+    "bus": -1,
+    "controller": "LianLiController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Lian Li Uni Hub - SL Infinity",
+    "detector": "Lian Li Uni Hub - SL Infinity",
+    "kind": "hid",
+    "vid": 3314,
+    "pid": 41218,
+    "interface": 1,
+    "usage_page": 65394,
+    "usage": 161,
+    "bus": -1,
+    "controller": "LianLiController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Lian Li Uni Hub - SL V2",
+    "detector": "Lian Li Uni Hub - SL V2",
+    "kind": "hid",
+    "vid": 3314,
+    "pid": 41219,
+    "interface": 1,
+    "usage_page": 65394,
+    "usage": 161,
+    "bus": -1,
+    "controller": "LianLiController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Lian Li Uni Hub - SL V2 v0.5",
+    "detector": "Lian Li Uni Hub - SL V2 v0.5",
+    "kind": "hid",
+    "vid": 3314,
+    "pid": 41221,
+    "interface": 1,
+    "usage_page": 65394,
+    "usage": 161,
+    "bus": -1,
+    "controller": "LianLiController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Logitech G Powerplay Mousepad",
+    "detector": "Logitech G Powerplay Mousepad",
+    "kind": "hid",
+    "vid": 1133,
+    "pid": 50490,
+    "interface": 2,
+    "usage_page": 65280,
+    "usage": 1,
+    "bus": -1,
+    "controller": "LogitechController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Logitech G Pro Wireless Gaming Mouse (wired)",
+    "detector": "Logitech G Pro Wireless Gaming Mouse (wired)",
+    "kind": "hid",
+    "vid": 1133,
+    "pid": 49288,
+    "interface": 2,
+    "usage_page": 65280,
+    "usage": 2,
+    "bus": -1,
+    "controller": "LogitechController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Logitech G203 Lightsync",
+    "detector": "Logitech G203 Lightsync",
+    "kind": "hid",
+    "vid": 1133,
+    "pid": 49298,
+    "interface": 1,
+    "usage_page": 65280,
+    "usage": 2,
+    "bus": -1,
+    "controller": "LogitechController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Logitech G203 Lightsync",
+    "detector": "Logitech G203 Lightsync",
+    "kind": "hid",
+    "vid": 1133,
+    "pid": 49309,
+    "interface": 1,
+    "usage_page": 65280,
+    "usage": 2,
+    "bus": -1,
+    "controller": "LogitechController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Logitech G213",
+    "detector": "Logitech G213",
+    "kind": "hid",
+    "vid": 1133,
+    "pid": 49974,
+    "interface": 1,
+    "usage_page": 65347,
+    "usage": 1538,
+    "bus": -1,
+    "controller": "LogitechController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Logitech G502 HERO Gaming Mouse",
+    "detector": "Logitech G502 HERO Gaming Mouse",
+    "kind": "hid",
+    "vid": 1133,
+    "pid": 49291,
+    "interface": 1,
+    "usage_page": 65280,
+    "usage": 2,
+    "bus": -1,
+    "controller": "LogitechController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Logitech G502 Proteus Spectrum Gaming Mouse",
+    "detector": "Logitech G502 Proteus Spectrum Gaming Mouse",
+    "kind": "hid",
+    "vid": 1133,
+    "pid": 49970,
+    "interface": 1,
+    "usage_page": 65280,
+    "usage": 2,
+    "bus": -1,
+    "controller": "LogitechController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Logitech G502 Wireless Gaming Mouse (wired)",
+    "detector": "Logitech G502 Wireless Gaming Mouse (wired)",
+    "kind": "hid",
+    "vid": 1133,
+    "pid": 49293,
+    "interface": -1,
+    "usage_page": 65280,
+    "usage": 2,
+    "bus": -1,
+    "controller": "LogitechController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Logitech G600 Gaming Mouse",
+    "detector": "Logitech G600 Gaming Mouse",
+    "kind": "hid",
+    "vid": 1133,
+    "pid": 49738,
+    "interface": 1,
+    "usage_page": 65408,
+    "usage": -1,
+    "bus": -1,
+    "controller": "LogitechController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Logitech G703 HERO Wireless Gaming Mouse (wired)",
+    "detector": "Logitech G703 HERO Wireless Gaming Mouse (wired)",
+    "kind": "hid",
+    "vid": 1133,
+    "pid": 49296,
+    "interface": -1,
+    "usage_page": 65280,
+    "usage": 2,
+    "bus": -1,
+    "controller": "LogitechController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Logitech G733 Gaming Headset",
+    "detector": "Logitech G733 Gaming Headset",
+    "kind": "hid",
+    "vid": 1133,
+    "pid": 2741,
+    "interface": 3,
+    "usage_page": 65347,
+    "usage": 514,
+    "bus": -1,
+    "controller": "LogitechController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Logitech G733 Gaming Headset",
+    "detector": "Logitech G733 Gaming Headset",
+    "kind": "hid",
+    "vid": 1133,
+    "pid": 2814,
+    "interface": 3,
+    "usage_page": 65347,
+    "usage": 514,
+    "bus": -1,
+    "controller": "LogitechController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Logitech G733 Gaming Headset",
+    "detector": "Logitech G733 Gaming Headset",
+    "kind": "hid",
+    "vid": 1133,
+    "pid": 2847,
+    "interface": 3,
+    "usage_page": 65347,
+    "usage": 514,
+    "bus": -1,
+    "controller": "LogitechController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Logitech G815 RGB Mechanical Gaming Keyboard",
+    "detector": "Logitech G815 RGB Mechanical Gaming Keyboard",
+    "kind": "hid",
+    "vid": 1133,
+    "pid": 49983,
+    "interface": 1,
+    "usage_page": 65347,
+    "usage": -1,
+    "bus": -1,
+    "controller": "LogitechController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Logitech G915 Wireless RGB Mechanical Gaming Keyboard",
+    "detector": "Logitech G915 Wireless RGB Mechanical Gaming Keyboard",
+    "kind": "hid",
+    "vid": 1133,
+    "pid": 50497,
+    "interface": 2,
+    "usage_page": 65280,
+    "usage": 2,
+    "bus": -1,
+    "controller": "LogitechController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Logitech G915 Wireless RGB Mechanical Gaming Keyboard (Receiver 2)",
+    "detector": "Logitech G915 Wireless RGB Mechanical Gaming Keyboard (Receiver 2)",
+    "kind": "hid",
+    "vid": 1133,
+    "pid": 50503,
+    "interface": 2,
+    "usage_page": 65280,
+    "usage": 2,
+    "bus": -1,
+    "controller": "LogitechController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Logitech G915 Wireless RGB Mechanical Gaming Keyboard (Wired)",
+    "detector": "Logitech G915 Wireless RGB Mechanical Gaming Keyboard (Wired)",
+    "kind": "hid",
+    "vid": 1133,
+    "pid": 49982,
+    "interface": 2,
+    "usage_page": 65280,
+    "usage": 2,
+    "bus": -1,
+    "controller": "LogitechController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Logitech G915TKL Wireless RGB Mechanical Gaming Keyboard",
+    "detector": "Logitech G915TKL Wireless RGB Mechanical Gaming Keyboard",
+    "kind": "hid",
+    "vid": 1133,
+    "pid": 50501,
+    "interface": 2,
+    "usage_page": 65280,
+    "usage": 2,
+    "bus": -1,
+    "controller": "LogitechController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Logitech G915TKL Wireless RGB Mechanical Gaming Keyboard (Wired)",
+    "detector": "Logitech G915TKL Wireless RGB Mechanical Gaming Keyboard (Wired)",
+    "kind": "hid",
+    "vid": 1133,
+    "pid": 49987,
+    "interface": 2,
+    "usage_page": 65280,
+    "usage": 2,
+    "bus": -1,
+    "controller": "LogitechController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Logitech G933 Lightsync Headset",
+    "detector": "Logitech G933 Lightsync Headset",
+    "kind": "hid",
+    "vid": 1133,
+    "pid": 2651,
+    "interface": 3,
+    "usage_page": 65347,
+    "usage": 514,
+    "bus": -1,
+    "controller": "LogitechController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Logitech G935 Gaming Headset",
+    "detector": "Logitech G935 Gaming Headset",
+    "kind": "hid",
+    "vid": 1133,
+    "pid": 2695,
+    "interface": 3,
+    "usage_page": 65347,
+    "usage": 514,
+    "bus": -1,
+    "controller": "LogitechController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Logitech Lightspeed Receiver",
+    "detector": "Logitech Lightspeed Receiver",
+    "kind": "hid",
+    "vid": 1133,
+    "pid": 50489,
+    "interface": 2,
+    "usage_page": 65280,
+    "usage": 1,
+    "bus": -1,
+    "controller": "LogitechController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "MSI Monitor (Gaming Controller)",
+    "detector": "MSI Monitor (Gaming Controller)",
+    "kind": "hid",
+    "vid": 5218,
+    "pid": 16292,
+    "interface": 0,
+    "usage_page": 1,
+    "usage": 0,
+    "bus": -1,
+    "controller": "MSIMonitorController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "MSI Mystic Light Common",
+    "detector": "MSI Mystic Light Common",
+    "kind": "hid",
+    "vid": 3504,
+    "pid": 118,
+    "interface": -1,
+    "usage_page": 1,
+    "usage": 0,
+    "bus": -1,
+    "controller": "MSIMotherboardController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "MSI Mystic Light MS_7C56",
+    "detector": "MSI Mystic Light MS_7C56",
+    "kind": "hid",
+    "vid": 5218,
+    "pid": 31830,
+    "interface": -1,
+    "usage_page": 1,
+    "usage": 0,
+    "bus": -1,
+    "controller": "MSIMotherboardController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "MSI Mystic Light MS_7C91",
+    "detector": "MSI Mystic Light MS_7C91",
+    "kind": "hid",
+    "vid": 5218,
+    "pid": 31889,
+    "interface": -1,
+    "usage_page": 1,
+    "usage": 0,
+    "bus": -1,
+    "controller": "MSIMotherboardController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "MSI Mystic Light MS_7C95",
+    "detector": "MSI Mystic Light MS_7C95",
+    "kind": "hid",
+    "vid": 5218,
+    "pid": 31893,
+    "interface": -1,
+    "usage_page": 1,
+    "usage": 0,
+    "bus": -1,
+    "controller": "MSIMotherboardController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "MSI Mystic Light MS_7D25",
+    "detector": "MSI Mystic Light MS_7D25",
+    "kind": "hid",
+    "vid": 5218,
+    "pid": 32037,
+    "interface": -1,
+    "usage_page": 1,
+    "usage": 0,
+    "bus": -1,
+    "controller": "MSIMotherboardController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "MSI Mystic Light MS_7D30",
+    "detector": "MSI Mystic Light MS_7D30",
+    "kind": "hid",
+    "vid": 5218,
+    "pid": 32048,
+    "interface": -1,
+    "usage_page": 1,
+    "usage": 0,
+    "bus": -1,
+    "controller": "MSIMotherboardController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "MSI Mystic Light MS_7D33",
+    "detector": "MSI Mystic Light MS_7D33",
+    "kind": "hid",
+    "vid": 5218,
+    "pid": 32051,
+    "interface": -1,
+    "usage_page": 1,
+    "usage": 0,
+    "bus": -1,
+    "controller": "MSIMotherboardController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "MSI Mystic Light MS_7D70",
+    "detector": "MSI Mystic Light MS_7D70",
+    "kind": "hid",
+    "vid": 5218,
+    "pid": 32112,
+    "interface": -1,
+    "usage_page": 1,
+    "usage": 0,
+    "bus": -1,
+    "controller": "MSIMotherboardController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "MSI Mystic Light MS_7D75",
+    "detector": "MSI Mystic Light MS_7D75",
+    "kind": "hid",
+    "vid": 5218,
+    "pid": 32117,
+    "interface": -1,
+    "usage_page": 1,
+    "usage": 0,
+    "bus": -1,
+    "controller": "MSIMotherboardController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "MSI Mystic Light MS_7D78",
+    "detector": "MSI Mystic Light MS_7D78",
+    "kind": "hid",
+    "vid": 5218,
+    "pid": 32120,
+    "interface": -1,
+    "usage_page": 1,
+    "usage": 0,
+    "bus": -1,
+    "controller": "MSIMotherboardController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "MSI Mystic Light MS_7D86",
+    "detector": "MSI Mystic Light MS_7D86",
+    "kind": "hid",
+    "vid": 5218,
+    "pid": 32134,
+    "interface": -1,
+    "usage_page": 1,
+    "usage": 0,
+    "bus": -1,
+    "controller": "MSIMotherboardController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "MSI Mystic Light MS_7D89",
+    "detector": "MSI Mystic Light MS_7D89",
+    "kind": "hid",
+    "vid": 5218,
+    "pid": 32137,
+    "interface": -1,
+    "usage_page": 1,
+    "usage": 0,
+    "bus": -1,
+    "controller": "MSIMotherboardController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "MSI MAG Z790 Tomahawk WiFi",
+    "detector": "MSI Mystic Light MS_7D91",
+    "kind": "hid",
+    "vid": 5218,
+    "pid": 32145,
+    "interface": -1,
+    "usage_page": 1,
+    "usage": 0,
+    "bus": -1,
+    "controller": "MSIMotherboardController",
+    "evidence": [
+      "common",
+      "confirmed"
+    ]
+  },
+  {
+    "device": "MSI Mystic Light MS_7D98",
+    "detector": "MSI Mystic Light MS_7D98",
+    "kind": "hid",
+    "vid": 5218,
+    "pid": 32152,
+    "interface": -1,
+    "usage_page": 1,
+    "usage": 0,
+    "bus": -1,
+    "controller": "MSIMotherboardController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "MSI Mystic Light MS_7D99",
+    "detector": "MSI Mystic Light MS_7D99",
+    "kind": "hid",
+    "vid": 5218,
+    "pid": 32153,
+    "interface": -1,
+    "usage_page": 1,
+    "usage": 0,
+    "bus": -1,
+    "controller": "MSIMotherboardController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "MSI Mystic Light MS_7E06",
+    "detector": "MSI Mystic Light MS_7E06",
+    "kind": "hid",
+    "vid": 5218,
+    "pid": 32262,
+    "interface": -1,
+    "usage_page": 1,
+    "usage": 0,
+    "bus": -1,
+    "controller": "MSIMotherboardController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "MSI Mystic Light MS_7E07",
+    "detector": "MSI Mystic Light MS_7E07",
+    "kind": "hid",
+    "vid": 5218,
+    "pid": 32263,
+    "interface": -1,
+    "usage_page": 1,
+    "usage": 0,
+    "bus": -1,
+    "controller": "MSIMotherboardController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "MSI Mystic Light MS_7E10",
+    "detector": "MSI Mystic Light MS_7E10",
+    "kind": "hid",
+    "vid": 5218,
+    "pid": 32272,
+    "interface": -1,
+    "usage_page": 1,
+    "usage": 0,
+    "bus": -1,
+    "controller": "MSIMotherboardController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "MSI Mystic Light X870",
+    "detector": "MSI Mystic Light X870",
+    "kind": "hid",
+    "vid": 3504,
+    "pid": 118,
+    "interface": -1,
+    "usage_page": 65280,
+    "usage": 1,
+    "bus": -1,
+    "controller": "MSIMotherboardController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "MSI Optix controller",
+    "detector": "MSI Optix controller",
+    "kind": "hid",
+    "vid": 5218,
+    "pid": 16292,
+    "interface": 0,
+    "usage_page": 65280,
+    "usage": 1,
+    "bus": -1,
+    "controller": "MSIOptixController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "MSI Vigor GK30 controller",
+    "detector": "MSI Vigor GK30 controller",
+    "kind": "hid",
+    "vid": 3504,
+    "pid": 2864,
+    "interface": 1,
+    "usage_page": 65281,
+    "usage": 1,
+    "bus": -1,
+    "controller": "MSIVigorController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Mountain Everest",
+    "detector": "Mountain Everest",
+    "kind": "hid",
+    "vid": 12930,
+    "pid": 1,
+    "interface": 3,
+    "usage_page": 65280,
+    "usage": 1,
+    "bus": -1,
+    "controller": "MountainKeyboardController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "NZXT B650E Motherboard",
+    "detector": "NZXT B650E Motherboard",
+    "kind": "hid",
+    "vid": 7793,
+    "pid": 8219,
+    "interface": -1,
+    "usage_page": -1,
+    "usage": -1,
+    "bus": -1,
+    "controller": "NZXTHue2Controller",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "NZXT Kraken 2024 ELITE Series RGB",
+    "detector": "NZXT Kraken 2024 ELITE Series RGB",
+    "kind": "hid",
+    "vid": 7793,
+    "pid": 12306,
+    "interface": -1,
+    "usage_page": -1,
+    "usage": -1,
+    "bus": -1,
+    "controller": "NZXTHue2Controller",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "NZXT Kraken 2024 Plus",
+    "detector": "NZXT Kraken 2024 Plus",
+    "kind": "hid",
+    "vid": 7793,
+    "pid": 12308,
+    "interface": -1,
+    "usage_page": -1,
+    "usage": -1,
+    "bus": -1,
+    "controller": "NZXTHue2Controller",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "NZXT Kraken X3 Series",
+    "detector": "NZXT Kraken X3 Series",
+    "kind": "hid",
+    "vid": 7793,
+    "pid": 8199,
+    "interface": -1,
+    "usage_page": -1,
+    "usage": -1,
+    "bus": -1,
+    "controller": "NZXTHue2Controller",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "NZXT RGB & Fan Controller",
+    "detector": "NZXT RGB & Fan Controller",
+    "kind": "hid",
+    "vid": 7793,
+    "pid": 8201,
+    "interface": -1,
+    "usage_page": -1,
+    "usage": -1,
+    "bus": -1,
+    "controller": "NZXTHue2Controller",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "NZXT RGB & Fan Controller",
+    "detector": "NZXT RGB & Fan Controller",
+    "kind": "hid",
+    "vid": 7793,
+    "pid": 8206,
+    "interface": -1,
+    "usage_page": -1,
+    "usage": -1,
+    "bus": -1,
+    "controller": "NZXTHue2Controller",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "NZXT RGB & Fan Controller",
+    "detector": "NZXT RGB & Fan Controller",
+    "kind": "hid",
+    "vid": 7793,
+    "pid": 8208,
+    "interface": -1,
+    "usage_page": -1,
+    "usage": -1,
+    "bus": -1,
+    "controller": "NZXTHue2Controller",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "NZXT RGB & Fan Controller",
+    "detector": "NZXT RGB & Fan Controller",
+    "kind": "hid",
+    "vid": 7793,
+    "pid": 8209,
+    "interface": -1,
+    "usage_page": -1,
+    "usage": -1,
+    "bus": -1,
+    "controller": "NZXTHue2Controller",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "NZXT RGB & Fan Controller",
+    "detector": "NZXT RGB & Fan Controller",
+    "kind": "hid",
+    "vid": 7793,
+    "pid": 8217,
+    "interface": -1,
+    "usage_page": -1,
+    "usage": -1,
+    "bus": -1,
+    "controller": "NZXTHue2Controller",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "NZXT RGB & Fan Controller",
+    "detector": "NZXT RGB & Fan Controller",
+    "kind": "hid",
+    "vid": 7793,
+    "pid": 8223,
+    "interface": -1,
+    "usage_page": -1,
+    "usage": -1,
+    "bus": -1,
+    "controller": "NZXTHue2Controller",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "NZXT RGB & Fan Controller",
+    "detector": "NZXT RGB & Fan Controller",
+    "kind": "hid",
+    "vid": 7793,
+    "pid": 8224,
+    "interface": -1,
+    "usage_page": -1,
+    "usage": -1,
+    "bus": -1,
+    "controller": "NZXTHue2Controller",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "NZXT Control Hub (RGB & Fan Controller 2024)",
+    "detector": "NZXT RGB & Fan Controller 2024",
+    "kind": "hid",
+    "vid": 7793,
+    "pid": 8226,
+    "interface": -1,
+    "usage_page": -1,
+    "usage": -1,
+    "bus": -1,
+    "controller": "NZXTHue2Controller",
+    "evidence": [
+      "common",
+      "confirmed"
+    ]
+  },
+  {
+    "device": "NZXT RGB Controller",
+    "detector": "NZXT RGB Controller",
+    "kind": "hid",
+    "vid": 7793,
+    "pid": 8210,
+    "interface": -1,
+    "usage_page": -1,
+    "usage": -1,
+    "bus": -1,
+    "controller": "NZXTHue2Controller",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "NZXT RGB Controller",
+    "detector": "NZXT RGB Controller",
+    "kind": "hid",
+    "vid": 7793,
+    "pid": 8225,
+    "interface": -1,
+    "usage_page": -1,
+    "usage": -1,
+    "bus": -1,
+    "controller": "NZXTHue2Controller",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Nollie 16CH",
+    "detector": "Nollie 16CH",
+    "kind": "hid",
+    "vid": 12385,
+    "pid": 18198,
+    "interface": -1,
+    "usage_page": -1,
+    "usage": -1,
+    "bus": -1,
+    "controller": "NollieController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Nollie 8CH",
+    "detector": "Nollie 8CH",
+    "kind": "hid",
+    "vid": 5842,
+    "pid": 7937,
+    "interface": -1,
+    "usage_page": -1,
+    "usage": -1,
+    "bus": -1,
+    "controller": "NollieController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Nollie 8_OS2_1",
+    "detector": "Nollie 8_OS2_1",
+    "kind": "hid",
+    "vid": 5845,
+    "pid": 10760,
+    "interface": 2,
+    "usage_page": -1,
+    "usage": -1,
+    "bus": -1,
+    "controller": "NollieController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "RTL9201",
+    "detector": "RTL9201",
+    "kind": "hid",
+    "vid": 3034,
+    "pid": 37377,
+    "interface": -1,
+    "usage_page": 65280,
+    "usage": 1,
+    "bus": -1,
+    "controller": "RealtekBridgeController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "RTL9210",
+    "detector": "RTL9210",
+    "kind": "hid",
+    "vid": 3034,
+    "pid": 37392,
+    "interface": -1,
+    "usage_page": 65280,
+    "usage": 1,
+    "bus": -1,
+    "controller": "RealtekBridgeController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Razer Base Station Chroma",
+    "detector": "Razer Base Station Chroma",
+    "kind": "hid",
+    "vid": 5426,
+    "pid": 3848,
+    "interface": 0,
+    "usage_page": 1,
+    "usage": 2,
+    "bus": -1,
+    "controller": "RazerController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Razer Base Station V2 Chroma",
+    "detector": "Razer Base Station V2 Chroma",
+    "kind": "hid",
+    "vid": 5426,
+    "pid": 3872,
+    "interface": 0,
+    "usage_page": 1,
+    "usage": 2,
+    "bus": -1,
+    "controller": "RazerController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Razer Basilisk Ultimate (Wired)",
+    "detector": "Razer Basilisk Ultimate (Wired)",
+    "kind": "hid",
+    "vid": 5426,
+    "pid": 134,
+    "interface": 0,
+    "usage_page": 1,
+    "usage": 2,
+    "bus": -1,
+    "controller": "RazerController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Razer Basilisk Ultimate (Wireless)",
+    "detector": "Razer Basilisk Ultimate (Wireless)",
+    "kind": "hid",
+    "vid": 5426,
+    "pid": 136,
+    "interface": 0,
+    "usage_page": 1,
+    "usage": 2,
+    "bus": -1,
+    "controller": "RazerController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Razer Basilisk V2",
+    "detector": "Razer Basilisk V2",
+    "kind": "hid",
+    "vid": 5426,
+    "pid": 133,
+    "interface": 0,
+    "usage_page": 1,
+    "usage": 2,
+    "bus": -1,
+    "controller": "RazerController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Razer Basilisk V3",
+    "detector": "Razer Basilisk V3",
+    "kind": "hid",
+    "vid": 5426,
+    "pid": 153,
+    "interface": 3,
+    "usage_page": 12,
+    "usage": 1,
+    "bus": -1,
+    "controller": "RazerController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Razer Basilisk V3 35K",
+    "detector": "Razer Basilisk V3 35K",
+    "kind": "hid",
+    "vid": 5426,
+    "pid": 203,
+    "interface": 3,
+    "usage_page": 12,
+    "usage": 1,
+    "bus": -1,
+    "controller": "RazerController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Razer Basilisk V3 Pro (Wired)",
+    "detector": "Razer Basilisk V3 Pro (Wired)",
+    "kind": "hid",
+    "vid": 5426,
+    "pid": 170,
+    "interface": 0,
+    "usage_page": 1,
+    "usage": 2,
+    "bus": -1,
+    "controller": "RazerController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Razer Basilisk V3 Pro (Wireless)",
+    "detector": "Razer Basilisk V3 Pro (Wireless)",
+    "kind": "hid",
+    "vid": 5426,
+    "pid": 171,
+    "interface": 0,
+    "usage_page": 1,
+    "usage": 2,
+    "bus": -1,
+    "controller": "RazerController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Razer Basilisk V3 Pro 35K (Wired)",
+    "detector": "Razer Basilisk V3 Pro 35K (Wired)",
+    "kind": "hid",
+    "vid": 5426,
+    "pid": 204,
+    "interface": 0,
+    "usage_page": 1,
+    "usage": 2,
+    "bus": -1,
+    "controller": "RazerController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Razer Basilisk V3 Pro 35K (Wireless)",
+    "detector": "Razer Basilisk V3 Pro 35K (Wireless)",
+    "kind": "hid",
+    "vid": 5426,
+    "pid": 205,
+    "interface": 0,
+    "usage_page": 1,
+    "usage": 2,
+    "bus": -1,
+    "controller": "RazerController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Razer Basilisk V3 Pro 35K Phantom Green (Wireless)",
+    "detector": "Razer Basilisk V3 Pro 35K Phantom Green (Wireless)",
+    "kind": "hid",
+    "vid": 5426,
+    "pid": 215,
+    "interface": 0,
+    "usage_page": 1,
+    "usage": 2,
+    "bus": -1,
+    "controller": "RazerController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Razer Basilisk V3 X HyperSpeed",
+    "detector": "Razer Basilisk V3 X HyperSpeed",
+    "kind": "hid",
+    "vid": 5426,
+    "pid": 185,
+    "interface": 0,
+    "usage_page": 1,
+    "usage": 2,
+    "bus": -1,
+    "controller": "RazerController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Razer Basilisk V4 Pro (Wireless)",
+    "detector": "Razer Basilisk V4 Pro (Wireless)",
+    "kind": "hid",
+    "vid": 5426,
+    "pid": 227,
+    "interface": 3,
+    "usage_page": 12,
+    "usage": 1,
+    "bus": -1,
+    "controller": "RazerController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Razer Blackwidow 2019",
+    "detector": "Razer Blackwidow 2019",
+    "kind": "hid",
+    "vid": 5426,
+    "pid": 577,
+    "interface": 2,
+    "usage_page": 1,
+    "usage": 2,
+    "bus": -1,
+    "controller": "RazerController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Razer Blackwidow Chroma",
+    "detector": "Razer Blackwidow Chroma",
+    "kind": "hid",
+    "vid": 5426,
+    "pid": 515,
+    "interface": 2,
+    "usage_page": 1,
+    "usage": 2,
+    "bus": -1,
+    "controller": "RazerController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Razer Blackwidow Chroma V2",
+    "detector": "Razer Blackwidow Chroma V2",
+    "kind": "hid",
+    "vid": 5426,
+    "pid": 545,
+    "interface": 2,
+    "usage_page": 1,
+    "usage": 2,
+    "bus": -1,
+    "controller": "RazerController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Razer Blackwidow Elite",
+    "detector": "Razer Blackwidow Elite",
+    "kind": "hid",
+    "vid": 5426,
+    "pid": 552,
+    "interface": 2,
+    "usage_page": 1,
+    "usage": 2,
+    "bus": -1,
+    "controller": "RazerController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Razer Blackwidow V3",
+    "detector": "Razer Blackwidow V3",
+    "kind": "hid",
+    "vid": 5426,
+    "pid": 590,
+    "interface": 3,
+    "usage_page": 12,
+    "usage": 1,
+    "bus": -1,
+    "controller": "RazerController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Razer Blackwidow V3 Mini (Wired)",
+    "detector": "Razer Blackwidow V3 Mini (Wired)",
+    "kind": "hid",
+    "vid": 5426,
+    "pid": 600,
+    "interface": 3,
+    "usage_page": 12,
+    "usage": 1,
+    "bus": -1,
+    "controller": "RazerController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Razer Blackwidow V3 Mini (Wireless)",
+    "detector": "Razer Blackwidow V3 Mini (Wireless)",
+    "kind": "hid",
+    "vid": 5426,
+    "pid": 625,
+    "interface": 3,
+    "usage_page": 12,
+    "usage": 1,
+    "bus": -1,
+    "controller": "RazerController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Razer Blackwidow V3 Pro (Wired)",
+    "detector": "Razer Blackwidow V3 Pro (Wired)",
+    "kind": "hid",
+    "vid": 5426,
+    "pid": 602,
+    "interface": 2,
+    "usage_page": 1,
+    "usage": 2,
+    "bus": -1,
+    "controller": "RazerController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Razer Blackwidow V3 Pro (Wireless)",
+    "detector": "Razer Blackwidow V3 Pro (Wireless)",
+    "kind": "hid",
+    "vid": 5426,
+    "pid": 604,
+    "interface": 3,
+    "usage_page": 12,
+    "usage": 1,
+    "bus": -1,
+    "controller": "RazerController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Razer Blackwidow V3 TKL",
+    "detector": "Razer Blackwidow V3 TKL",
+    "kind": "hid",
+    "vid": 5426,
+    "pid": 2596,
+    "interface": 2,
+    "usage_page": 1,
+    "usage": 2,
+    "bus": -1,
+    "controller": "RazerController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Razer Blackwidow V4",
+    "detector": "Razer Blackwidow V4",
+    "kind": "hid",
+    "vid": 5426,
+    "pid": 647,
+    "interface": 3,
+    "usage_page": 1,
+    "usage": 0,
+    "bus": -1,
+    "controller": "RazerController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Razer Blackwidow V4",
+    "detector": "Razer Blackwidow V4",
+    "kind": "hid",
+    "vid": 5426,
+    "pid": 647,
+    "interface": 3,
+    "usage_page": 12,
+    "usage": 1,
+    "bus": -1,
+    "controller": "RazerController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Razer Blackwidow V4 75% (Wired)",
+    "detector": "Razer Blackwidow V4 75% (Wired)",
+    "kind": "hid",
+    "vid": 5426,
+    "pid": 677,
+    "interface": 3,
+    "usage_page": 1,
+    "usage": 0,
+    "bus": -1,
+    "controller": "RazerController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Razer Blackwidow V4 Pro",
+    "detector": "Razer Blackwidow V4 Pro",
+    "kind": "hid",
+    "vid": 5426,
+    "pid": 653,
+    "interface": 3,
+    "usage_page": 1,
+    "usage": 0,
+    "bus": -1,
+    "controller": "RazerController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Razer Blackwidow V4 Pro",
+    "detector": "Razer Blackwidow V4 Pro",
+    "kind": "hid",
+    "vid": 5426,
+    "pid": 653,
+    "interface": 3,
+    "usage_page": 12,
+    "usage": 1,
+    "bus": -1,
+    "controller": "RazerController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Razer Blackwidow V4 Pro 75% (Wired)",
+    "detector": "Razer Blackwidow V4 Pro 75% (Wired)",
+    "kind": "hid",
+    "vid": 5426,
+    "pid": 691,
+    "interface": 3,
+    "usage_page": 12,
+    "usage": 1,
+    "bus": -1,
+    "controller": "RazerController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Razer Blackwidow V4 Pro 75% (Wireless)",
+    "detector": "Razer Blackwidow V4 Pro 75% (Wireless)",
+    "kind": "hid",
+    "vid": 5426,
+    "pid": 692,
+    "interface": 2,
+    "usage_page": 1,
+    "usage": 2,
+    "bus": -1,
+    "controller": "RazerController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Razer Blackwidow V4 X",
+    "detector": "Razer Blackwidow V4 X",
+    "kind": "hid",
+    "vid": 5426,
+    "pid": 659,
+    "interface": 2,
+    "usage_page": 1,
+    "usage": 2,
+    "bus": -1,
+    "controller": "RazerController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Razer Chroma Addressable RGB Controller",
+    "detector": "Razer Chroma Addressable RGB Controller",
+    "kind": "hid",
+    "vid": 5426,
+    "pid": 3871,
+    "interface": 0,
+    "usage_page": -1,
+    "usage": -1,
+    "bus": -1,
+    "controller": "RazerController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Razer Cobra",
+    "detector": "Razer Cobra",
+    "kind": "hid",
+    "vid": 5426,
+    "pid": 163,
+    "interface": 0,
+    "usage_page": 1,
+    "usage": 2,
+    "bus": -1,
+    "controller": "RazerController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Razer Cobra Pro (Wired)",
+    "detector": "Razer Cobra Pro (Wired)",
+    "kind": "hid",
+    "vid": 5426,
+    "pid": 175,
+    "interface": 0,
+    "usage_page": 1,
+    "usage": 2,
+    "bus": -1,
+    "controller": "RazerController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Razer Cobra Pro (Wireless)",
+    "detector": "Razer Cobra Pro (Wireless)",
+    "kind": "hid",
+    "vid": 5426,
+    "pid": 176,
+    "interface": 0,
+    "usage_page": 1,
+    "usage": 2,
+    "bus": -1,
+    "controller": "RazerController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Razer Cynosa Chroma",
+    "detector": "Razer Cynosa Chroma",
+    "kind": "hid",
+    "vid": 5426,
+    "pid": 554,
+    "interface": 2,
+    "usage_page": 1,
+    "usage": 2,
+    "bus": -1,
+    "controller": "RazerController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Razer Cynosa Chroma V2",
+    "detector": "Razer Cynosa Chroma V2",
+    "kind": "hid",
+    "vid": 5426,
+    "pid": 606,
+    "interface": 2,
+    "usage_page": 1,
+    "usage": 2,
+    "bus": -1,
+    "controller": "RazerController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Razer Deathadder Elite",
+    "detector": "Razer Deathadder Elite",
+    "kind": "hid",
+    "vid": 5426,
+    "pid": 92,
+    "interface": 0,
+    "usage_page": 1,
+    "usage": 2,
+    "bus": -1,
+    "controller": "RazerController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Razer Deathadder Essential V2",
+    "detector": "Razer Deathadder Essential V2",
+    "kind": "hid",
+    "vid": 5426,
+    "pid": 152,
+    "interface": 0,
+    "usage_page": 1,
+    "usage": 2,
+    "bus": -1,
+    "controller": "RazerController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Razer Deathadder V2",
+    "detector": "Razer Deathadder V2",
+    "kind": "hid",
+    "vid": 5426,
+    "pid": 132,
+    "interface": 0,
+    "usage_page": 1,
+    "usage": 2,
+    "bus": -1,
+    "controller": "RazerController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Razer Deathadder V2 Pro (Wired)",
+    "detector": "Razer Deathadder V2 Pro (Wired)",
+    "kind": "hid",
+    "vid": 5426,
+    "pid": 124,
+    "interface": 0,
+    "usage_page": 1,
+    "usage": 2,
+    "bus": -1,
+    "controller": "RazerController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Razer Deathadder V2 Pro (Wireless)",
+    "detector": "Razer Deathadder V2 Pro (Wireless)",
+    "kind": "hid",
+    "vid": 5426,
+    "pid": 125,
+    "interface": 0,
+    "usage_page": 1,
+    "usage": 2,
+    "bus": -1,
+    "controller": "RazerController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Razer Deathstalker V2 Pro (Wired)",
+    "detector": "Razer Deathstalker V2 Pro (Wired)",
+    "kind": "hid",
+    "vid": 5426,
+    "pid": 658,
+    "interface": 3,
+    "usage_page": 12,
+    "usage": 1,
+    "bus": -1,
+    "controller": "RazerController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Razer Deathstalker V2 Pro (Wireless)",
+    "detector": "Razer Deathstalker V2 Pro (Wireless)",
+    "kind": "hid",
+    "vid": 5426,
+    "pid": 656,
+    "interface": 2,
+    "usage_page": 1,
+    "usage": 2,
+    "bus": -1,
+    "controller": "RazerController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Razer Deathstalker V2 Pro TKL (Wireless)",
+    "detector": "Razer Deathstalker V2 Pro TKL (Wireless)",
+    "kind": "hid",
+    "vid": 5426,
+    "pid": 662,
+    "interface": 2,
+    "usage_page": 1,
+    "usage": 2,
+    "bus": -1,
+    "controller": "RazerController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Razer Firefly",
+    "detector": "Razer Firefly",
+    "kind": "hid",
+    "vid": 5426,
+    "pid": 3072,
+    "interface": 0,
+    "usage_page": 1,
+    "usage": 2,
+    "bus": -1,
+    "controller": "RazerController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Razer Firefly V2",
+    "detector": "Razer Firefly V2",
+    "kind": "hid",
+    "vid": 5426,
+    "pid": 3076,
+    "interface": 0,
+    "usage_page": 1,
+    "usage": 2,
+    "bus": -1,
+    "controller": "RazerController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Razer Firefly V2 Pro",
+    "detector": "Razer Firefly V2 Pro",
+    "kind": "hid",
+    "vid": 5426,
+    "pid": 3080,
+    "interface": 0,
+    "usage_page": 1,
+    "usage": 2,
+    "bus": -1,
+    "controller": "RazerController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Razer Goliathus",
+    "detector": "Razer Goliathus",
+    "kind": "hid",
+    "vid": 5426,
+    "pid": 3073,
+    "interface": 0,
+    "usage_page": 1,
+    "usage": 2,
+    "bus": -1,
+    "controller": "RazerController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Razer Goliathus Extended",
+    "detector": "Razer Goliathus Extended",
+    "kind": "hid",
+    "vid": 5426,
+    "pid": 3074,
+    "interface": 0,
+    "usage_page": 1,
+    "usage": 2,
+    "bus": -1,
+    "controller": "RazerController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Razer Huntsman",
+    "detector": "Razer Huntsman",
+    "kind": "hid",
+    "vid": 5426,
+    "pid": 551,
+    "interface": 2,
+    "usage_page": 1,
+    "usage": 2,
+    "bus": -1,
+    "controller": "RazerController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Razer Huntsman Elite",
+    "detector": "Razer Huntsman Elite",
+    "kind": "hid",
+    "vid": 5426,
+    "pid": 550,
+    "interface": 2,
+    "usage_page": 1,
+    "usage": 2,
+    "bus": -1,
+    "controller": "RazerController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Razer Huntsman Mini",
+    "detector": "Razer Huntsman Mini",
+    "kind": "hid",
+    "vid": 5426,
+    "pid": 599,
+    "interface": 2,
+    "usage_page": 1,
+    "usage": 2,
+    "bus": -1,
+    "controller": "RazerController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Razer Huntsman Tournament Edition",
+    "detector": "Razer Huntsman Tournament Edition",
+    "kind": "hid",
+    "vid": 5426,
+    "pid": 579,
+    "interface": 2,
+    "usage_page": 1,
+    "usage": 2,
+    "bus": -1,
+    "controller": "RazerController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Razer Huntsman V2",
+    "detector": "Razer Huntsman V2",
+    "kind": "hid",
+    "vid": 5426,
+    "pid": 620,
+    "interface": 3,
+    "usage_page": 12,
+    "usage": 1,
+    "bus": -1,
+    "controller": "RazerController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Razer Huntsman V2 Analog",
+    "detector": "Razer Huntsman V2 Analog",
+    "kind": "hid",
+    "vid": 5426,
+    "pid": 614,
+    "interface": 3,
+    "usage_page": 12,
+    "usage": 1,
+    "bus": -1,
+    "controller": "RazerController",
+    "evidence": [
+      "common",
+      "confirmed"
+    ]
+  },
+  {
+    "device": "Razer Huntsman V2 TKL",
+    "detector": "Razer Huntsman V2 TKL",
+    "kind": "hid",
+    "vid": 5426,
+    "pid": 619,
+    "interface": 3,
+    "usage_page": 12,
+    "usage": 1,
+    "bus": -1,
+    "controller": "RazerController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Razer Huntsman V3 Pro",
+    "detector": "Razer Huntsman V3 Pro",
+    "kind": "hid",
+    "vid": 5426,
+    "pid": 678,
+    "interface": 3,
+    "usage_page": 12,
+    "usage": 1,
+    "bus": -1,
+    "controller": "RazerController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Razer Huntsman V3 Pro TKL 8KHz",
+    "detector": "Razer Huntsman V3 Pro TKL 8KHz",
+    "kind": "hid",
+    "vid": 5426,
+    "pid": 720,
+    "interface": 3,
+    "usage_page": 12,
+    "usage": 1,
+    "bus": -1,
+    "controller": "RazerController",
+    "evidence": [
+      "common",
+      "confirmed"
+    ]
+  },
+  {
+    "device": "Razer Huntsman V3 Pro TKL White",
+    "detector": "Razer Huntsman V3 Pro TKL White",
+    "kind": "hid",
+    "vid": 5426,
+    "pid": 679,
+    "interface": 3,
+    "usage_page": 12,
+    "usage": 1,
+    "bus": -1,
+    "controller": "RazerController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Razer Kraken Kitty Black Edition V2",
+    "detector": "Razer Kraken Kitty Black Edition V2",
+    "kind": "hid",
+    "vid": 5426,
+    "pid": 1376,
+    "interface": 3,
+    "usage_page": 12,
+    "usage": 1,
+    "bus": -1,
+    "controller": "RazerController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Razer Kraken Kitty Edition",
+    "detector": "Razer Kraken Kitty Edition",
+    "kind": "hid",
+    "vid": 5426,
+    "pid": 3865,
+    "interface": 1,
+    "usage_page": 1,
+    "usage": 3,
+    "bus": -1,
+    "controller": "RazerController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Razer Kraken Kitty V3 Pro (Wireless)",
+    "detector": "Razer Kraken Kitty V3 Pro (Wireless)",
+    "kind": "hid",
+    "vid": 5426,
+    "pid": 1416,
+    "interface": 5,
+    "usage_page": 65300,
+    "usage": 1,
+    "bus": -1,
+    "controller": "RazerController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Razer Kraken Ultimate",
+    "detector": "Razer Kraken Ultimate",
+    "kind": "hid",
+    "vid": 5426,
+    "pid": 1319,
+    "interface": 3,
+    "usage_page": 12,
+    "usage": 1,
+    "bus": -1,
+    "controller": "RazerController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Razer Kraken V3 X",
+    "detector": "Razer Kraken V3 X",
+    "kind": "hid",
+    "vid": 5426,
+    "pid": 1335,
+    "interface": 3,
+    "usage_page": 12,
+    "usage": 1,
+    "bus": -1,
+    "controller": "RazerController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Razer Kraken V4 (Wireless)",
+    "detector": "Razer Kraken V4 (Wireless)",
+    "kind": "hid",
+    "vid": 5426,
+    "pid": 1388,
+    "interface": 5,
+    "usage_page": 65300,
+    "usage": 1,
+    "bus": -1,
+    "controller": "RazerController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Razer Leviathan V2",
+    "detector": "Razer Leviathan V2",
+    "kind": "hid",
+    "vid": 5426,
+    "pid": 1330,
+    "interface": 2,
+    "usage_page": 12,
+    "usage": 1,
+    "bus": -1,
+    "controller": "RazerController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Razer Leviathan V2 X",
+    "detector": "Razer Leviathan V2 X",
+    "kind": "hid",
+    "vid": 5426,
+    "pid": 1354,
+    "interface": 0,
+    "usage_page": 12,
+    "usage": 1,
+    "bus": -1,
+    "controller": "RazerController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Razer Mamba Elite",
+    "detector": "Razer Mamba Elite",
+    "kind": "hid",
+    "vid": 5426,
+    "pid": 108,
+    "interface": 0,
+    "usage_page": 1,
+    "usage": 2,
+    "bus": -1,
+    "controller": "RazerController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Razer Mouse Bungee V3 Chroma",
+    "detector": "Razer Mouse Bungee V3 Chroma",
+    "kind": "hid",
+    "vid": 5426,
+    "pid": 3869,
+    "interface": 0,
+    "usage_page": 1,
+    "usage": 2,
+    "bus": -1,
+    "controller": "RazerController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Razer Mouse Dock Chroma",
+    "detector": "Razer Mouse Dock Chroma",
+    "kind": "hid",
+    "vid": 5426,
+    "pid": 126,
+    "interface": 0,
+    "usage_page": 1,
+    "usage": 2,
+    "bus": -1,
+    "controller": "RazerController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Razer Mouse Dock Pro",
+    "detector": "Razer Mouse Dock Pro",
+    "kind": "hid",
+    "vid": 5426,
+    "pid": 164,
+    "interface": 0,
+    "usage_page": 1,
+    "usage": 2,
+    "bus": -1,
+    "controller": "RazerController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Razer Naga Pro (Wired)",
+    "detector": "Razer Naga Pro (Wired)",
+    "kind": "hid",
+    "vid": 5426,
+    "pid": 143,
+    "interface": 0,
+    "usage_page": 1,
+    "usage": 2,
+    "bus": -1,
+    "controller": "RazerController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Razer Naga Pro (Wireless)",
+    "detector": "Razer Naga Pro (Wireless)",
+    "kind": "hid",
+    "vid": 5426,
+    "pid": 144,
+    "interface": 0,
+    "usage_page": 1,
+    "usage": 2,
+    "bus": -1,
+    "controller": "RazerController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Razer Naga Pro V2 (Wired)",
+    "detector": "Razer Naga Pro V2 (Wired)",
+    "kind": "hid",
+    "vid": 5426,
+    "pid": 167,
+    "interface": 0,
+    "usage_page": 1,
+    "usage": 2,
+    "bus": -1,
+    "controller": "RazerController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Razer Naga Pro V2 (Wireless)",
+    "detector": "Razer Naga Pro V2 (Wireless)",
+    "kind": "hid",
+    "vid": 5426,
+    "pid": 168,
+    "interface": 0,
+    "usage_page": 1,
+    "usage": 2,
+    "bus": -1,
+    "controller": "RazerController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Razer Naga Pro V3 (Wireless)",
+    "detector": "Razer Naga Pro V3 (Wireless)",
+    "kind": "hid",
+    "vid": 5426,
+    "pid": 232,
+    "interface": -1,
+    "usage_page": 1,
+    "usage": 3,
+    "bus": -1,
+    "controller": "RazerController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Razer Naga Trinity",
+    "detector": "Razer Naga Trinity",
+    "kind": "hid",
+    "vid": 5426,
+    "pid": 103,
+    "interface": 0,
+    "usage_page": 1,
+    "usage": 2,
+    "bus": -1,
+    "controller": "RazerController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Razer Nommo Chroma",
+    "detector": "Razer Nommo Chroma",
+    "kind": "hid",
+    "vid": 5426,
+    "pid": 1303,
+    "interface": 1,
+    "usage_page": 1,
+    "usage": 3,
+    "bus": -1,
+    "controller": "RazerController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Razer Ornata Chroma",
+    "detector": "Razer Ornata Chroma",
+    "kind": "hid",
+    "vid": 5426,
+    "pid": 542,
+    "interface": 2,
+    "usage_page": 1,
+    "usage": 2,
+    "bus": -1,
+    "controller": "RazerController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Razer Ornata Chroma V2",
+    "detector": "Razer Ornata Chroma V2",
+    "kind": "hid",
+    "vid": 5426,
+    "pid": 605,
+    "interface": 2,
+    "usage_page": 1,
+    "usage": 2,
+    "bus": -1,
+    "controller": "RazerController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Razer Ornata V3 Rev2",
+    "detector": "Razer Ornata V3 Rev2",
+    "kind": "hid",
+    "vid": 5426,
+    "pid": 673,
+    "interface": 2,
+    "usage_page": 1,
+    "usage": 2,
+    "bus": -1,
+    "controller": "RazerController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Razer Ornata V3 TKL",
+    "detector": "Razer Ornata V3 TKL",
+    "kind": "hid",
+    "vid": 5426,
+    "pid": 675,
+    "interface": 2,
+    "usage_page": 1,
+    "usage": 2,
+    "bus": -1,
+    "controller": "RazerController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Razer Ornata V3 X Rev2",
+    "detector": "Razer Ornata V3 X Rev2",
+    "kind": "hid",
+    "vid": 5426,
+    "pid": 674,
+    "interface": 2,
+    "usage_page": 1,
+    "usage": 2,
+    "bus": -1,
+    "controller": "RazerController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Razer Strider Chroma",
+    "detector": "Razer Strider Chroma",
+    "kind": "hid",
+    "vid": 5426,
+    "pid": 3077,
+    "interface": 0,
+    "usage_page": 1,
+    "usage": 2,
+    "bus": -1,
+    "controller": "RazerController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Razer Tartarus Pro",
+    "detector": "Razer Tartarus Pro",
+    "kind": "hid",
+    "vid": 5426,
+    "pid": 580,
+    "interface": 2,
+    "usage_page": 1,
+    "usage": 2,
+    "bus": -1,
+    "controller": "RazerController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Razer Tartarus V2",
+    "detector": "Razer Tartarus V2",
+    "kind": "hid",
+    "vid": 5426,
+    "pid": 555,
+    "interface": 2,
+    "usage_page": 1,
+    "usage": 2,
+    "bus": -1,
+    "controller": "RazerController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Razer Viper",
+    "detector": "Razer Viper",
+    "kind": "hid",
+    "vid": 5426,
+    "pid": 120,
+    "interface": 0,
+    "usage_page": 1,
+    "usage": 2,
+    "bus": -1,
+    "controller": "RazerController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Razer Viper Mini",
+    "detector": "Razer Viper Mini",
+    "kind": "hid",
+    "vid": 5426,
+    "pid": 138,
+    "interface": 0,
+    "usage_page": 1,
+    "usage": 2,
+    "bus": -1,
+    "controller": "RazerController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Razer Viper Ultimate (Wired)",
+    "detector": "Razer Viper Ultimate (Wired)",
+    "kind": "hid",
+    "vid": 5426,
+    "pid": 122,
+    "interface": 0,
+    "usage_page": 1,
+    "usage": 2,
+    "bus": -1,
+    "controller": "RazerController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Razer Viper Ultimate (Wireless)",
+    "detector": "Razer Viper Ultimate (Wireless)",
+    "kind": "hid",
+    "vid": 5426,
+    "pid": 123,
+    "interface": 0,
+    "usage_page": 1,
+    "usage": 2,
+    "bus": -1,
+    "controller": "RazerController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Redragon M602 Griffin",
+    "detector": "Redragon M602 Griffin",
+    "kind": "hid",
+    "vid": 1241,
+    "pid": 64568,
+    "interface": 2,
+    "usage_page": 65440,
+    "usage": -1,
+    "bus": -1,
+    "controller": "RedragonController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Redragon M711 Cobra",
+    "detector": "Redragon M711 Cobra",
+    "kind": "hid",
+    "vid": 1241,
+    "pid": 64560,
+    "interface": 2,
+    "usage_page": 65440,
+    "usage": -1,
+    "bus": -1,
+    "controller": "RedragonController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Redragon M901P-KS",
+    "detector": "Redragon M901P-KS",
+    "kind": "hid",
+    "vid": 9639,
+    "pid": 64008,
+    "interface": 1,
+    "usage_page": 65282,
+    "usage": 2,
+    "bus": -1,
+    "controller": "AresonController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Redragon M901P-KS (Wireless)",
+    "detector": "Redragon M901P-KS (Wireless)",
+    "kind": "hid",
+    "vid": 9639,
+    "pid": 64007,
+    "interface": 1,
+    "usage_page": 65282,
+    "usage": 2,
+    "bus": -1,
+    "controller": "AresonController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Redragon M908 Impact",
+    "detector": "Redragon M908 Impact",
+    "kind": "hid",
+    "vid": 1241,
+    "pid": 64589,
+    "interface": 2,
+    "usage_page": 65440,
+    "usage": -1,
+    "bus": -1,
+    "controller": "RedragonController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Redragon M914 NIX (Wireless)",
+    "detector": "Redragon M914 NIX (Wireless)",
+    "kind": "hid",
+    "vid": 9639,
+    "pid": 64124,
+    "interface": 1,
+    "usage_page": 65282,
+    "usage": 2,
+    "bus": -1,
+    "controller": "AresonController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Robobloq Monitor Light Strip",
+    "detector": "Robobloq Monitor Light Strip",
+    "kind": "hid",
+    "vid": 6790,
+    "pid": 65031,
+    "interface": -1,
+    "usage_page": 65280,
+    "usage": 1,
+    "bus": -1,
+    "controller": "RobobloqLightStripController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Roccat Kone Aimo 16K",
+    "detector": "Roccat Kone Aimo 16K",
+    "kind": "hid",
+    "vid": 7805,
+    "pid": 11820,
+    "interface": 0,
+    "usage_page": 11,
+    "usage": 0,
+    "bus": -1,
+    "controller": "RoccatController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Roccat Vulcan 120-Series Aimo",
+    "detector": "Roccat Vulcan 120-Series Aimo",
+    "kind": "hid",
+    "vid": 7805,
+    "pid": 12440,
+    "interface": 1,
+    "usage_page": 11,
+    "usage": -1,
+    "bus": -1,
+    "controller": "RoccatController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Roccat Vulcan II",
+    "detector": "Roccat Vulcan II",
+    "kind": "hid",
+    "vid": 7805,
+    "pid": 12110,
+    "interface": 1,
+    "usage_page": 65281,
+    "usage": -1,
+    "bus": -1,
+    "controller": "RoccatController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Roccat Vulcan II Max",
+    "detector": "Roccat Vulcan II Max",
+    "kind": "hid",
+    "vid": 7805,
+    "pid": 12002,
+    "interface": 1,
+    "usage_page": 65281,
+    "usage": -1,
+    "bus": -1,
+    "controller": "RoccatController",
+    "evidence": [
+      "confirmed"
+    ]
+  },
+  {
+    "device": "Sinowealth Keyboard",
+    "detector": "Sinowealth Keyboard",
+    "kind": "hid",
+    "vid": 9610,
+    "pid": 268,
+    "interface": 1,
+    "usage_page": 65280,
+    "usage": 1,
+    "bus": -1,
+    "controller": "SinowealthController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Skyloong GK104 Pro",
+    "detector": "Skyloong GK104 Pro",
+    "kind": "hid",
+    "vid": 7847,
+    "pid": 2311,
+    "interface": 1,
+    "usage_page": -1,
+    "usage": -1,
+    "bus": -1,
+    "controller": "SkyloongController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Skyloong GK68HE Pro",
+    "detector": "Skyloong GK68HE Pro",
+    "kind": "hid",
+    "vid": 12625,
+    "pid": 20521,
+    "interface": 2,
+    "usage_page": -1,
+    "usage": -1,
+    "bus": -1,
+    "controller": "RoyuanKeyboardController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Sony DualSense",
+    "detector": "Sony DualSense",
+    "kind": "hid",
+    "vid": 1356,
+    "pid": 3302,
+    "interface": -1,
+    "usage_page": -1,
+    "usage": -1,
+    "bus": -1,
+    "controller": "SonyGamepadController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Sony DualSense Edge",
+    "detector": "Sony DualSense Edge",
+    "kind": "hid",
+    "vid": 1356,
+    "pid": 3570,
+    "interface": -1,
+    "usage_page": -1,
+    "usage": -1,
+    "bus": -1,
+    "controller": "SonyGamepadController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Sony DualShock 4",
+    "detector": "Sony DualShock 4",
+    "kind": "hid",
+    "vid": 1356,
+    "pid": 1476,
+    "interface": -1,
+    "usage_page": -1,
+    "usage": -1,
+    "bus": -1,
+    "controller": "SonyGamepadController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Sony DualShock 4",
+    "detector": "Sony DualShock 4",
+    "kind": "hid",
+    "vid": 1356,
+    "pid": 2508,
+    "interface": -1,
+    "usage_page": -1,
+    "usage": -1,
+    "bus": -1,
+    "controller": "SonyGamepadController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Sony DualShock 4",
+    "detector": "Sony DualShock 4",
+    "kind": "hid",
+    "vid": 1356,
+    "pid": 2976,
+    "interface": -1,
+    "usage_page": -1,
+    "usage": -1,
+    "bus": -1,
+    "controller": "SonyGamepadController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "SteelSeries Aerox 3 Wired",
+    "detector": "SteelSeries Aerox 3 Wired",
+    "kind": "hid",
+    "vid": 4152,
+    "pid": 6198,
+    "interface": 3,
+    "usage_page": 65472,
+    "usage": 1,
+    "bus": -1,
+    "controller": "SteelSeriesController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "SteelSeries Aerox 3 Wireless",
+    "detector": "SteelSeries Aerox 3 Wireless",
+    "kind": "hid",
+    "vid": 4152,
+    "pid": 6200,
+    "interface": 3,
+    "usage_page": 65472,
+    "usage": 1,
+    "bus": -1,
+    "controller": "SteelSeriesController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "SteelSeries Aerox 3 Wireless Gen 2",
+    "detector": "SteelSeries Aerox 3 Wireless Gen 2",
+    "kind": "hid",
+    "vid": 4152,
+    "pid": 6288,
+    "interface": 3,
+    "usage_page": 65472,
+    "usage": 1,
+    "bus": -1,
+    "controller": "SteelSeriesController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "SteelSeries Aerox 3 Wireless Wired",
+    "detector": "SteelSeries Aerox 3 Wireless Wired",
+    "kind": "hid",
+    "vid": 4152,
+    "pid": 6202,
+    "interface": 3,
+    "usage_page": 65472,
+    "usage": 1,
+    "bus": -1,
+    "controller": "SteelSeriesController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "SteelSeries Aerox 5 Wired",
+    "detector": "SteelSeries Aerox 5 Wired",
+    "kind": "hid",
+    "vid": 4152,
+    "pid": 6224,
+    "interface": 3,
+    "usage_page": 65472,
+    "usage": 1,
+    "bus": -1,
+    "controller": "SteelSeriesController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "SteelSeries Aerox 5 Wireless",
+    "detector": "SteelSeries Aerox 5 Wireless",
+    "kind": "hid",
+    "vid": 4152,
+    "pid": 6226,
+    "interface": 3,
+    "usage_page": 65472,
+    "usage": 1,
+    "bus": -1,
+    "controller": "SteelSeriesController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "SteelSeries Aerox 5 Wireless Wired",
+    "detector": "SteelSeries Aerox 5 Wireless Wired",
+    "kind": "hid",
+    "vid": 4152,
+    "pid": 6228,
+    "interface": 3,
+    "usage_page": 65472,
+    "usage": 1,
+    "bus": -1,
+    "controller": "SteelSeriesController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "SteelSeries Aerox 9 Wireless",
+    "detector": "SteelSeries Aerox 9 Wireless",
+    "kind": "hid",
+    "vid": 4152,
+    "pid": 6232,
+    "interface": 3,
+    "usage_page": 65472,
+    "usage": 1,
+    "bus": -1,
+    "controller": "SteelSeriesController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "SteelSeries Aerox 9 Wireless Wired",
+    "detector": "SteelSeries Aerox 9 Wireless Wired",
+    "kind": "hid",
+    "vid": 4152,
+    "pid": 6234,
+    "interface": 3,
+    "usage_page": 65472,
+    "usage": 1,
+    "bus": -1,
+    "controller": "SteelSeriesController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "SteelSeries Apex 3",
+    "detector": "SteelSeries Apex 3",
+    "kind": "hid",
+    "vid": 4152,
+    "pid": 5658,
+    "interface": 3,
+    "usage_page": -1,
+    "usage": -1,
+    "bus": -1,
+    "controller": "SteelSeriesController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "SteelSeries Apex 3 TKL",
+    "detector": "SteelSeries Apex 3 TKL",
+    "kind": "hid",
+    "vid": 4152,
+    "pid": 5666,
+    "interface": 1,
+    "usage_page": 65472,
+    "usage": 1,
+    "bus": -1,
+    "controller": "SteelSeriesController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "SteelSeries Apex 5",
+    "detector": "SteelSeries Apex 5",
+    "kind": "hid",
+    "vid": 4152,
+    "pid": 5660,
+    "interface": 1,
+    "usage_page": -1,
+    "usage": -1,
+    "bus": -1,
+    "controller": "SteelSeriesController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "SteelSeries Apex 7",
+    "detector": "SteelSeries Apex 7",
+    "kind": "hid",
+    "vid": 4152,
+    "pid": 5650,
+    "interface": 1,
+    "usage_page": -1,
+    "usage": -1,
+    "bus": -1,
+    "controller": "SteelSeriesController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "SteelSeries Apex 7 TKL",
+    "detector": "SteelSeries Apex 7 TKL",
+    "kind": "hid",
+    "vid": 4152,
+    "pid": 5656,
+    "interface": 1,
+    "usage_page": -1,
+    "usage": -1,
+    "bus": -1,
+    "controller": "SteelSeriesController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "SteelSeries Apex 9 Mini",
+    "detector": "SteelSeries Apex 9 Mini",
+    "kind": "hid",
+    "vid": 4152,
+    "pid": 5664,
+    "interface": 1,
+    "usage_page": -1,
+    "usage": -1,
+    "bus": -1,
+    "controller": "SteelSeriesController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "SteelSeries Apex Pro",
+    "detector": "SteelSeries Apex Pro",
+    "kind": "hid",
+    "vid": 4152,
+    "pid": 5648,
+    "interface": 1,
+    "usage_page": -1,
+    "usage": -1,
+    "bus": -1,
+    "controller": "SteelSeriesController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "SteelSeries Apex Pro 3",
+    "detector": "SteelSeries Apex Pro 3",
+    "kind": "hid",
+    "vid": 4152,
+    "pid": 5696,
+    "interface": 1,
+    "usage_page": -1,
+    "usage": -1,
+    "bus": -1,
+    "controller": "SteelSeriesController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "SteelSeries Apex Pro TKL",
+    "detector": "SteelSeries Apex Pro TKL",
+    "kind": "hid",
+    "vid": 4152,
+    "pid": 5652,
+    "interface": 1,
+    "usage_page": -1,
+    "usage": -1,
+    "bus": -1,
+    "controller": "SteelSeriesController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "SteelSeries Apex Pro TKL 2023",
+    "detector": "SteelSeries Apex Pro TKL 2023 Wired",
+    "kind": "hid",
+    "vid": 4152,
+    "pid": 5672,
+    "interface": 1,
+    "usage_page": -1,
+    "usage": -1,
+    "bus": -1,
+    "controller": "SteelSeriesController",
+    "evidence": [
+      "common",
+      "confirmed"
+    ]
+  },
+  {
+    "device": "SteelSeries Apex Pro TKL 2023 Wireless",
+    "detector": "SteelSeries Apex Pro TKL 2023 Wireless",
+    "kind": "hid",
+    "vid": 4152,
+    "pid": 5680,
+    "interface": 3,
+    "usage_page": 65472,
+    "usage": 1,
+    "bus": -1,
+    "controller": "SteelSeriesController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "SteelSeries Apex Pro TKL 2023 Wireless",
+    "detector": "SteelSeries Apex Pro TKL 2023 Wireless",
+    "kind": "hid",
+    "vid": 4152,
+    "pid": 5682,
+    "interface": 3,
+    "usage_page": 65472,
+    "usage": 1,
+    "bus": -1,
+    "controller": "SteelSeriesController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "SteelSeries Apex Pro TKL Gen 3",
+    "detector": "SteelSeries Apex Pro TKL Gen 3 Wired",
+    "kind": "hid",
+    "vid": 4152,
+    "pid": 5698,
+    "interface": 1,
+    "usage_page": -1,
+    "usage": -1,
+    "bus": -1,
+    "controller": "SteelSeriesController",
+    "evidence": [
+      "common",
+      "confirmed"
+    ]
+  },
+  {
+    "device": "SteelSeries Apex Pro TKL Gen 3 Wireless",
+    "detector": "SteelSeries Apex Pro TKL Gen 3 Wireless",
+    "kind": "hid",
+    "vid": 4152,
+    "pid": 5700,
+    "interface": 3,
+    "usage_page": 65472,
+    "usage": 1,
+    "bus": -1,
+    "controller": "SteelSeriesController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "SteelSeries Apex Pro TKL Gen 3 Wireless",
+    "detector": "SteelSeries Apex Pro TKL Gen 3 Wireless",
+    "kind": "hid",
+    "vid": 4152,
+    "pid": 5702,
+    "interface": 3,
+    "usage_page": 65472,
+    "usage": 1,
+    "bus": -1,
+    "controller": "SteelSeriesController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "SteelSeries QCK Prism Cloth 3XL",
+    "detector": "SteelSeries QCK Prism Cloth 3XL",
+    "kind": "hid",
+    "vid": 4152,
+    "pid": 5398,
+    "interface": 0,
+    "usage_page": -1,
+    "usage": -1,
+    "bus": -1,
+    "controller": "SteelSeriesController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "SteelSeries QCK Prism Cloth XL",
+    "detector": "SteelSeries QCK Prism Cloth XL",
+    "kind": "hid",
+    "vid": 4152,
+    "pid": 5389,
+    "interface": 0,
+    "usage_page": -1,
+    "usage": -1,
+    "bus": -1,
+    "controller": "SteelSeriesController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "SteelSeries Rival 3",
+    "detector": "SteelSeries Rival 3",
+    "kind": "hid",
+    "vid": 4152,
+    "pid": 6220,
+    "interface": 3,
+    "usage_page": -1,
+    "usage": -1,
+    "bus": -1,
+    "controller": "SteelSeriesController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "SteelSeries Rival 5",
+    "detector": "SteelSeries Rival 5",
+    "kind": "hid",
+    "vid": 4152,
+    "pid": 6204,
+    "interface": 0,
+    "usage_page": 65472,
+    "usage": 1,
+    "bus": -1,
+    "controller": "SteelSeriesController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "SteelSeries Rival 600",
+    "detector": "SteelSeries Rival 600",
+    "kind": "hid",
+    "vid": 4152,
+    "pid": 5924,
+    "interface": 0,
+    "usage_page": -1,
+    "usage": -1,
+    "bus": -1,
+    "controller": "SteelSeriesController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "SteelSeries Rival 650 Wireless",
+    "detector": "SteelSeries Rival 650 Wireless",
+    "kind": "hid",
+    "vid": 4152,
+    "pid": 5926,
+    "interface": 0,
+    "usage_page": -1,
+    "usage": -1,
+    "bus": -1,
+    "controller": "SteelSeriesController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Thermaltake Pacific Lumi Plus",
+    "detector": "Thermaltake Riing (PID 0x1FB4)",
+    "kind": "hid",
+    "vid": 9802,
+    "pid": 8116,
+    "interface": -1,
+    "usage_page": -1,
+    "usage": -1,
+    "bus": -1,
+    "controller": "ThermaltakeRiingController",
+    "evidence": [
+      "confirmed"
+    ]
+  },
+  {
+    "device": "Thermaltake Riing Quad (PID 0x232B)",
+    "detector": "Thermaltake Riing Quad (PID 0x232B)",
+    "kind": "hid",
+    "vid": 9802,
+    "pid": 9003,
+    "interface": -1,
+    "usage_page": -1,
+    "usage": -1,
+    "bus": -1,
+    "controller": "ThermaltakeRiingController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "VGN Neon 75 HE",
+    "detector": "VGN Neon 75 HE",
+    "kind": "hid",
+    "vid": 12625,
+    "pid": 20525,
+    "interface": 2,
+    "usage_page": -1,
+    "usage": -1,
+    "bus": -1,
+    "controller": "RoyuanKeyboardController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "VSG Mintaka",
+    "detector": "VSG Mintaka",
+    "kind": "hid",
+    "vid": 1452,
+    "pid": 598,
+    "interface": 0,
+    "usage_page": 1,
+    "usage": 6,
+    "bus": -1,
+    "controller": "MintakaKeyboardController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Valkyrie VK99",
+    "detector": "Valkyrie VK99",
+    "kind": "hid",
+    "vid": 1452,
+    "pid": 591,
+    "interface": 2,
+    "usage_page": 65299,
+    "usage": 1,
+    "bus": -1,
+    "controller": "ValkyrieKeyboardController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "Valkyrie VK99 Pro",
+    "detector": "Valkyrie VK99 Pro",
+    "kind": "hid",
+    "vid": 1452,
+    "pid": 591,
+    "interface": 3,
+    "usage_page": 65299,
+    "usage": 1,
+    "bus": -1,
+    "controller": "ValkyrieKeyboardController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "ZET Fury Pro",
+    "detector": "ZET Fury Pro",
+    "kind": "hid",
+    "vid": 9610,
+    "pid": 4103,
+    "interface": 1,
+    "usage_page": 65280,
+    "usage": 1,
+    "bus": -1,
+    "controller": "SinowealthController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "HyperX DuoCast",
+    "detector": "HyperX DuoCast",
+    "kind": "hid_wrapped",
+    "vid": 1008,
+    "pid": 2444,
+    "interface": 0,
+    "usage_page": -1,
+    "usage": -1,
+    "bus": -1,
+    "controller": "HyperXMicrophoneController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "HyperX Quadcast S",
+    "detector": "HyperX Quadcast S",
+    "kind": "hid_wrapped",
+    "vid": 1008,
+    "pid": 652,
+    "interface": 0,
+    "usage_page": -1,
+    "usage": -1,
+    "bus": -1,
+    "controller": "HyperXMicrophoneController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "HyperX Quadcast S",
+    "detector": "HyperX Quadcast S",
+    "kind": "hid_wrapped",
+    "vid": 1008,
+    "pid": 660,
+    "interface": 0,
+    "usage_page": -1,
+    "usage": -1,
+    "bus": -1,
+    "controller": "HyperXMicrophoneController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "HyperX Quadcast S",
+    "detector": "HyperX Quadcast S",
+    "kind": "hid_wrapped",
+    "vid": 1008,
+    "pid": 1164,
+    "interface": 0,
+    "usage_page": -1,
+    "usage": -1,
+    "bus": -1,
+    "controller": "HyperXMicrophoneController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "HyperX Quadcast S",
+    "detector": "HyperX Quadcast S",
+    "kind": "hid_wrapped",
+    "vid": 1008,
+    "pid": 1676,
+    "interface": 0,
+    "usage_page": -1,
+    "usage": -1,
+    "bus": -1,
+    "controller": "HyperXMicrophoneController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "HyperX Quadcast S",
+    "detector": "HyperX Quadcast S",
+    "kind": "hid_wrapped",
+    "vid": 1008,
+    "pid": 3467,
+    "interface": 0,
+    "usage_page": -1,
+    "usage": -1,
+    "bus": -1,
+    "controller": "HyperXMicrophoneController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "HyperX Quadcast S",
+    "detector": "HyperX Quadcast S",
+    "kind": "hid_wrapped",
+    "vid": 1008,
+    "pid": 3979,
+    "interface": 0,
+    "usage_page": -1,
+    "usage": -1,
+    "bus": -1,
+    "controller": "HyperXMicrophoneController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "HyperX Quadcast S",
+    "detector": "HyperX Quadcast S",
+    "kind": "hid_wrapped",
+    "vid": 2385,
+    "pid": 5919,
+    "interface": 0,
+    "usage_page": -1,
+    "usage": -1,
+    "bus": -1,
+    "controller": "HyperXMicrophoneController",
+    "evidence": [
+      "common"
+    ]
+  },
+  {
+    "device": "ASRock Radeon RX 9070 XT Steel Legend",
+    "detector": "ASRock Radeon RX 9070 XT Steel Legend",
+    "kind": "i2c_pci",
+    "ven_id": 4098,
+    "dev_id": 30032,
+    "subven_id": 6217,
+    "subdev_id": 21507,
+    "i2c_addr": 54,
+    "controller": "ASRockSMBusController",
+    "evidence": [
+      "confirmed"
+    ]
+  },
+  {
+    "device": "ASUS ROG Astral GeForce RTX 5080 OC Hatsune Miku Edition",
+    "detector": "ASUS ROG ASTRAL GeForce RTX 5080 OC HATSUNE MIKU",
+    "kind": "i2c_pci",
+    "ven_id": 4318,
+    "dev_id": 11266,
+    "subven_id": 4163,
+    "subdev_id": 35397,
+    "i2c_addr": 103,
+    "controller": "ENESMBusController",
+    "evidence": [
+      "confirmed"
+    ]
+  },
+  {
+    "device": "MSI GeForce RTX 5090 Gaming Trio OC",
+    "detector": "MSI GeForce RTX 5090 Gaming Trio OC",
+    "kind": "i2c_pci",
+    "ven_id": 4318,
+    "dev_id": 11141,
+    "subven_id": 5218,
+    "subdev_id": 21251,
+    "i2c_addr": 104,
+    "controller": "MSIGPUController",
+    "evidence": [
+      "confirmed"
+    ]
+  },
+  {
+    "device": "Gigabyte B850I AORUS PRO",
+    "detector": "Gigabyte RGB Fusion 2 USB",
+    "kind": "hid",
+    "vid": 1165,
+    "pid": 22289,
+    "interface": -1,
+    "usage_page": 65417,
+    "usage": 204,
+    "bus": -1,
+    "controller": "GigabyteRGBFusion2USBController",
+    "evidence": [
+      "lab"
+    ]
+  },
+  {
+    "device": "NVIDIA GeForce RTX 5080 Founders Edition",
+    "detector": "Nvidia NvAPI Illumination",
+    "kind": "generic",
+    "controller": "NVIDIAIlluminationController",
+    "evidence": [
+      "lab"
+    ]
+  }
+]

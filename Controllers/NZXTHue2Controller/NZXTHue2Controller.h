@@ -15,6 +15,7 @@
 #include <vector>
 #include <hidapi.h>
 #include "RGBController.h"
+#include "NZXTHue2Devices.h"
 
 enum
 {
@@ -46,14 +47,6 @@ enum
 };
 
 /*---------------------------------------------------------*\
-| PIDs that need naming distinct from a plain Hue 2         |
-| channel layout - shared with the detector so both         |
-| sides switch on the same values                           |
-\*---------------------------------------------------------*/
-#define NZXT_KRAKEN_X3_SERIES_PID                0x2007
-#define NZXT_KRAKEN_X3_SERIES_RGB_PID            0x2014
-
-/*---------------------------------------------------------*\
 | Bounds for the device-list read-until-response loop.      |
 | Tested against Smart Device V2, required between 100-200  |
 | ms to detect attached devices, so 1000ms was chosen to    |
@@ -82,6 +75,9 @@ enum
     HUE_2_MODE_RAINBOW_FLOW     = 0x0B,     /* Rainbow Flow mode            */
     HUE_2_MODE_SUPER_RAINBOW    = 0x0C,     /* Super Rainbow mode           */
     HUE_2_MODE_RAINBOW_PULSE    = 0x0D,     /* Rainbow Pulse mode           */
+    HUE_2_MODE_TAI_CHI          = 0x0E,     /* Tai Chi mode                 */
+    HUE_2_MODE_WATER_COOLER     = 0x0F,     /* Water Cooler mode            */
+    HUE_2_MODE_LOADING          = 0x10,     /* Loading mode                 */
     HUE_2_NUM_MODES,                        /* Number of Hue 2 modes        */
 
     HUE_2_MODE_DIRECT           = 0xFFFF,   /* Dummy mode ID for direct mode*/
@@ -90,14 +86,17 @@ enum
 class NZXTHue2Controller
 {
 public:
-    NZXTHue2Controller(hid_device* dev_handle, unsigned int rgb_channels, unsigned int fan_channels, const char* path, std::string dev_name, unsigned short dev_pid, bool use_2023_effects = false);
+    NZXTHue2Controller(hid_device* dev_handle, const char* path, unsigned short dev_pid, std::string dev_name);
     ~NZXTHue2Controller();
 
+    unsigned int    GetDeviceIndex();
     std::string     GetFirmwareVersion();
     std::string     GetLocation();
     std::string     GetName();
     unsigned short  GetPID();
+    nzxt_hue2_protocol GetProtocol();
     std::string     GetSerialString();
+    bool            IsDeviceSupported();
 
     unsigned char   GetFanCommand
                         (
@@ -155,7 +154,9 @@ private:
     std::string     location;
     std::string     name;
     unsigned short  pid;
-    bool            use_2023_effects;
+    unsigned int    device_index;
+    unsigned int    packet_size;
+    nzxt_hue2_protocol protocol;
     unsigned int    num_fan_channels;
     unsigned int    num_rgb_channels;
 
@@ -192,5 +193,32 @@ private:
                         unsigned char*  color_data
                         );
 
+    void            SendApply2024Plus
+                        (
+                        unsigned char   channel,
+                        unsigned char   animation,
+                        unsigned char   speed,
+                        bool            direction
+                        );
+
+    void            SendBuffer2024Plus
+                        (
+                        unsigned char   channel,
+                        unsigned char   color_count,
+                        unsigned char*  color_data
+                        );
+
+    void            SendDirect2024Plus
+                        (
+                        unsigned char   channel,
+                        unsigned char   color_count,
+                        unsigned char*  color_data
+                        );
+
     void            SendFirmwareRequest();
+
+    void            SendPacket
+                        (
+                        unsigned char*  usb_buf
+                        );
 };

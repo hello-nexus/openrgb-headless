@@ -1183,6 +1183,7 @@ bool RazerController::SupportsWave()
         case RAZER_NOMMO_CHROMA_PID:
         case RAZER_NOMMO_PRO_PID:
         case RAZER_O11_DYNAMIC_PID:
+        case RAZER_RAPTOR_27_165HZ_PID:
         case RAZER_STRIDER_CHROMA_PID:
         case RAZER_THUNDERBOLT_4_DOCK_CHROMA_PID:
         case RAZER_THUNDERBOLT_5_DOCK_CHROMA_PID:
@@ -1737,8 +1738,8 @@ std::string RazerController::razer_get_firmware()
     struct razer_report response_report         = razer_create_response();
 
     /*---------------------------------------------------------*\
-    | The wireless ARGB controller replies later than the fixed |
-    | read below, so wait for the reply to this command         |
+    | The wireless ARGB controller replies later than a single  |
+    | query waits, so wait for the reply to this command        |
     \*---------------------------------------------------------*/
     if(dev_pid == RAZER_CHROMA_WIRELESS_ARGB_CONTROLLER_PID)
     {
@@ -1749,13 +1750,11 @@ std::string RazerController::razer_get_firmware()
     }
     else
     {
-        std::this_thread::sleep_for(2ms);
-
-        if(razer_usb_send(&report) >= 0)
-        {
-            std::this_thread::sleep_for(5ms);
-            razer_usb_receive(&response_report);
-        }
+        /*-------------------------------------------------------------*\
+        | Devices behind a receiver answer busy first, so wait for the  |
+        | final response. On failure, the last response is used.        |
+        \*-------------------------------------------------------------*/
+        razer_usb_query(&report, &response_report);
     }
 
     firmware_string = "v" + std::to_string(response_report.arguments[0]) + "." + std::to_string(response_report.arguments[1]);
@@ -1775,8 +1774,8 @@ std::string RazerController::razer_get_serial(bool* replied)
     struct razer_report response_report     = razer_create_response();
 
     /*---------------------------------------------------------*\
-    | The wireless ARGB controller replies later than the fixed |
-    | read below, which returned a blank serial or another      |
+    | The wireless ARGB controller replies later than a single  |
+    | query waits, which returns a blank serial or another      |
     | command's reply, so wait for the reply to this command    |
     \*---------------------------------------------------------*/
     if(dev_pid == RAZER_CHROMA_WIRELESS_ARGB_CONTROLLER_PID)
@@ -1795,13 +1794,11 @@ std::string RazerController::razer_get_serial(bool* replied)
     }
     else
     {
-        std::this_thread::sleep_for(2ms);
-
-        if(razer_usb_send(&report) >= 0)
-        {
-            std::this_thread::sleep_for(5ms);
-            razer_usb_receive(&response_report);
-        }
+        /*-------------------------------------------------------------*\
+        | Devices behind a receiver answer busy first, so wait for the  |
+        | final response. On failure, the last response is used.        |
+        \*-------------------------------------------------------------*/
+        razer_usb_query(&report, &response_report);
     }
 
     memcpy(&serial_string[0], &response_report.arguments[0], 22);

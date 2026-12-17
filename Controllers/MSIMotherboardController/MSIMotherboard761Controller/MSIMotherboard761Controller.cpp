@@ -32,6 +32,39 @@
 | firmware fallback or another writer gets repaired         |
 \*---------------------------------------------------------*/
 static const std::chrono::milliseconds kKeepaliveMs(1000);
+static const double kTimingLogWindowSeconds     = 5.0;
+static const unsigned int kInitialTimingWindows = 3;
+static const unsigned int kMaxAnomalyBackoff    = 64;
+static const double kAnomalyUpdateMs            = 500.0;
+
+static std::chrono::steady_clock::time_point DefaultSteadyClock()
+{
+    return(std::chrono::steady_clock::now());
+}
+
+static double ElapsedMs(std::chrono::steady_clock::time_point start, std::chrono::steady_clock::time_point end)
+{
+    return(std::chrono::duration<double, std::milli>(end - start).count());
+}
+
+static const char* msi_zone_label(MSI_ZONE zone)
+{
+    switch(zone)
+    {
+    case MSI_ZONE_JAF:      return "JAF";
+    case MSI_ZONE_JARGB_1:  return "JARGB1";
+    case MSI_ZONE_JARGB_2:  return "JARGB2";
+    case MSI_ZONE_JARGB_3:  return "JARGB3";
+    case MSI_ZONE_J_PIPE_1: return "JPIPE1";
+    case MSI_ZONE_J_PIPE_2: return "JPIPE2";
+    case MSI_ZONE_J_PIPE_3: return "JPIPE3";
+    case MSI_ZONE_J_PIPE_4: return "JPIPE4";
+    case MSI_ZONE_J_PIPE_5: return "JPIPE5";
+    case MSI_ZONE_J_RGB_1:  return "JRGB1";
+    case MSI_ZONE_J_RGB_2:  return "JRGB2";
+    default:                return "UNKNOWN";
+    }
+}
 
 struct mystic_light_761_config
 {
@@ -96,6 +129,17 @@ static const std::vector<MSI_ZONE> zone_set4 =
     MSI_ZONE_J_PIPE_3,
 };
 
+/*---------------------------------------------------------*\
+| MS-7E56 boards expose JARGB headers only and have no JAF |
+| header (setup readback leaves the JAF row zeroed).       |
+\*---------------------------------------------------------*/
+static const std::vector<MSI_ZONE> zone_set_no_jaf =
+{
+    MSI_ZONE_JARGB_1,
+    MSI_ZONE_JARGB_2,
+    MSI_ZONE_JARGB_3,
+};
+
 static const std::string board_names[] =
 {
     "MSI MAG X870 TOMAHAWK WIFI (MS-7E51)",
@@ -138,7 +182,13 @@ static const std::string board_names[] =
     "MSI MEG X870E GODLIKE (MS-7E48)",
     "MSI MEG X870E GODLIKE MAX (MS-7E48)",
     "MSI B850M GAMING WIFI6E (MS-7E87)",
-    "MSI PRO B850-VC EVO WIFI6E (MS-7E56)"
+    "MSI PRO B850-VC EVO WIFI6E (MS-7E56)",
+    "MSI PRO B840-P WIFI (MS-7E57)",
+    "MSI MEG X870E ACE MAX (MS-7E85)",
+    "MSI B850 GAMING PRO WIFI6E (MS-7E89)",
+    "MSI PRO B860-P WIFI (MS-7E41)",
+    "MSI MAG X870E TOMAHAWK MAX WIFI (MS-7E59)",
+    "MSI MAG B550 TOMAHAWK WIFI (MS-7C91)"
 };
 
 static const mystic_light_761_config board_configs[] =
@@ -154,17 +204,17 @@ static const mystic_light_761_config board_configs[] =
     { &(board_names[8]), 0,  0,  0, 1, &zone_set1,  MSIMotherboard761Controller::DIRECT_MODE_ZONE_BASED },      // MSI Z890 GAMING PLUS WIFI 6E
     { &(board_names[9]), 0,  0,  0, 1, &zone_set1,  MSIMotherboard761Controller::DIRECT_MODE_ZONE_BASED },      // MSI X870E GAMING PLUS WIFI
     { &(board_names[10]), 0,  0,  0, 1, &zone_set1,  MSIMotherboard761Controller::DIRECT_MODE_ZONE_BASED },      // MSI MAG X870E TOMAHAWK WIFI
-    { &(board_names[11]), 0,  0,  0, 1, &zone_set1,  MSIMotherboard761Controller::DIRECT_MODE_ZONE_BASED },     // MSI PRO B850-P WIFI (MS-7E56)
+    { &(board_names[11]), 0,  0,  0, 1, &zone_set_no_jaf, MSIMotherboard761Controller::DIRECT_MODE_ZONE_BASED },   // MSI PRO B850-P WIFI (MS-7E56)
     { &(board_names[12]), 0,  0,  0, 1, &zone_set1,  MSIMotherboard761Controller::DIRECT_MODE_ZONE_BASED },     // MSI B850M GAMING PLUS WIFI
     { &(board_names[13]), 0,  0,  0, 1, &zone_set1,  MSIMotherboard761Controller::DIRECT_MODE_ZONE_BASED },     // MSI PRO X870E-P WIFI
     { &(board_names[14]), 0,  0,  0, 1, &zone_set1,  MSIMotherboard761Controller::DIRECT_MODE_ZONE_BASED },     // MSI MPG X870I EDGE TI EVO WIFI (MS-7E50)
-    { &(board_names[15]), 0,  0,  0, 1, &zone_set1,  MSIMotherboard761Controller::DIRECT_MODE_ZONE_BASED },     // MSI B850 GAMING PLUS WIFI (MS-7E56)
+    { &(board_names[15]), 0,  0,  0, 1, &zone_set_no_jaf, MSIMotherboard761Controller::DIRECT_MODE_ZONE_BASED },   // MSI B850 GAMING PLUS WIFI (MS-7E56)
     { &(board_names[16]), 0,  0,  0, 1, &zone_set1,  MSIMotherboard761Controller::DIRECT_MODE_ZONE_BASED },     // MSI PRO X870-P WIFI
     { &(board_names[17]), 0,  10, 0, 1, &zone_set2,  MSIMotherboard761Controller::DIRECT_MODE_ZONE_BASED },     // MSI MPG X870E EDGE TI WIFI
     { &(board_names[18]), 0,  0,  0, 1, &zone_set1,  MSIMotherboard761Controller::DIRECT_MODE_ZONE_BASED },     // MSI MAG B850 TOMAHAWK MAX WIFI
     { &(board_names[19]), 0,  0,  0, 1, &zone_set1,  MSIMotherboard761Controller::DIRECT_MODE_ZONE_BASED },     // MSI PRO B850M-P WIFI (MS-7E71)
     { &(board_names[20]), 0,  0,  0, 1, &zone_set1,  MSIMotherboard761Controller::DIRECT_MODE_ZONE_BASED },     // MSI MAG Z890 TOMAHAWK WIFI (MS-7E32)
-    { &(board_names[21]), 0,  0,  0, 1, &zone_set1,  MSIMotherboard761Controller::DIRECT_MODE_ZONE_BASED },     // MSI MPG B850 EDGE TI WIFI (MS-7E62)
+    { &(board_names[21]), 0,  10, 0, 1, &zone_set2,  MSIMotherboard761Controller::DIRECT_MODE_ZONE_BASED },     // MSI MPG B850 EDGE TI WIFI (MS-7E62)
     { &(board_names[22]), 0,  0,  0, 1, &zone_set1,  MSIMotherboard761Controller::DIRECT_MODE_ZONE_BASED },     // MSI PRO B850M-VC WIFI6E (MS-7E71)
     { &(board_names[23]), 0,  0,  0, 1, &zone_set1,  MSIMotherboard761Controller::DIRECT_MODE_ZONE_BASED },     // MSI MAG B850 TOMAHAWK WIFI (MS-7E53)
     { &(board_names[24]), 0,  0,  0, 1, &zone_set1,  MSIMotherboard761Controller::DIRECT_MODE_ZONE_BASED },     // MSI MEG Z890 UNIFY-X (MS-7E20)
@@ -183,7 +233,13 @@ static const mystic_light_761_config board_configs[] =
     { &(board_names[37]), 0,  37, 0, 1, &zone_set3,  MSIMotherboard761Controller::DIRECT_MODE_ZONE_BASED },     // MSI MEG X870E GODLIKE (MS-7E48)
     { &(board_names[38]), 0,  37, 0, 1, &zone_set4,  MSIMotherboard761Controller::DIRECT_MODE_ZONE_BASED },     // MSI MEG X870E GODLIKE MAX (MS-7E48)
     { &(board_names[39]), 0,  0,  0, 1, &zone_set1,  MSIMotherboard761Controller::DIRECT_MODE_ZONE_BASED },     // MSI B850M GAMING WIFI6E (MS-7E87)
-    { &(board_names[40]), 0,  0,  0, 1, &zone_set1,  MSIMotherboard761Controller::DIRECT_MODE_ZONE_BASED },     // MSI PRO B850-VC EVO WIFI6E (MS-7E56)
+    { &(board_names[40]), 0,  0,  0, 1, &zone_set_no_jaf, MSIMotherboard761Controller::DIRECT_MODE_ZONE_BASED },   // MSI PRO B850-VC EVO WIFI6E (MS-7E56)
+    { &(board_names[41]), 0,  0,  0, 1, &zone_set1,  MSIMotherboard761Controller::DIRECT_MODE_ZONE_BASED },     // MSI PRO B840-P WIFI (MS-7E57)
+    { &(board_names[42]), 0,  0,  0, 1, &zone_set1,  MSIMotherboard761Controller::DIRECT_MODE_ZONE_BASED },     // MSI MEG X870E ACE MAX (MS-7E85)
+    { &(board_names[43]), 0,  0,  0, 1, &zone_set1,  MSIMotherboard761Controller::DIRECT_MODE_ZONE_BASED },     // MSI B850 GAMING PRO WIFI6E (MS-7E89)
+    { &(board_names[44]), 0,  0,  0, 1, &zone_set1,  MSIMotherboard761Controller::DIRECT_MODE_ZONE_BASED },     // MSI PRO B860-P WIFI (MS-7E41)
+    { &(board_names[45]), 0,  0,  0, 1, &zone_set1,  MSIMotherboard761Controller::DIRECT_MODE_ZONE_BASED },     // MSI MAG X870E TOMAHAWK MAX WIFI (MS-7E59)
+    { &(board_names[46]), 0,  0,  0, 1, &zone_set1,  MSIMotherboard761Controller::DIRECT_MODE_ZONE_BASED },     // MSI MAG B550 TOMAHAWK WIFI (MS-7C91)
 };
 
 enum MSI_ZONE setup_map [] =
@@ -379,6 +435,15 @@ MSIMotherboard761Controller::MSIMotherboard761Controller(hid_device* handle, con
     memset(board_color_set, 0, sizeof(board_color_set));
     memset(board_claimed, 0, sizeof(board_claimed));
 
+    clock_fn                                        = &DefaultSteadyClock;
+    timing_keepalives                               = 0;
+    timing_failures                                 = 0;
+    timing_last_error                               = 0;
+    timing_windows_logged                           = 0;
+    timing_anomaly_stride                           = 1;
+    timing_anomaly_skipped                          = 0;
+    timing_window_start                             = Now();
+
     const mystic_light_761_config * board_config    = nullptr;
     for(std::size_t i = 0; i < NUM_CONFS; i++)
     {
@@ -391,6 +456,7 @@ MSIMotherboard761Controller::MSIMotherboard761Controller(hid_device* handle, con
 
     if(board_config != nullptr)
     {
+        board_name          = *(board_config->name);
         supported_zones     = (std::vector<MSI_ZONE>*) board_config->supported_zones;
         numof_pipe1_leds    = board_config->numof_pipe1_leds;
 
@@ -426,6 +492,14 @@ MSIMotherboard761Controller::MSIMotherboard761Controller(hid_device* handle, con
         /*-------------------------------------------------*\
         | First set everything off                          |
         \*-------------------------------------------------*/
+        if(!IsZoneSupported(MSI_ZONE_JAF))
+        {
+            for(int col = 1; col <= 16; col++)
+            {
+                conf_arr[ARRAY_ROW(MSI_ZONE_JAF, col)] = 0x00;
+            }
+        }
+
         for(int i = 4; i < 17; i++)
         {
             conf_arr[ARRAY_ROW_RAW(i, 1)]  = 0x00;
@@ -480,8 +554,28 @@ MSIMotherboard761Controller::MSIMotherboard761Controller(hid_device* handle, con
             /*---------------------------------------------*\
             | Push config so setting colors works           |
             \*---------------------------------------------*/
+            std::chrono::steady_clock::time_point setup_start = Now();
             int res = hid_send_feature_report(dev, conf_arr, SETUP_ARRAY_SIZE);
+            double setup_ms = ElapsedMs(setup_start, Now());
             LOG_INFO("Sending configuration resulted in %i\n", res);
+
+            std::string zone_list;
+            for(std::size_t i = 0; i < supported_zones->size(); i++)
+            {
+                if(i > 0)
+                {
+                    zone_list.append(",");
+                }
+                zone_list.append(msi_zone_label((*supported_zones)[i]));
+            }
+
+            LOG_WARNING("[MSI761] init: board=%s zones(%u)=[%s] jpipe1_leds=%d setup_ms=%.1f res=%i",
+                        board_name.c_str(),
+                        (unsigned int)supported_zones->size(),
+                        zone_list.c_str(),
+                        numof_pipe1_leds,
+                        setup_ms,
+                        res);
 
             data                        = new FeaturePacket_761;
 
@@ -509,6 +603,10 @@ MSIMotherboard761Controller::MSIMotherboard761Controller(hid_device* handle, con
             init_packet(&data->jargb3);
             init_packet(&data->jpipe1);
             data->jpipe1.packet.hdr2 = numof_pipe1_leds;
+            if(!IsZoneSupported(MSI_ZONE_JAF))
+            {
+                data->jaf.dirty = false;
+            }
         }
 
         /*-------------------------------------------------*\
@@ -606,6 +704,17 @@ bool MSIMotherboard761Controller::ReadSettings()
     return (hid_get_feature_report(dev, buffer, 500)) > 0 ;
 }
 
+void MSIMotherboard761Controller::SetClockForTesting(ClockFn fn)
+{
+    clock_fn            = (fn != nullptr) ? fn : &DefaultSteadyClock;
+    timing_window_start = Now();
+}
+
+std::chrono::steady_clock::time_point MSIMotherboard761Controller::Now() const
+{
+    return(clock_fn());
+}
+
 bool MSIMotherboard761Controller::Update
     (
     bool /*save*/
@@ -613,7 +722,12 @@ bool MSIMotherboard761Controller::Update
 {
     bool flag = true;
     FeaturePacket_Zone_761* packets[] = { &data->jaf, &data->jargb1, &data->jargb2, &data->jargb3, &data->jpipe1 };
-    std::chrono::steady_clock::time_point now = std::chrono::steady_clock::now();
+    std::chrono::steady_clock::time_point now = Now();
+
+    if(timing_update.count == 0)
+    {
+        timing_window_start = now;
+    }
 
     SendConfiguration();
     SendBoardRows(now);
@@ -627,7 +741,8 @@ bool MSIMotherboard761Controller::Update
 
     for(unsigned int i = 0; i < sizeof(packets) / sizeof(packets[0]); i++)
     {
-        bool unused = (packets[i]->zone == MSI_ZONE_J_PIPE_1) && (numof_pipe1_leds == 0);
+        bool unused = !IsZoneSupported(packets[i]->zone)
+                   || ((packets[i]->zone == MSI_ZONE_J_PIPE_1) && (numof_pipe1_leds == 0));
 
         if(!unused && !packets[i]->dirty && ((now - last_sent[i]) >= kKeepaliveMs)
         && ((keepalive_index == -1) || (last_sent[i] < last_sent[keepalive_index])))
@@ -646,18 +761,32 @@ bool MSIMotherboard761Controller::Update
     {
         FeaturePacket_Zone_761* packet = packets[i];
 
-        if((packet->zone == MSI_ZONE_J_PIPE_1) && (numof_pipe1_leds == 0))
+        if(!IsZoneSupported(packet->zone)
+        || ((packet->zone == MSI_ZONE_J_PIPE_1) && (numof_pipe1_leds == 0)))
         {
             continue;
         }
 
-        if(!packet->dirty && ((int)i != keepalive_index))
+        bool is_keepalive = !packet->dirty && ((int)i == keepalive_index);
+
+        if(!packet->dirty && !is_keepalive)
         {
             continue;
         }
 
-        if(hid_send_feature_report(dev, GET_CHAR_PTR_REF(packet->packet), sizeof(FeaturePacket_PerLED_761)) < 0)
+        std::chrono::steady_clock::time_point send_start = Now();
+        int res = hid_send_feature_report(dev, GET_CHAR_PTR_REF(packet->packet), sizeof(FeaturePacket_PerLED_761));
+        timing_header[i].Add(ElapsedMs(send_start, Now()));
+
+        if(is_keepalive)
         {
+            timing_keepalives++;
+        }
+
+        if(res < 0)
+        {
+            timing_failures++;
+            timing_last_error = res;
             flag = false;
         }
         else
@@ -667,7 +796,108 @@ bool MSIMotherboard761Controller::Update
         }
     }
 
+    timing_update.Add(ElapsedMs(now, Now()));
+    LogWriteTiming();
+
     return flag;
+}
+
+/*---------------------------------------------------------*\
+| Bounded per-header write timing summary at LOG_WARNING so |
+| it appears in default support bundles without flooding    |
+| steady-state logs: logs the initial startup/mode-change   |
+| windows, then only when a write fails or latency spikes.  |
+\*---------------------------------------------------------*/
+void MSIMotherboard761Controller::LogWriteTiming()
+{
+    std::chrono::steady_clock::time_point now = Now();
+    double window_s = std::chrono::duration<double>(now - timing_window_start).count();
+
+    if(window_s < kTimingLogWindowSeconds)
+    {
+        return;
+    }
+
+    bool is_anomaly = (timing_failures > 0) || (timing_update.max_ms >= kAnomalyUpdateMs);
+    bool should_log = false;
+
+    if(timing_windows_logged < kInitialTimingWindows)
+    {
+        should_log = true;
+        timing_windows_logged++;
+        if(!is_anomaly)
+        {
+            timing_anomaly_stride  = 1;
+            timing_anomaly_skipped = 0;
+        }
+    }
+    else if(is_anomaly)
+    {
+        if(timing_anomaly_skipped == 0)
+        {
+            should_log             = true;
+            timing_anomaly_skipped = timing_anomaly_stride;
+            if(timing_anomaly_stride < kMaxAnomalyBackoff)
+            {
+                timing_anomaly_stride *= 2;
+            }
+        }
+        else
+        {
+            timing_anomaly_skipped--;
+        }
+    }
+    else
+    {
+        timing_anomaly_stride  = 1;
+        timing_anomaly_skipped = 0;
+    }
+
+    if(should_log)
+    {
+        static const char* const kHeaderNames[5] = { "jaf", "jargb1", "jargb2", "jargb3", "jpipe1" };
+        const FeaturePacket_Zone_761* packets[5] = { &data->jaf, &data->jargb1, &data->jargb2, &data->jargb3, &data->jpipe1 };
+        std::string headers;
+        char entry[64];
+
+        for(unsigned int i = 0; i < 5; i++)
+        {
+            if(!IsZoneSupported(packets[i]->zone)
+            || ((packets[i]->zone == MSI_ZONE_J_PIPE_1) && (numof_pipe1_leds == 0)))
+            {
+                continue;
+            }
+            snprintf(entry, sizeof(entry), " %s=%u(%.1fms,%uLED)",
+                     kHeaderNames[i],
+                     timing_header[i].count,
+                     timing_header[i].Avg(),
+                     (unsigned int)packets[i]->packet.hdr2);
+            headers.append(entry);
+        }
+
+        LOG_WARNING("[MSI761] timing: board=%s updates=%u/%.1fs (%.1f/s) DeviceUpdateLEDs_ms=%.1f/%.1f/%.1f keepalives=%u failures=%u(last=%d)%s",
+                    board_name.c_str(),
+                    timing_update.count,
+                    window_s,
+                    timing_update.count / window_s,
+                    timing_update.min_ms,
+                    timing_update.Avg(),
+                    timing_update.max_ms,
+                    timing_keepalives,
+                    timing_failures,
+                    timing_last_error,
+                    headers.c_str());
+    }
+
+    timing_update = MSI761WriteStat();
+    for(unsigned int i = 0; i < 5; i++)
+    {
+        timing_header[i] = MSI761WriteStat();
+    }
+    timing_keepalives   = 0;
+    timing_failures     = 0;
+    timing_last_error   = 0;
+    timing_window_start = now;
 }
 
 void MSIMotherboard761Controller::SetZoneColor
@@ -720,6 +950,11 @@ void MSIMotherboard761Controller::SetLedColor
             SetBoardZoneColor(zone, red, grn, blu);
             return;
         }
+    }
+
+    if(!IsZoneSupported(zone))
+    {
+        return;
     }
 
     FeaturePacket_Zone_761 * ptr = nullptr;
@@ -869,7 +1104,7 @@ void MSIMotherboard761Controller::SetZoneLEDCount
 {
     FeaturePacket_Zone_761* packet = nullptr;
 
-    if(!dev)
+    if(!dev || !IsZoneSupported(zone))
     {
         return;
     }
@@ -1068,6 +1303,9 @@ void MSIMotherboard761Controller::SetDirectMode
     )
 {
     SelectPerLedProtocol();
+    timing_windows_logged  = 0;
+    timing_anomaly_stride  = 1;
+    timing_anomaly_skipped = 0;
 
     /*-----------------------------------------------------*\
     | Resend every header on the first update after a mode  |
@@ -1083,11 +1321,20 @@ void MSIMotherboard761Controller::MarkAllDirty()
         return;
     }
 
-    data->jaf.dirty    = true;
-    data->jargb1.dirty = true;
-    data->jargb2.dirty = true;
-    data->jargb3.dirty = true;
-    data->jpipe1.dirty = true;
+    data->jaf.dirty    = IsZoneSupported(MSI_ZONE_JAF);
+    data->jargb1.dirty = IsZoneSupported(MSI_ZONE_JARGB_1);
+    data->jargb2.dirty = IsZoneSupported(MSI_ZONE_JARGB_2);
+    data->jargb3.dirty = IsZoneSupported(MSI_ZONE_JARGB_3);
+    data->jpipe1.dirty = IsZoneSupported(MSI_ZONE_J_PIPE_1) && (numof_pipe1_leds > 0);
+}
+
+bool MSIMotherboard761Controller::IsZoneSupported
+    (
+    MSI_ZONE zone
+    ) const
+{
+    return (supported_zones != nullptr)
+        && (std::find(supported_zones->begin(), supported_zones->end(), zone) != supported_zones->end());
 }
 
 bool MSIMotherboard761Controller::IsDirectModeActive()
