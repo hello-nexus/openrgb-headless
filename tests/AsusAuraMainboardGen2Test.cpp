@@ -10,6 +10,7 @@
 |                                                           |
 |   Build from the repository root:                         |
 |     c++ -std=c++17 -I. -IRGBController                    |
+|       -Idependencies/json                                 |
 |       -IControllers/AsusAuraUSBController/                |
 |        AsusAuraUSBController -I<hidapi include>           |
 |       tests/AsusAuraMainboardGen2Test.cpp                 |
@@ -51,10 +52,43 @@ static std::vector<Packet>  writes;
 static unsigned char        table_reply[60];
 static unsigned char        last_request;
 
+/*---------------------------------------------------------*\
+| Board state: Gen2 headers show the stored rainbow until   |
+| EC 38 01 01 then EC 38 00 01 arrive, and a reset clears   |
+| the enable                                                |
+\*---------------------------------------------------------*/
+static bool                 gen2_enable_armed;
+static bool                 gen2_enabled;
+static bool                 gen2_header_left_rainbow;
+
+static void BoardReset()
+{
+    gen2_enable_armed        = false;
+    gen2_enabled             = false;
+    gen2_header_left_rainbow = false;
+}
+
 int hid_write(hid_device*, const unsigned char* data, size_t length)
 {
     writes.push_back(Packet(data, data + length));
     last_request = data[1];
+
+    if(data[1] == 0x38 && data[3] == 0x01)
+    {
+        if(data[2] == 0x01)
+        {
+            gen2_enable_armed = true;
+        }
+        else if(data[2] == 0x00 && gen2_enable_armed)
+        {
+            gen2_enabled = true;
+        }
+    }
+    else if(data[1] == 0x35 && data[2] >= 0x10 && gen2_enabled)
+    {
+        gen2_header_left_rainbow = true;
+    }
+
     return((int)length);
 }
 
@@ -278,6 +312,33 @@ static void TestGen2Header()
 
     delete ctrl;
 }
+
+/*---------------------------------------------------------*\
+| Board reset (wake, power loss): the Gen2 header falls     |
+| back to its stored rainbow, and the next mode update      |
+| re-enables it before its effect packet                    |
+\*---------------------------------------------------------*/
+static void TestGen2EnableAfterReset()
+{
+    writes.clear();
+    BoardReset();
+    SetTable(0x02);
+
+    AuraMainboardController* ctrl = new AuraMainboardController(nullptr, "test", "Gen2 board");
+
+    ctrl->SetMode(2, AURA_MODE_DIRECT, 0, 0, 0);
+    CHECK(gen2_header_left_rainbow);
+
+    BoardReset();
+
+    writes.clear();
+    ctrl->SetMode(2, AURA_MODE_DIRECT, 0, 0, 0);
+    CHECK(gen2_enabled);
+    CHECK(gen2_header_left_rainbow);
+    CHECK(writes == std::vector<Packet>({ENABLE_ON, ENABLE_OFF, Pkt({0xEC, 0x35, 0x11, 0x00, 0x00, 0xFF})}));
+
+    delete ctrl;
+}
 #endif
 
 int main()
@@ -287,6 +348,7 @@ int main()
 #ifndef GEN1_ONLY
     TestGen2Header();
     TestGen2Polymo();
+    TestGen2EnableAfterReset();
 #endif
 
     printf("%s (%d failures)\n", failures ? "FAILED" : "PASSED", failures);
