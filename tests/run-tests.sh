@@ -167,6 +167,18 @@ run_test GigabyteCastor3LightingTest \
     "$REPO_ROOT/tests/GigabyteCastor3LightingTest.cpp" \
     $HEADLESS_OBJS $LIBS
 
+# 11. AsusAuraMainboardGen2Test (standalone, hid_* stubbed in the test)
+run_test AsusAuraMainboardGen2Test \
+    "$CXX" -std=c++17 -Wall -Wextra \
+    -I "$REPO_ROOT" \
+    -I "$REPO_ROOT/RGBController" \
+    -I "$REPO_ROOT/dependencies/json" \
+    -I "$REPO_ROOT/dependencies/hidapi-win/include" \
+    -I "$REPO_ROOT/Controllers/AsusAuraUSBController/AsusAuraUSBController" \
+    "$REPO_ROOT/tests/AsusAuraMainboardGen2Test.cpp" \
+    "$REPO_ROOT/Controllers/AsusAuraUSBController/AsusAuraUSBController/AsusAuraUSBController.cpp" \
+    "$REPO_ROOT/Controllers/AsusAuraUSBController/AsusAuraUSBController/AsusAuraMainboardController.cpp"
+
 # Ensure every tests/*.cpp file is either run above or explicitly listed in EXCLUDED_TESTS.
 for test_src in "$REPO_ROOT"/tests/*.cpp; do
     [ -f "$test_src" ] || continue
