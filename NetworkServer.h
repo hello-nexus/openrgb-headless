@@ -149,6 +149,7 @@ public:
     /*-----------------------------------------------------*\
     | Server Configuration functions                        |
     \*-----------------------------------------------------*/
+    void                                SetAuthToken(std::string new_token);
     void                                SetHost(std::string host);
     void                                SetLegacyWorkaroundEnable(bool enable);
     void                                SetName(std::string new_name);

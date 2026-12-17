@@ -524,6 +524,7 @@ void NetworkServer::SignalLogManagerLoggedEntry(LogMessage& logged_entry)
         \*-------------------------------------------------*/
         for(unsigned int client_idx = 0; client_idx < ServerClients.size(); client_idx++)
         {
+            if(!IsClientAuthenticated(ServerClients[client_idx])) continue;
             if(ServerClients[client_idx]->client_is_local_client
             && (ServerClients[client_idx]->client_protocol_version >= 6)
             && (ServerClients[client_idx]->client_flags & NET_CLIENT_FLAG_SUPPORTS_LOGMANAGER))
@@ -591,6 +592,14 @@ void NetworkServer::RegisterServerListeningChangeCallback(NetServerCallback new_
 /*---------------------------------------------------------*\
 | Server Configuration functions                            |
 \*---------------------------------------------------------*/
+void NetworkServer::SetAuthToken(std::string new_token)
+{
+    if(server_online == false)
+    {
+        auth_token = std::move(new_token);
+    }
+}
+
 void NetworkServer::SetHost(std::string new_host)
 {
     if(server_online == false)
@@ -1028,6 +1037,7 @@ void NetworkServer::SignalActiveProfileChanged()
         \*-------------------------------------------------*/
         for(unsigned int client_idx = 0; client_idx < ServerClients.size(); client_idx++)
         {
+            if(!IsClientAuthenticated(ServerClients[client_idx])) continue;
             if((ServerClients[client_idx]->client_protocol_version >= 6) && (ServerClients[client_idx]->client_flags & NET_CLIENT_FLAG_SUPPORTS_PROFILEMANAGER))
             {
                 SendRequest_ProfileManager_ActiveProfileChanged(ServerClients[client_idx], active_profile);
@@ -1124,6 +1134,7 @@ void NetworkServer::SignalProfileListUpdated()
         \*-------------------------------------------------*/
         for(unsigned int client_idx = 0; client_idx < ServerClients.size(); client_idx++)
         {
+            if(!IsClientAuthenticated(ServerClients[client_idx])) continue;
             if((ServerClients[client_idx]->client_protocol_version >= 6) && (ServerClients[client_idx]->client_flags & NET_CLIENT_FLAG_SUPPORTS_PROFILEMANAGER))
             {
                 SendRequest_ProfileManager_ProfileListChanged(ServerClients[client_idx], profile_list_description);
@@ -1547,6 +1558,21 @@ void NetworkServer::ListenThreadFunction(NetworkClientInfo* client_info)
         } while(bytes_read != sizeof(header) - sizeof(header.pkt_magic));
 
         /*-------------------------------------------------*\
+        | When a per-launch auth token is configured,       |
+        | reject non-auth or oversized packets before       |
+        | allocating the payload buffer                     |
+        \*-------------------------------------------------*/
+        if(!auth_token.empty() && !client_info->client_authenticated.load())
+        {
+            const std::size_t max_auth_pkt_size = std::max<std::size_t>(1024, auth_token.size());
+            if((header.pkt_id != NET_PACKET_ID_NEXUS_AUTH) || (header.pkt_size == 0) || (header.pkt_size > max_auth_pkt_size))
+            {
+                LOG_WARNING("[%s] Rejecting unauthenticated client packet %u (size %u) from %s", NETWORKSERVER, header.pkt_id, header.pkt_size, client_info->client_ip.c_str());
+                goto listen_done;
+            }
+        }
+
+        /*-------------------------------------------------*\
         | Header received, now receive the data             |
         \*-------------------------------------------------*/
         bytes_read = 0;
@@ -1568,6 +1594,7 @@ void NetworkServer::ListenThreadFunction(NetworkClientInfo* client_info)
                 if(tmp_bytes_read <= 0)
                 {
                     LOG_ERROR("[%s] recv_select failed receiving data, closing listener", NETWORKSERVER);
+                    delete[] data;
                     goto listen_done;
                 }
                 bytes_read += tmp_bytes_read;
@@ -1921,6 +1948,17 @@ void NetworkServer::ListenThreadFunction(NetworkClientInfo* client_info)
             case NET_PACKET_ID_NEXUS_GRACEFUL_EXIT:
                 status = ProcessRequest_NexusGracefulExit(client_info, header.pkt_dev_id, header.pkt_size, data);
                 break;
+
+            case NET_PACKET_ID_NEXUS_AUTH:
+                if(auth_token.empty() || VerifyAuthToken(data, header.pkt_size))
+                {
+                    delete[] data;
+                    SendAuthAck(client_info, header.pkt_dev_id, NET_PACKET_STATUS_OK);
+                    continue;
+                }
+                LOG_WARNING("[%s] Rejecting invalid auth packet from %s", NETWORKSERVER, client_info->client_ip.c_str());
+                delete[] data;
+                goto listen_done;
 
             default:
                 status = NET_PACKET_STATUS_ERROR_UNSUPPORTED;
@@ -4374,15 +4412,15 @@ bool NetworkServer::IsClientAuthenticated(const NetworkClientInfo* client_info) 
 
 bool NetworkServer::VerifyAuthToken(const unsigned char* data, unsigned int data_size) const
 {
-    if((data == nullptr) || (data_size != auth_token.size()))
+    if(auth_token.empty() || (data == nullptr) || (data_size != auth_token.size()))
     {
         return(false);
     }
 
-    unsigned char diff = 0;
+    volatile unsigned char diff = 0;
     for(std::size_t i = 0; i < auth_token.size(); i++)
     {
-        diff |= (data[i] ^ static_cast<unsigned char>(auth_token[i]));
+        diff = static_cast<unsigned char>(diff | (data[i] ^ static_cast<unsigned char>(auth_token[i])));
     }
 
     return(diff == 0);
@@ -4933,6 +4971,7 @@ void NetworkServer::SendRequest_ProfileManager_ActiveProfileChanged(std::string 
 
     for(std::size_t client_idx = 0; client_idx < ServerClients.size(); client_idx++)
     {
+        if(!IsClientAuthenticated(ServerClients[client_idx])) continue;
         if((ServerClients[client_idx]->client_protocol_version >= 6) && (ServerClients[client_idx]->client_flags & NET_CLIENT_FLAG_SUPPORTS_PROFILEMANAGER))
         {
             SOCKET client_sock = ServerClients[client_idx]->client_sock;
@@ -4956,6 +4995,7 @@ void NetworkServer::SendRequest_ProfileManager_ProfileAboutToLoad()
 
     for(std::size_t client_idx = 0; client_idx < ServerClients.size(); client_idx++)
     {
+        if(!IsClientAuthenticated(ServerClients[client_idx])) continue;
         if((ServerClients[client_idx]->client_protocol_version >= 6) && (ServerClients[client_idx]->client_flags & NET_CLIENT_FLAG_SUPPORTS_PROFILEMANAGER))
         {
             profile_about_to_load_count++;
@@ -5000,6 +5040,7 @@ void NetworkServer::SendRequest_ProfileManager_ProfileLoaded(std::string profile
 
     for(std::size_t client_idx = 0; client_idx < ServerClients.size(); client_idx++)
     {
+        if(!IsClientAuthenticated(ServerClients[client_idx])) continue;
         if((ServerClients[client_idx]->client_protocol_version >= 6) && (ServerClients[client_idx]->client_flags & NET_CLIENT_FLAG_SUPPORTS_PROFILEMANAGER) && (ServerClients[client_idx]->client_is_local_client))
         {
             SOCKET client_sock = ServerClients[client_idx]->client_sock;

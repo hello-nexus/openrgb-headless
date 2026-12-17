@@ -179,6 +179,13 @@ run_test AsusAuraMainboardGen2Test \
     "$REPO_ROOT/Controllers/AsusAuraUSBController/AsusAuraUSBController/AsusAuraUSBController.cpp" \
     "$REPO_ROOT/Controllers/AsusAuraUSBController/AsusAuraUSBController/AsusAuraMainboardController.cpp"
 
+# 12. NetworkServerAuthTest (headless build objects minus main)
+# shellcheck disable=SC2086
+run_test NetworkServerAuthTest \
+    "$CXX" -std=c++17 -pthread $INCPATH \
+    "$REPO_ROOT/tests/NetworkServerAuthTest.cpp" \
+    $HEADLESS_OBJS $LIBS
+
 # Ensure every tests/*.cpp file is either run above or explicitly listed in EXCLUDED_TESTS.
 for test_src in "$REPO_ROOT"/tests/*.cpp; do
     [ -f "$test_src" ] || continue
