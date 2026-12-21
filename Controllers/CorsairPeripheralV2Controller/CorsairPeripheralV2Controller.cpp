@@ -155,6 +155,7 @@ CorsairPeripheralV2Controller::CorsairPeripheralV2Controller(hid_device* dev_han
             case CORSAIR_K70_PRO_MINI_WIRELESS_B_PID:
             case CORSAIR_K70_PRO_MINI_WIRELESS_W_PID:
             case CORSAIR_K65_MINI_PID:
+            case CORSAIR_K65_PRO_MINI_PID:
                 LOG_INFO("[%s] Lighting endpoint %02X (pinned for PID %04X)",
                          device_name.c_str(), light_ctrl, device_pid);
                 break;

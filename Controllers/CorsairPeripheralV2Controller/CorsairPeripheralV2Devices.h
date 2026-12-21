@@ -80,6 +80,7 @@ typedef struct
 #define CORSAIR_K60_RGB_PRO_TKL_B_PID               0x1BC7
 #define CORSAIR_K60_RGB_PRO_TKL_W_PID               0x1BED
 #define CORSAIR_K65_MINI_PID                        0x1BAF
+#define CORSAIR_K65_PRO_MINI_PID                    0x1BD7
 #define CORSAIR_K70_CORE_RGB_PID                    0x1BFD
 #define CORSAIR_K70_CORE_RGB_TKL_PID                0x2B01
 #define CORSAIR_K70_PRO_MINI_WIRELESS_B_PID         0x1BB6

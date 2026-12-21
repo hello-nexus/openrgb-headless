@@ -141,6 +141,33 @@ keyboard_keymap_overlay_values corsair_K65_mini_layout
     }
 };
 
+keyboard_keymap_overlay_values corsair_K65_pro_mini_layout
+{
+    KEYBOARD_SIZE::KEYBOARD_SIZE_SIXTY,
+    {
+        corsair_sixty_values,
+        {
+            /* Add more regional layout fixes here */
+        }
+    },
+    {
+        /*-------------------------------------------------------------------------------------------------------------------------------------*\
+        | Edit Keys                                                                                                                             |
+        |   Zone,   Row,    Column,     Value,      Name,                       Alternate Name,             OpCode                              |
+        \*-------------------------------------------------------------------------------------------------------------------------------------*/
+        {   0,      0,       0,         41,         KEY_EN_ESCAPE,              KEY_EN_UNUSED,              KEYBOARD_OPCODE_SWAP_ONLY,          },  // Replace ` with Esc
+        {   0,      0,      14,         128,        "Logo Key",                 KEY_EN_UNUSED,              KEYBOARD_OPCODE_SWAP_ONLY,          },  // Corsair logo key above Delete
+        {   0,      1,      14,         76,         KEY_EN_DELETE,              KEY_EN_UNUSED,              KEYBOARD_OPCODE_SWAP_ONLY,          },  // Insert Delete
+        {   0,      2,      14,         75,         KEY_EN_PAGE_UP,             KEY_EN_UNUSED,              KEYBOARD_OPCODE_SWAP_ONLY,          },  // Insert Page Up
+        {   0,      3,      12,         110,        KEY_EN_RIGHT_SHIFT,         KEY_EN_UNUSED,              KEYBOARD_OPCODE_SWAP_ONLY,          },  // Short Right Shift
+        {   0,      3,      13,         82,         KEY_EN_UP_ARROW,            KEY_EN_UNUSED,              KEYBOARD_OPCODE_SWAP_ONLY,          },  // Up Arrow replaces the 60% Right Shift slot
+        {   0,      3,      14,         78,         KEY_EN_PAGE_DOWN,           KEY_EN_UNUSED,              KEYBOARD_OPCODE_SWAP_ONLY,          },  // Insert Page Down
+        {   0,      4,      12,         80,         KEY_EN_LEFT_ARROW,          KEY_EN_UNUSED,              KEYBOARD_OPCODE_SWAP_ONLY,          },  // Left Arrow replaces Menu
+        {   0,      4,      13,         81,         KEY_EN_DOWN_ARROW,          KEY_EN_UNUSED,              KEYBOARD_OPCODE_SWAP_ONLY,          },  // Down Arrow replaces Right Ctrl
+        {   0,      4,      14,         79,         KEY_EN_RIGHT_ARROW,         KEY_EN_UNUSED,              KEYBOARD_OPCODE_INSERT_SHIFT_RIGHT, },  // SWAP_ONLY cannot append after the last key
+    }
+};
+
 keyboard_keymap_overlay_values corsair_k70_layout
 {
     KEYBOARD_SIZE::KEYBOARD_SIZE_FULL,
@@ -1092,6 +1119,40 @@ static const corsair_v2_device k65_mini_device =
     &corsair_K65_mini_layout,
     0x6E,
     1025
+};
+
+/*-------------------------------------------------------------*\
+|  Corsair K65 PRO MINI 1B1C:1BD7                               |
+|                                                               |
+|  Zone "Keyboard"                                              |
+|       Matrix                                                  |
+|       5 Rows, 15 Columns                                      |
+\*-------------------------------------------------------------*/
+static const corsair_v2_zone k65_pro_mini_zone =
+{
+    ZONE_EN_KEYBOARD,
+    ZONE_TYPE_MATRIX,
+    5,
+    15
+};
+
+static const corsair_v2_device k65_pro_mini_device =
+{
+    CORSAIR_K65_PRO_MINI_PID,
+    DEVICE_TYPE_KEYBOARD,
+    5,
+    15,
+    {
+        &k65_pro_mini_zone,
+        nullptr,
+        nullptr,
+        nullptr,
+        nullptr,
+        nullptr
+    },
+    &corsair_K65_pro_mini_layout,
+    0x5F,
+    129
 };
 
 /*-------------------------------------------------------------*\
@@ -2069,6 +2130,7 @@ const corsair_v2_device* corsair_v2_device_list_data[] =
     &k60_rgb_pro_tkl_device_b,
     &k60_rgb_pro_tkl_device_w,
     &k65_mini_device,
+    &k65_pro_mini_device,
     &k70_core_rgb_device,
     &k70_core_rgb_tkl_device,
     &k70_pro_mini_wireless_black_device,
