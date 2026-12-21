@@ -156,12 +156,14 @@ keyboard_keymap_overlay_values corsair_K65_pro_mini_layout
         |   Zone,   Row,    Column,     Value,      Name,                       Alternate Name,             OpCode                              |
         \*-------------------------------------------------------------------------------------------------------------------------------------*/
         {   0,      0,       0,         41,         KEY_EN_ESCAPE,              KEY_EN_UNUSED,              KEYBOARD_OPCODE_SWAP_ONLY,          },  // Replace ` with Esc
-        {   0,      0,      14,         128,        "Logo Key",                 KEY_EN_UNUSED,              KEYBOARD_OPCODE_SWAP_ONLY,          },  // Corsair logo key above Delete
+        {   0,      0,      14,         129,        "Logo Key",                 KEY_EN_UNUSED,              KEYBOARD_OPCODE_SWAP_ONLY,          },  // Corsair logo key above Delete
         {   0,      1,      14,         76,         KEY_EN_DELETE,              KEY_EN_UNUSED,              KEYBOARD_OPCODE_SWAP_ONLY,          },  // Insert Delete
         {   0,      2,      14,         75,         KEY_EN_PAGE_UP,             KEY_EN_UNUSED,              KEYBOARD_OPCODE_SWAP_ONLY,          },  // Insert Page Up
         {   0,      3,      12,         110,        KEY_EN_RIGHT_SHIFT,         KEY_EN_UNUSED,              KEYBOARD_OPCODE_SWAP_ONLY,          },  // Short Right Shift
         {   0,      3,      13,         82,         KEY_EN_UP_ARROW,            KEY_EN_UNUSED,              KEYBOARD_OPCODE_SWAP_ONLY,          },  // Up Arrow replaces the 60% Right Shift slot
         {   0,      3,      14,         78,         KEY_EN_PAGE_DOWN,           KEY_EN_UNUSED,              KEYBOARD_OPCODE_SWAP_ONLY,          },  // Insert Page Down
+        {   0,      4,       5,         0,          KEY_EN_SPACE,               KEY_EN_UNUSED,              KEYBOARD_OPCODE_SWAP_ONLY,          },  // Spacebar Left LED
+        {   0,      4,       7,         1,          KEY_EN_SPACE,               KEY_EN_UNUSED,              KEYBOARD_OPCODE_SWAP_ONLY,          },  // Spacebar Right LED
         {   0,      4,      12,         80,         KEY_EN_LEFT_ARROW,          KEY_EN_UNUSED,              KEYBOARD_OPCODE_SWAP_ONLY,          },  // Left Arrow replaces Menu
         {   0,      4,      13,         81,         KEY_EN_DOWN_ARROW,          KEY_EN_UNUSED,              KEYBOARD_OPCODE_SWAP_ONLY,          },  // Down Arrow replaces Right Ctrl
         {   0,      4,      14,         79,         KEY_EN_RIGHT_ARROW,         KEY_EN_UNUSED,              KEYBOARD_OPCODE_INSERT_SHIFT_RIGHT, },  // SWAP_ONLY cannot append after the last key
