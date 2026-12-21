@@ -146,9 +146,8 @@ DetectedControllers DetectRoyuanLegacyKeyboardControllers(hid_device_info* info,
 
 /*---------------------------------------------------------*\
 | 3151:4015 is shared by the Attack Shark K86 and the Akko  |
-| 5075B Plus. The K86 detector skips the other board by its |
-| product string, before opening it. No product string      |
-| means a K86 as before                                     |
+| 5075B Plus. The K86 detector skips the Akko by its        |
+| product string                                            |
 \*---------------------------------------------------------*/
 DetectedControllers DetectRoyuanK86KeyboardControllers(hid_device_info* info, const std::string& name)
 {
