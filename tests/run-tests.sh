@@ -267,6 +267,29 @@ run_test SPDPageResetTest \
     "$REPO_ROOT/i2c_smbus/i2c_smbus.cpp" \
     $SPD_LINUX_SRCS
 
+# 19. RoyuanK86DetectTest (standalone, hid_*, LogManager and DetectionManager stubbed in the test)
+run_test RoyuanK86DetectTest \
+    "$CXX" -std=c++17 -pthread -Wall -Wextra \
+    -I "$REPO_ROOT" \
+    -I "$REPO_ROOT/RGBController" \
+    -I "$REPO_ROOT/i2c_smbus" \
+    -I "$REPO_ROOT/pci_ids" \
+    -I "$REPO_ROOT/hidapi_wrapper" \
+    -I "$REPO_ROOT/SPDAccessor" \
+    -I "$REPO_ROOT/serial_port" \
+    -I "$REPO_ROOT/dependencies/json" \
+    -I "$REPO_ROOT/dependencies/hidapi-win/include" \
+    -I "$REPO_ROOT/Controllers/RoyuanKeyboardController" \
+    -I "$REPO_ROOT/Controllers/RoyuanKeyboardController/AkkoKeyboardController" \
+    -I "$REPO_ROOT/Controllers/RoyuanKeyboardController/EpomakerController" \
+    -I "$REPO_ROOT/Controllers/RoyuanKeyboardController/SkyloongKeyboardController" \
+    "$REPO_ROOT/tests/RoyuanK86DetectTest.cpp" \
+    "$REPO_ROOT"/Controllers/RoyuanKeyboardController/*.cpp \
+    "$REPO_ROOT"/Controllers/RoyuanKeyboardController/*/*.cpp \
+    "$REPO_ROOT/RGBController/RGBController.cpp" \
+    "$REPO_ROOT/RGBController/RGBControllerKeyNames.cpp" \
+    "$REPO_ROOT/StringUtils.cpp"
+
 # Ensure every tests/*.cpp file is either run above or explicitly listed in EXCLUDED_TESTS.
 for test_src in "$REPO_ROOT"/tests/*.cpp; do
     [ -f "$test_src" ] || continue
