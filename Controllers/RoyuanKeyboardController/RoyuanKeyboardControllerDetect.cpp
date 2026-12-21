@@ -11,10 +11,12 @@
 #include <hidapi.h>
 #include "DetectionManager.h"
 #include "EpomakerController.h"
+#include "LogManager.h"
 #include "RGBController_AkkoKeyboard.h"
 #include "RGBController_EpomakerController.h"
 #include "RGBController_SkyloongGK68HEPro.h"
 #include "RoyuanKeyboardController.h"
+#include "StringUtils.h"
 
 #define ROYUAN_KEYBOARD_VID                         0x3151
 
@@ -142,10 +144,27 @@ DetectedControllers DetectRoyuanLegacyKeyboardControllers(hid_device_info* info,
     return(detected_controllers);
 }
 
+/*---------------------------------------------------------*\
+| 3151:4015 is shared by the Attack Shark K86 and the Akko  |
+| 5075B Plus. The K86 detector skips the other board by its |
+| product string, before opening it. No product string      |
+| means a K86 as before                                     |
+\*---------------------------------------------------------*/
+DetectedControllers DetectRoyuanK86KeyboardControllers(hid_device_info* info, const std::string& name)
+{
+    if(info->product_string != nullptr && wcsstr(info->product_string, L"Akko") != nullptr)
+    {
+        LOG_WARNING("[ROYUAN]: Not controlling %s (3151:4015), it is not an Attack Shark K86", StringUtils::wstring_to_string(info->product_string).c_str());
+        return(DetectedControllers());
+    }
+
+    return(DetectRoyuanLegacyKeyboardControllers(info, name));
+}
+
 REGISTER_HID_DETECTOR_I("Akko 3068B Plus / PC75B Plus",              DetectRoyuanAkkoKeyboardControllers,    ROYUAN_KEYBOARD_VID, ROYUAN_AKKO_B_SERIES_PID,              0);
 REGISTER_HID_DETECTOR_IP("Akko 3068B Plus / Dukharo VN66 (Vendor)", DetectRoyuanAkkoKeyboardControllers,    ROYUAN_KEYBOARD_VID, ROYUAN_AKKO_B_SERIES_PID,              1, 0xFFFF);
 REGISTER_HID_DETECTOR_I("Skyloong GK68HE Pro",              DetectRoyuanGK68HEProKeyboardControllers, ROYUAN_KEYBOARD_VID, ROYUAN_SKYLOONG_GK68HE_PRO_PID,      2);
 REGISTER_HID_DETECTOR_I("VGN Neon 75 HE",                  DetectRoyuanVGNNeon75HEKeyboardControllers, ROYUAN_KEYBOARD_VID, ROYUAN_VGN_NEON75HE_PID,           2);
 REGISTER_HID_DETECTOR_I("Epomaker TH80 Pro (USB Cable)",    DetectRoyuanLegacyKeyboardControllers,  ROYUAN_KEYBOARD_VID, ROYUAN_EPOMAKER_TH80_PRO_USB_PID,      2);
 REGISTER_HID_DETECTOR_I("Epomaker TH80 Pro (USB Dongle)",   DetectRoyuanLegacyKeyboardControllers,  ROYUAN_KEYBOARD_VID, ROYUAN_EPOMAKER_TH80_PRO_DONGLE_PID,   2);
-REGISTER_HID_DETECTOR_I("Attack Shark K86 (USB Cable)",     DetectRoyuanLegacyKeyboardControllers,  ROYUAN_KEYBOARD_VID, ROYUAN_ATTACKSHARK_K86_USB_PID,        2);
+REGISTER_HID_DETECTOR_I("Attack Shark K86 (USB Cable)",     DetectRoyuanK86KeyboardControllers,     ROYUAN_KEYBOARD_VID, ROYUAN_ATTACKSHARK_K86_USB_PID,        2);
