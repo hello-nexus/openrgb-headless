@@ -14,7 +14,19 @@
 
 SteelSeriesAerox3Controller::SteelSeriesAerox3Controller(hid_device* dev_handle, steelseries_type proto_type, const char* path, std::string dev_name) : SteelSeriesMouseController(dev_handle, proto_type, path, dev_name)
 {
-    SendInit();
+    /*-----------------------------------------------------------------*\
+    | The Rival 3 Gen 2 shares the color, brightness and save packets   |
+    | but not the init and firmware version ones.  0xFF is outside the  |
+    | brightness range, so its first SetColor always sends brightness.  |
+    \*-----------------------------------------------------------------*/
+    if(proto == RIVAL_3_GEN2)
+    {
+        current_brightness = 0xFF;
+    }
+    else
+    {
+        SendInit();
+    }
 }
 
 SteelSeriesAerox3Controller::~SteelSeriesAerox3Controller()
@@ -36,6 +48,11 @@ void SteelSeriesAerox3Controller::SendInit()
 
 std::string SteelSeriesAerox3Controller::GetFirmwareVersion()
 {
+    if(proto == RIVAL_3_GEN2)
+    {
+        return "";
+    }
+
     int     result      = 0;
     const uint8_t CMD   = 0x90;
     const uint8_t sz    = 16;

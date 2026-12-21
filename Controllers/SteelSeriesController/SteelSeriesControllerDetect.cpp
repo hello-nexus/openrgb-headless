@@ -148,6 +148,24 @@ DetectedControllers DetectSteelSeriesAerox9WirelessWired(hid_device_info* info, 
     return(DetectSteelSeriesAeroxWireless(info, name, AEROX_9_WIRELESS_WIRED));
 }
 
+DetectedControllers DetectSteelSeriesRival3Gen2(hid_device_info* info, const std::string& name)
+{
+    DetectedControllers detected_controllers;
+    hid_device*         dev;
+
+    dev = hid_open_path(info->path);
+
+    if(dev)
+    {
+        SteelSeriesAerox3Controller*     controller     = new SteelSeriesAerox3Controller(dev, RIVAL_3_GEN2, info->path, name);
+        RGBController_SteelSeriesRival3* rgb_controller = new RGBController_SteelSeriesRival3(controller);
+
+        detected_controllers.push_back(rgb_controller);
+    }
+
+    return(detected_controllers);
+}
+
 DetectedControllers DetectSteelSeriesRival3Wireless(hid_device_info* info, const std::string& name)
 {
     return(DetectSteelSeriesAeroxWireless(info, name, RIVAL_3_WIRELESS));
@@ -511,6 +529,7 @@ REGISTER_HID_DETECTOR_I("SteelSeries Rival 710",                                
 REGISTER_HID_DETECTOR_I("SteelSeries Rival 3 (Old Firmware)",                            DetectSteelSeriesRival3,                      STEELSERIES_VID, STEELSERIES_RIVAL_3_OLD_PID,                     3);
 REGISTER_HID_DETECTOR_I("SteelSeries Rival 3",                                           DetectSteelSeriesRival3,                      STEELSERIES_VID, STEELSERIES_RIVAL_3_PID,                         3);
 REGISTER_HID_DETECTOR_IPU("SteelSeries Rival 3 Wireless",                                DetectSteelSeriesRival3Wireless,              STEELSERIES_VID, STEELSERIES_RIVAL_3_WIRELESS_PID,                3, 0xFFC0, 1 );
+REGISTER_HID_DETECTOR_IPU("SteelSeries Rival 3 Gen 2",                                   DetectSteelSeriesRival3Gen2,                  STEELSERIES_VID, STEELSERIES_RIVAL_3_GEN2_PID,                    3, 0xFFC0, 1 );
 REGISTER_HID_DETECTOR_IPU("SteelSeries Rival 5",                                         DetectSteelSeriesRival5,                      STEELSERIES_VID, STEELSERIES_RIVAL_5_PID,                         0, 0xFFC0, 1 );
 REGISTER_HID_DETECTOR_I("SteelSeries Sensei TEN",                                        DetectSteelSeriesSensei,                      STEELSERIES_VID, STEELSERIES_SENSEI_TEN_PID,                      0);
 REGISTER_HID_DETECTOR_I("SteelSeries Sensei TEN CS:GO Neon Rider Edition",               DetectSteelSeriesSensei,                      STEELSERIES_VID, STEELSERIES_SENSEI_TEN_CSGO_NEON_RIDER_PID,      0);
