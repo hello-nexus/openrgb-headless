@@ -6,8 +6,93 @@ on:
   pull_request:
     branches: [headless, main]
   workflow_dispatch:
+    inputs:
+      base_sha:
+        description: 'Commit to compare the detector dumps against (full SHA). Empty: the merge base with the default branch.'
+        required: false
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+  actions: read
 
 jobs:
+  sync-gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Sync script tests
+        run: |
+          python3 -m unittest discover -s tests/sync -p 'test_*.py' -v
+
+      - name: Check detector table lock
+        run: |
+          python3 scripts/sync/list-detectors.py > /tmp/detectors.lock.fresh
+          if ! diff -u sync/detectors.lock /tmp/detectors.lock.fresh; then
+            echo "::error::sync/detectors.lock is out of date. Run 'python3 scripts/sync/list-detectors.py > sync/detectors.lock' and commit the result."
+            exit 1
+          fi
+
+      - name: Check required detector names
+        run: |
+          python3 scripts/sync/check-required-detectors.py
+
+      - name: Check required-detectors.txt freshness against nexus-service
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PUSH_BEFORE_SHA: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          git clone --depth 1 https://github.com/hello-nexus/nexus-service.git /tmp/nexus-service
+          ZERO_SHA="0000000000000000000000000000000000000000"
+          case "$EVENT_NAME" in
+            pull_request)
+              BASE_REF="$PR_BASE_SHA"
+              ;;
+            push)
+              if [ -n "$PUSH_BEFORE_SHA" ] && [ "$PUSH_BEFORE_SHA" != "$ZERO_SHA" ]; then
+                BASE_REF="$PUSH_BEFORE_SHA"
+              else
+                BASE_REF=""
+              fi
+              ;;
+            *)
+              BASE_REF="origin/headless"
+              ;;
+          esac
+          LOCK_ARGS=(--lock sync/detectors.lock)
+          if [ -n "$BASE_REF" ] && git cat-file -e "${BASE_REF}:sync/detectors.lock" 2>/dev/null; then
+            git show "${BASE_REF}:sync/detectors.lock" > /tmp/base-detectors.lock
+            LOCK_ARGS=(--lock /tmp/base-detectors.lock --lock sync/detectors.lock)
+          else
+            echo "note: base ref '${BASE_REF:-<none>}' has no sync/detectors.lock; checking against current lock only"
+          fi
+          python3 scripts/sync/required-detectors.py --service /tmp/nexus-service "${LOCK_ARGS[@]}" > /tmp/required-detectors.txt.fresh
+          if ! diff -u sync/required-detectors.txt /tmp/required-detectors.txt.fresh; then
+            echo "::error::sync/required-detectors.txt is stale against hello-nexus/nexus-service. Regenerate with 'python3 scripts/sync/required-detectors.py --service <nexus-service> --lock <base-lock> --lock sync/detectors.lock > sync/required-detectors.txt' and commit the result."
+            exit 1
+          fi
+
+      - name: Fork-delta review checklist
+        if: github.event_name == 'pull_request'
+        shell: bash
+        env:
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          git fetch --no-tags https://gitlab.com/CalcProgrammer1/OpenRGB.git master:refs/remotes/up/master
+          python3 scripts/sync/fork-delta.py \
+            --pre "$PR_BASE_SHA" \
+            --post "$PR_HEAD_SHA" \
+            --upstream refs/remotes/up/master | tee -a "$GITHUB_STEP_SUMMARY"
+
   windows:
     runs-on: windows-latest
     steps:
@@ -120,6 +205,89 @@ jobs:
           "@
           Get-ChildItem bundle | Format-Table Name, Length
 
+      - name: Check Windows bundle file list
+        shell: pwsh
+        run: |
+          python scripts/sync/check-bundle.py --expected sync/bundle-windows-x64.txt --bundle bundle
+
+      - name: Dump detectors
+        shell: pwsh
+        run: |
+          python scripts/sync/dump-detectors.py --exe bundle/OpenRGB-headless.exe --out detectors-windows.jsonl
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Upload detector dump artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: detectors-windows-jsonl
+          path: detectors-windows.jsonl
+          if-no-files-found: error
+          retention-days: 90
+
+      - name: Fetch base detector dump
+        id: base
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASE_SHA_OVERRIDE: ${{ inputs.base_sha }}
+        run: |
+          python scripts/sync/fetch-base-dump.py --platform windows --out base-detectors-windows.jsonl
+
+      - name: Check out base commit (no dump artifact)
+        if: steps.base.outputs.status == 'rebuild'
+        shell: bash
+        env:
+          BASE_SHA: ${{ steps.base.outputs.base_sha }}
+        run: |
+          set -euo pipefail
+          git fetch --no-tags --depth=1 origin "$BASE_SHA"
+          git worktree add --detach "$RUNNER_TEMP/base-src" FETCH_HEAD
+
+      - name: qmake (base commit)
+        if: steps.base.outputs.status == 'rebuild'
+        shell: cmd
+        working-directory: ${{ runner.temp }}\base-src
+        run: |
+          qmake OpenRGB.pro CONFIG+=release
+
+      - name: jom (base commit)
+        if: steps.base.outputs.status == 'rebuild'
+        shell: cmd
+        working-directory: ${{ runner.temp }}\base-src
+        run: |
+          jom -j %NUMBER_OF_PROCESSORS%
+
+      - name: Dump detectors (base commit)
+        if: steps.base.outputs.status == 'rebuild'
+        shell: pwsh
+        env:
+          BASE_SRC: ${{ runner.temp }}\base-src
+        run: |
+          python scripts/sync/dump-detectors.py --exe "$env:BASE_SRC\release\OpenRGB.exe" --exe "$env:BASE_SRC\OpenRGB.exe" --out base-detectors-windows.jsonl
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Detector table diff (Windows)
+        if: steps.base.outputs.status != 'none'
+        shell: bash
+        run: |
+          set -euo pipefail
+          python scripts/sync/detector-diff.py \
+            --base base-detectors-windows.jsonl \
+            --head detectors-windows.jsonl \
+            --known sync/known-devices.json \
+            --title "Detector table diff (windows)" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Check protected detectors (Windows)
+        if: steps.base.outputs.status != 'none'
+        shell: bash
+        env:
+          BASE_SHA: ${{ steps.base.outputs.base_sha }}
+        run: |
+          python scripts/sync/check-protected-detectors.py \
+            --dump detectors-windows.jsonl \
+            --baseline base-detectors-windows.jsonl \
+            --base-sha "$BASE_SHA"
+
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
@@ -148,6 +316,10 @@ jobs:
         run: |
           make -j$(nproc)
 
+      - name: Run tests
+        run: |
+          ./tests/run-tests.sh .
+
       - name: Inspect output and stage bundle
         run: |
           if [ -f openrgb ]; then
@@ -174,6 +346,66 @@ jobs:
           EOF
           ls -lh bundle/
 
+      - name: Check Linux bundle file list
+        run: |
+          python3 scripts/sync/check-bundle.py --expected sync/bundle-linux-x64.txt --bundle bundle
+
+      - name: Dump detectors
+        run: |
+          python3 scripts/sync/dump-detectors.py --exe bundle/OpenRGB-headless --out detectors-linux.jsonl
+
+      - name: Upload detector dump artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: detectors-linux-jsonl
+          path: detectors-linux.jsonl
+          if-no-files-found: error
+          retention-days: 90
+
+      - name: Fetch base detector dump
+        id: base
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASE_SHA_OVERRIDE: ${{ inputs.base_sha }}
+        run: |
+          python3 scripts/sync/fetch-base-dump.py --platform linux --out base-detectors-linux.jsonl
+
+      - name: Rebuild base commit (no dump artifact)
+        if: steps.base.outputs.status == 'rebuild'
+        shell: bash
+        env:
+          BASE_SHA: ${{ steps.base.outputs.base_sha }}
+        run: |
+          set -euo pipefail
+          git fetch --no-tags --depth=1 origin "$BASE_SHA"
+          git worktree add --detach "$RUNNER_TEMP/base-src" FETCH_HEAD
+          cd "$RUNNER_TEMP/base-src"
+          qmake OpenRGB.pro CONFIG+=release
+          make -j"$(nproc)"
+          python3 "$GITHUB_WORKSPACE/scripts/sync/dump-detectors.py" \
+            --exe ./openrgb --out "$GITHUB_WORKSPACE/base-detectors-linux.jsonl"
+
+      - name: Detector table diff (Linux)
+        if: steps.base.outputs.status != 'none'
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 scripts/sync/detector-diff.py \
+            --base base-detectors-linux.jsonl \
+            --head detectors-linux.jsonl \
+            --known sync/known-devices.json \
+            --title "Detector table diff (linux)" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Check protected detectors (Linux)
+        if: steps.base.outputs.status != 'none'
+        env:
+          BASE_SHA: ${{ steps.base.outputs.base_sha }}
+        run: |
+          python3 scripts/sync/check-protected-detectors.py \
+            --dump detectors-linux.jsonl \
+            --baseline base-detectors-linux.jsonl \
+            --base-sha "$BASE_SHA"
+
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
@@ -181,3 +413,24 @@ jobs:
           path: bundle/**
           if-no-files-found: error
 
+  known-devices:
+    needs: [windows, linux]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: detectors-windows-jsonl
+          path: dumps
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: detectors-linux-jsonl
+          path: dumps
+
+      - name: Check every known device resolves on some platform
+        run: |
+          python3 scripts/sync/check-protected-detectors.py \
+            --dump dumps/detectors-windows.jsonl \
+            --dump dumps/detectors-linux.jsonl

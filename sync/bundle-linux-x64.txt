@@ -1,0 +1,3 @@
+LICENSE-OpenRGB.txt
+OpenRGB-headless
+README.txt

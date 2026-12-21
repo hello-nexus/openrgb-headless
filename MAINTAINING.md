@@ -7,12 +7,15 @@ improvements, and SDK protocol fixes for free.
 
 ## Branch layout
 
-- `main` — mirrors `upstream/master`. Should never have headless-specific
-  changes. Merging upstream goes into this branch first.
-- `headless` — the headless build. Branches off `main` and contains all the
+- `headless` (on `origin`) - the headless fork branch containing all GUI
   deletions, the rewritten `OpenRGB.pro`, the rewritten `startup/startup.cpp`,
-  and the headless `README.md` / `MAINTAINING.md`. CI publishes the binary from
-  this branch.
+  sync-gate files (`scripts/sync/`, `sync/`), and the headless `README.md` /
+  `MAINTAINING.md`. CI publishes binaries from this branch.
+- `up/master` (remote `up` = `https://gitlab.com/CalcProgrammer1/OpenRGB.git`) -
+  upstream OpenRGB. Upstream syncs merge directly from `up/master` (or an
+  upstream commit SHA) into a short-lived `upstream-sync-<YYYY-MM-DD>` branch
+  and land via pull request into `headless`. There is no `main` branch on
+  `origin`.
 
 ## Initial fork setup (already done)
 
@@ -28,38 +31,63 @@ git push -u origin headless
 
 ## Routine upstream sync
 
-Run this every few weeks (or whenever upstream tags a release).
+Sync weekly, or sooner whenever 30 upstream commits are pending. Never merge more
+than 30 upstream commits in a single sync; if the backlog is larger, split it into
+slices at upstream commit boundaries (`git merge <upstream-sha>`) so each slice
+passes the pull request gate on its own.
+
+Every sync goes through a branch `upstream-sync-<YYYY-MM-DD>` (a hyphen, not a
+slash, because `origin` already has an `upstream-sync` branch) and a pull
+request into `headless`. Do not push sync merges directly to `headless`.
 
 ```bash
-cd /path/to/openrgb-headless
-git fetch upstream
+git fetch up
+git fetch origin
 
-# 1. Update main to upstream's master
-git checkout main
-git merge upstream/master --ff-only         # should always fast-forward
-git push origin main
+# Check how many upstream commits are pending
+git rev-list --count origin/headless..up/master
 
-# 2. Merge main into headless and resolve
-git checkout headless
-git merge main
+# 1. Create a sync branch from origin/headless
+git checkout -b upstream-sync-YYYY-MM-DD origin/headless
+
+# 2. Merge upstream (use <upstream-sha> instead of up/master if >30 commits are pending)
+git merge up/master
 # Resolve conflicts:
 #  - OpenRGB.pro almost always conflicts (we restructured it).
-#    Take both sides intelligently: keep our headless edits, integrate any
+#    Take both sides carefully: keep our headless edits, integrate any
 #    new SOURCES/HEADERS lines for new controllers from upstream.
 #  - startup/startup.cpp may conflict if upstream changed it.
 #    Take our version unless upstream changed something fundamental.
-#  - README.md / MAINTAINING.md — always take ours.
-#  - Any new files under qt/ that upstream added — `git rm` them and re-commit.
+#  - README.md / MAINTAINING.md - always take ours.
+#  - Any new files under qt/ that upstream added - `git rm` them and re-commit.
 
-# 3. Build and verify locally before pushing
+# 3. Regenerate the sync lock files in the sync branch.
+# Pass both the pre-sync (origin/headless) lock and the new lock so a detector
+# renamed upstream stays in required-detectors.txt and triggers the check.
+python3 scripts/sync/list-detectors.py > sync/detectors.lock
+git show origin/headless:sync/detectors.lock > /tmp/base-detectors.lock
+python3 scripts/sync/required-detectors.py \
+  --service /path/to/nexus-service \
+  --lock /tmp/base-detectors.lock \
+  --lock sync/detectors.lock > sync/required-detectors.txt
+rm -f /tmp/base-detectors.lock
+python3 scripts/sync/check-required-detectors.py
+
+# 4. Build, run the test suite, and smoke-test locally
 qmake OpenRGB.pro CONFIG+=release
 make -j$(nproc)
-./openrgb --server --server-port 6742 &
+./tests/run-tests.sh .
+./openrgb --server --server-port 6742 --noautoconnect &
 nc -z 127.0.0.1 6742 && echo "server ok"
 kill %1
 
-# 4. Push and let CI verify Windows + Linux + macOS
-git push origin headless
+# 5. Commit the updated lock files, push the sync branch, and open a PR into headless
+git add sync/detectors.lock sync/required-detectors.txt
+git commit -m "chore(sync): refresh detector lock files"
+git push -u origin upstream-sync-YYYY-MM-DD
+
+# 6. Read the "Detector table diff" sections on the pull request's run page
+# (windows and linux jobs). Nothing is committed for them.
 ```
 
 ## Files we own (always keep ours on conflict)
@@ -83,6 +111,8 @@ If upstream re-adds any of these in a merge, `git rm` them again:
 - `OpenRGBPluginInterface.h`
 - `Documentation/Images/` — GUI screenshots
 - `README-HEADLESS.md` — superseded by `README.md`
+- `.github/workflows/pr_opened.yml` - upstream GitLab redirect greeting
+- `.github/workflows/issue_opened.yml` - upstream GitLab redirect greeting
 
 ## Files we relocated
 
@@ -304,27 +334,183 @@ for the next unrelated wakeup and `join()` in `Shutdown()` hangs.
 
 **Upstream PR candidate:** Yes.
 
+### DetectionManager.cpp / cli.cpp - `--dump-detectors`
+
+**What we changed:** added `DetectionManager::DumpDetectors()` and a pre-scan
+for `--dump-detectors` at the top of `cli_pre_detection()`. It prints every
+statically registered detector as one sorted JSON object per line with resolved
+integer IDs and exits 0 before `ResourceManager` initialization, device
+detection, or config directory writes. On Windows, Linux, and Apple Silicon
+macOS no hardware driver runs before `cli_pre_detection()`; on macOS x86_64
+builds `main_FreeBSD_Linux_MacOS.cpp` calls `InitMacUSPCIODriver()` before
+`cli_pre_detection()`.
+
+**Why:** the sync gate needs the exact compiled detector table per platform,
+with `#define` constants and `#ifdef` branches resolved by the compiler.
+
+**Conflict resolution:** keep the `--dump-detectors` pre-scan above the option
+loop in `cli_pre_detection()` and the declaration/definition of
+`DumpDetectors()` in `DetectionManager.h/.cpp`. If upstream adds a new detector
+registration vector to `DetectionManager`, include it in `DumpDetectors()` and
+add its `kind` and ID field names to `KIND_ID_FIELDS` in both
+`scripts/sync/check-protected-detectors.py` and `scripts/sync/detector-diff.py`.
+
+**Upstream PR candidate:** Maybe.
+
+## Held upstream changes
+
+Upstream changes this fork deliberately does not carry yet. Each entry names the commit on our branch that holds it out. Reverting that commit takes the upstream change when ready, except where the entry says otherwise.
+
+- **`8e12f5b6` (MSIMotherboard761Controller: Gen1 port init, JRGB1, and hardware modes):** Held out by `8d9ae735`. Adds `EnsureGen1Ready()` HID writes on the first `Update()` for all MSI 761 boards, switches MS-7E83 to per-LED mode with JRGB1, and adds hardware modes; waits for a hardware test on real MSI 761 boards before taking.
+- **`53edb1e3` (NollieController: Nollie 8 Plus moved from HID to USB CDC serial):** Held out by `4248310b` (the rest of `53edb1e3` for Nollie 16 Plus and NollieOS 3 serial controllers is kept). `nexus-service` has no native driver for Nollie 8 Plus (`0x3A59:0x92A8`), so moving it off HID would drop detection for existing HID firmware users. Upstream comments in `NollieDevices.cpp` and `NollieCDCController.cpp` still list Nollie 8 Plus under the serial controller; in this fork no serial detector is registered for it.
+- **`efb08570` (MSIGPUv2Controller: `"MSI GeForce RTX 5060 Ti 8G Gaming Trio OC"`, `0x5360`):** Held out by `556c73d2`. Duplicates our existing `"MSI GeForce RTX 5060 Ti Gaming Trio OC"` (`MSI_RTX5060TI_GAMING_TRIO_OC_SUB_DEV`, `0x5360`) on the same PCI ID and I2C address `0x68`. Do not take this one by reverting `556c73d2`: that would register the card twice. To follow upstream's name, remove our registration and define in the same commit that restores upstream's.
+- **`a4244aba` (GigabyteRGBFusion2USBController: IT5711 LED10/LED11 counts, lid-keyed defaults, and ambiguous-board generic fallback):** Held out by `f0940220`. Saved per-zone state in `nexus-service` is keyed by zone position and would shift onto wrong zones for the boards that fall back to the generic layout, fixed single-LED zones switching to multi-LED direct strips lack hardware verification, and grown zones require the service to ignore stale saved counts on fixed zones first.
+
 ## Verifying after a merge
 
-The CI workflow at `.github/workflows/headless.yml` builds Windows, Linux,
-and macOS (arm64) on every push. Wait for all three green before declaring
-the merge done.
+The CI workflow at `.github/workflows/headless.yml` runs four jobs on every pull
+request and push to `headless`: `sync-gate`, `windows`, `linux`, and
+`known-devices` (which runs after the two builds). There is no
+macOS CI job; macOS (arm64) is built locally from source. Branch protection on
+`headless` enforces `sync-gate`, `windows`, and `linux` as required status checks
+(repository admins can still bypass).
+
+On any normal fork commit that changes detector registrations or adds a test:
+- Regenerate `sync/detectors.lock` (`python3 scripts/sync/list-detectors.py > sync/detectors.lock`) and commit it.
+- Wire every new `tests/*.cpp` file into `tests/run-tests.sh` (unwired files fail the test runner).
+
+### Gate checks and how to handle a red check
+
+- **Detector table lock (`sync/detectors.lock`)**: `scripts/sync/list-detectors.py`
+  parses every `REGISTER_*_DETECTOR*` registration under `Controllers/` as source
+  text and compares the output to `sync/detectors.lock`. It runs fast without a
+  build and catches added, removed, or renamed registration macros across all OS
+  source files, but symbolic `#define` values stay unevaluated and `#ifdef`
+  branches are not resolved. If this fails, regenerate the lock with
+  `python3 scripts/sync/list-detectors.py > sync/detectors.lock`, review the diff,
+  and commit the updated lock.
+- **Compiled detector dumps (not committed)**: after building, the `linux` and
+  `windows` jobs run the binary with `--dump-detectors` and upload the dump as
+  an artifact (`detectors-linux-jsonl` / `detectors-windows-jsonl`, kept 1
+  day). Unlike `sync/detectors.lock`, a dump holds the compiler-resolved
+  numeric IDs (so a changed `#define` constant is caught) and the exact per-OS
+  `#ifdef` registration set. Each job then compares its dump against the dump of
+  the base commit: the previous `headless` commit on a push, the base-branch
+  commit the pull request is merged onto on a pull request (the first parent of
+  the merge commit CI builds), and the merge base with `headless` on a manual
+  run (or the `base_sha` input). `scripts/sync/fetch-base-dump.py` takes the
+  base dump only from the artifact of a push run of this workflow on exactly
+  that commit; a pull request run is filed under the pull request's head commit
+  but builds the merge result, so its artifact is never used. With no such
+  artifact, which includes a base whose push run is more than a day old because
+  the artifact has expired, the job rebuilds the base commit and dumps it (this
+  roughly doubles the job time), and fails when the rebuild does not compile or
+  cannot dump: start a manual run with `base_sha` set to the last good commit
+  to get the comparison for the fixing commit. A manual run does not satisfy a
+  required check, so that fixing commit lands by an admin with the manual run
+  as its evidence. The comparison is left out in two cases
+  only, both stated on the run page: the base is the commit being built, or the
+  base is listed in `sync/detector-comparison-start.txt` and its `cli.cpp` has
+  no `--dump-detectors` (the last `headless` commit without the option; a
+  listed commit that has the option is compared as usual). Delete that file
+  once a commit with the option is on `headless`.
+- **Detector table diff (`scripts/sync/detector-diff.py`)**: writes added,
+  removed, renamed, re-identified, and default-changed registrations between the
+  base dump and the fresh dump to the job summary of the `linux` and `windows`
+  jobs, marking any in `sync/known-devices.json`. It always exits 0. Added
+  detectors are reported here and never fail a build.
+- **Protected detectors (`scripts/sync/check-protected-detectors.py`)**: fails
+  the `linux` or `windows` job when a registration present in the base dump is
+  removed, renamed, re-identified, or disabled by default in the fresh dump and
+  it belongs to a detector the Nexus service relies on
+  (`sync/required-detectors.txt`) or to an entry of `sync/known-devices.json`.
+  The `known-devices` job runs the same script over both fresh dumps and fails
+  when a known device resolves on no platform, or when the list is empty. If the
+  change is intended, acknowledge it in the same commit:
+  - known device: update or remove its entry in `sync/known-devices.json` (set
+    `"enabled_by_default": false` on the entry for a detector that is meant to
+    stay off by default);
+  - required detector removed, renamed, re-identified or disabled by default:
+    paste the lines the failing check prints into
+    `sync/acknowledged-detector-changes.txt`. Each line names one detector, the
+    base commit, and every registration of that detector at the base commit and
+    in the build. It applies only when all of these are exactly what the run
+    sees: a different change to the same detector fails, and the line stops
+    applying once the change is on `headless`. The `linux` and `windows` jobs
+    each print their own line when the detector's registrations differ per OS.
+    A line is bound to the base commit, so land an acknowledged change only
+    from a branch that contains the current `headless` tip: when `headless`
+    moved, merge it, set `base_commit` in the lines to the new tip (or paste
+    the lines the next failing run prints) and let CI run again. A change
+    merged from a stale branch turns the push run on `headless` red; a manual
+    run on `headless` with `base_sha` set to the commit the lines name gives
+    the comparison. CI warns about lines written against another commit; delete
+    them. A detector whose name is gone from the source on every OS also needs
+    its old name in `sync/acknowledged-removals.txt` for the required-names
+    check.
+- **Known-devices list (`sync/known-devices.json`)**: evidence tags are `lab`
+  (lab hardware), `confirmed` (devices verified working), and `common` (widely
+  used devices). When a device fix or new support is verified working, take its
+  registration line from the `detectors-windows-jsonl` or `detectors-linux-jsonl`
+  artifact of a CI run (or from `--dump-detectors` of a local build) and add an
+  object with `device`, `detector`, `kind`, the registration's ID fields,
+  `controller` (directory under `Controllers/`), and `evidence`.
+- **Required detector names (`sync/required-detectors.txt`)**:
+  `scripts/sync/check-required-detectors.py` fails if any detector name the Nexus
+  service depends on disappeared or was renamed, unless that name is explicitly
+  listed in `sync/acknowledged-removals.txt`. CI also shallow-clones
+  `hello-nexus/nexus-service` `main` at run time and builds the expected list
+  against both the prior lock (the pull request base on pull requests, the
+  pre-push commit on pushes, or `origin/headless` on manual runs) and the
+  branch's lock so renamed detectors cannot silently drop out. Because the
+  freshness check reads `nexus-service` `main`
+  live, an unrelated `nexus-service` commit that adds or removes a detector name can
+  turn this check red on an unrelated fork run; when that happens, regenerate
+  `sync/required-detectors.txt` against `nexus-service` `main` and commit it. If an
+  upstream sync renamed or removed a required detector, either restore compatibility
+  in the fork or add the old name to `sync/acknowledged-removals.txt` in the sync
+  pull request. An acknowledged removal means `nexus-service` must be updated for
+  the new detector name in the same submodule bump. The check fails on a name in
+  `sync/acknowledged-removals.txt` that acknowledges nothing (the detector is
+  registered, or the name is no longer in `sync/required-detectors.txt`), so
+  delete the entry in the commit that regenerates `sync/required-detectors.txt`
+  without the old name.
+- **Fork-delta review checklist (`scripts/sync/fork-delta.py`)**: on pull requests,
+  CI compares the fork's patch against upstream before and after the merge and writes
+  a Markdown checklist of every changed fork patch to the job summary. This step
+  exits 0 on normal output (and non-zero if `fork-delta.py` itself fails to run); go
+  through every listed file in the job summary before merging to confirm the merge
+  did not silently drop or duplicate a fork patch.
+- **Bundle file lists (`sync/bundle-windows-x64.txt`, `sync/bundle-linux-x64.txt`)**:
+  after staging the bundle, both `windows` and `linux` jobs run
+  `scripts/sync/check-bundle.py` to catch added or missing DLLs, PawnIO modules, or
+  binaries. If the change is unintended, fix the build or staging step; if it is
+  intended (for example, upstream replaced a DLL), update the committed list in the
+  same pull request.
+- **Test suite (`tests/run-tests.sh`)**: the `linux` job builds and runs the
+  `tests/*.cpp` programs against the headless build objects after `make`. The
+  `windows` job does not run `tests/run-tests.sh`. Fix any failing test before
+  merging.
+- **Sync script tests (`tests/sync/`)**: the `sync-gate` job runs
+  `python3 -m unittest discover -s tests/sync` over the gate's own scripts (base
+  commit resolution, artifact source, acknowledgements, dump validation). A
+  change to `scripts/sync/` comes with a test there.
 
 Local smoke test:
 
 ```bash
 qmake OpenRGB.pro CONFIG+=release
 make -j$(nproc) 2>&1 | tail -20
+./tests/run-tests.sh .
 ./openrgb --server --noautoconnect &
 sleep 2
 nc -z 127.0.0.1 6742 && echo "ok" || echo "FAIL"
 kill %1
 ```
 
-If the local smoke test passes and CI is green, the merge is good.
-
 ## Cadence
 
-Sync upstream every **2-3 months** (matches upstream's release cadence). More
-frequent syncs aren't worth the conflict-resolution time. Less frequent syncs
-let conflicts pile up and become harder.
+Sync upstream **weekly**, or sooner when **30 upstream commits** are pending. Never
+merge more than 30 upstream commits in one pull request; larger backlogs are merged
+in slices at upstream commit boundaries so each slice stays small enough to review
+and verify cleanly.

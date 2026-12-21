@@ -205,7 +205,7 @@ public:
     | (ExitReleaseGroupKey) are released in parallel, so a  |
     | slow destructor holds back only its own group.        |
     \*-----------------------------------------------------*/
-    std::shared_ptr<ControllerReleaseProgress>  ReleaseControllersForExit(std::chrono::steady_clock::time_point deadline);
+    std::shared_ptr<ControllerReleaseProgress>  ReleaseControllersForExit(std::chrono::steady_clock::time_point deadline, bool release_all = true);
 
     /*-----------------------------------------------------*\
     | True from the start of an exit release. A destructor  |
@@ -299,6 +299,11 @@ public:
     std::string                         GetDetectionString();
     void                                WaitForDetection();
 
+    /*-----------------------------------------------------*\
+    | Dump registered detectors as JSON lines to stdout     |
+    \*-----------------------------------------------------*/
+    void                                DumpDetectors();
+
 #ifdef __linux__
     /*-----------------------------------------------------*\
     | Udev rules generation function                        |
@@ -349,6 +354,7 @@ private:
     std::vector<ExitReleaseHookFunction>        exit_release_hooks;
     std::mutex                                  ExitReleaseHooksMutex;
     static std::atomic<bool>                    releasing_for_exit;
+    static std::atomic<bool>                    releasing_all_for_exit;
     std::atomic<unsigned int>                   registration_count;
 
     /*-----------------------------------------------------*\

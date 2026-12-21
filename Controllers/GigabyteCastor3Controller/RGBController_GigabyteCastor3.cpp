@@ -24,8 +24,9 @@
         The LED ring and fans share the same controller — they are
         not independently addressable and follow the same effect.
         LCD display control is not implemented.
-        No direct/per-LED mode available — all modes are hardware
-        effects with a single color or palette.
+        No native direct/per-LED addressing is available. Static accepts
+        SDK color updates for the single logical zone; other modes use
+        hardware effects with a single color or palette.
 \*-------------------------------------------------------------------*/
 
 RGBController_GigabyteCastor3::RGBController_GigabyteCastor3(GigabyteCastor3Controller* controller_ptr)
@@ -72,10 +73,10 @@ RGBController_GigabyteCastor3::RGBController_GigabyteCastor3(GigabyteCastor3Cont
     mode Static;
     Static.name         = "Static";
     Static.value        = CASTOR3_STYLE_STATIC;
-    Static.flags        = MODE_FLAG_HAS_MODE_SPECIFIC_COLOR | MODE_FLAG_HAS_BRIGHTNESS;
+    Static.flags        = MODE_FLAG_HAS_PER_LED_COLOR | MODE_FLAG_HAS_MODE_SPECIFIC_COLOR | MODE_FLAG_HAS_BRIGHTNESS;
     Static.colors_min   = 1;
     Static.colors_max   = 1;
-    Static.color_mode   = MODE_COLORS_MODE_SPECIFIC;
+    Static.color_mode   = MODE_COLORS_PER_LED;
     Static.brightness_min = CASTOR3_BRIGHTNESS_MIN;
     Static.brightness_max = CASTOR3_BRIGHTNESS_MAX;
     Static.brightness   = CASTOR3_BRIGHTNESS_DEFAULT;
@@ -336,6 +337,23 @@ void RGBController_GigabyteCastor3::SetupZones()
 
 void RGBController_GigabyteCastor3::DeviceUpdateLEDs()
 {
+    /* SDK frames update colors[], not the mode-specific palette. Only
+       Static consumes that single-zone color; leave hardware animations
+       running instead of restarting them on every frame heartbeat. */
+    if(modes[active_mode].value != CASTOR3_STYLE_STATIC
+    || modes[active_mode].color_mode != MODE_COLORS_PER_LED
+    || colors.empty())
+    {
+        return;
+    }
+
+    if(last_static_valid
+    && last_static_color == colors[0]
+    && last_static_brightness == modes[active_mode].brightness)
+    {
+        return;
+    }
+
     DeviceUpdateMode();
 }
 
@@ -351,6 +369,9 @@ void RGBController_GigabyteCastor3::DeviceUpdateSingleLED(int /*led*/)
 
 void RGBController_GigabyteCastor3::DeviceUpdateMode()
 {
+    /* Explicit mode changes always reapply state. Failed USB writes must
+       leave the next identical SDK frame eligible for retry. */
+    last_static_valid = false;
     unsigned char style = (unsigned char)modes[active_mode].value;
 
     /*---------------------------------------------------------*\
@@ -435,6 +456,24 @@ void RGBController_GigabyteCastor3::DeviceUpdateMode()
             break;
     }
 
-    controller->SetEffect(style, speed, brightness, b4, b5,
-                          color_type, modes[active_mode].colors);
+    std::vector<RGBColor> effect_colors = modes[active_mode].colors;
+    const bool sdk_static = style == CASTOR3_STYLE_STATIC
+                         && modes[active_mode].color_mode == MODE_COLORS_PER_LED;
+    if(sdk_static)
+    {
+        if(colors.empty())
+        {
+            return;
+        }
+        effect_colors.assign(1, colors[0]);
+    }
+
+    const bool applied = controller->SetEffect(style, speed, brightness, b4, b5,
+                                               color_type, effect_colors);
+    if(sdk_static && applied)
+    {
+        last_static_color = colors[0];
+        last_static_brightness = modes[active_mode].brightness;
+        last_static_valid = true;
+    }
 }

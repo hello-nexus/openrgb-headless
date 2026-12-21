@@ -12,12 +12,13 @@
 #include <cstring>
 #include "AsusAuraMainboardController.h"
 
-AuraMainboardController::AuraMainboardController(hid_device* dev_handle, const char* path, std::string dev_name, bool has_polymo) : AuraUSBController(dev_handle, path, dev_name), mode(AURA_MODE_DIRECT), polymo_length_sent(false)
+AuraMainboardController::AuraMainboardController(hid_device* dev_handle, const char* path, std::string dev_name, bool has_polymo) : AuraUSBController(dev_handle, path, dev_name), mode(AURA_MODE_DIRECT), polymo_length_sent(false), polymo_owns_effect_channel(false)
 {
     unsigned char num_total_mainboard_leds  = config_table[0x1B];
     unsigned char num_rgb_headers           = config_table[0x1D];
     unsigned char num_addressable_headers   = config_table[0x02];
     unsigned char effect_channel            = 0;
+    bool          has_gen2_header           = false;
 
     if(num_total_mainboard_leds < num_rgb_headers)
     {
@@ -50,7 +51,21 @@ AuraMainboardController::AuraMainboardController(hid_device* dev_handle, const c
     \*-----------------------------------------------------*/
     for(int i = 0; i < num_addressable_headers; i++)
     {
-        device_info.push_back({effect_channel, (unsigned char)i, 0x01, 0, AuraDeviceType::ADDRESSABLE});
+        /*-----------------------------------------------------*\
+        | A header the config table marks Gen2 takes its own    |
+        | Gen2 effect channel and the Gen2 subchannel in its    |
+        | direct packets                                        |
+        \*-----------------------------------------------------*/
+        if(i < AURA_CONFIG_HEADER_ENTRIES
+        && config_table[AURA_CONFIG_HEADER_PROTOCOL + (i * AURA_CONFIG_HEADER_STRIDE)] == AURA_HEADER_PROTOCOL_GEN2)
+        {
+            device_info.push_back({(unsigned char)(AURA_GEN2_EFFECT_CHANNEL + i), (unsigned char)i, 0x01, 0, AuraDeviceType::ADDRESSABLE, AURA_GEN2_SUBCHANNEL});
+            has_gen2_header = true;
+        }
+        else
+        {
+            device_info.push_back({effect_channel, (unsigned char)i, 0x01, 0, AuraDeviceType::ADDRESSABLE});
+        }
         effect_channel++;
     }
 
@@ -69,9 +84,36 @@ AuraMainboardController::AuraMainboardController(hid_device* dev_handle, const c
     && num_polymo_leds <= AURA_POLYMO_MAX_LEDS)
     {
         device_info.push_back({0x00, AURA_POLYMO_DIRECT_CHANNEL, num_polymo_leds, 0, AuraDeviceType::FIXED});
+
+        /*-------------------------------------------------*\
+        | A Gen2 first header leaves the first effect       |
+        | channel to the Polymo zone                        |
+        \*-------------------------------------------------*/
+        polymo_owns_effect_channel = true;
+
+        for(std::size_t i = 0; i + 1 < device_info.size(); i++)
+        {
+            if(device_info[i].effect_channel == 0x00)
+            {
+                polymo_owns_effect_channel = false;
+            }
+        }
     }
 
     SetGen1();
+
+    if(has_gen2_header)
+    {
+        LOG_INFO("[%s] ASUS Aura USB firmware %.16s drives Gen2 headers", name.c_str(), version);
+
+        SendArgbEnable();
+    }
+}
+
+bool AuraMainboardController::IsGen2Channel(unsigned char channel)
+{
+    return(device_info[channel].device_type == AuraDeviceType::ADDRESSABLE
+        && device_info[channel].subchannel != 0);
 }
 
 AuraMainboardController::~AuraMainboardController()
@@ -120,7 +162,8 @@ void AuraMainboardController::SetChannelLEDs(unsigned char channel, RGBColor * c
     (
         device_info[channel].direct_channel,
         num_colors,
-        colors
+        colors,
+        device_info[channel].subchannel
     );
 
 }
@@ -154,11 +197,25 @@ void AuraMainboardController::SetMode
     if(IsPolymoChannel(channel))
     {
         polymo_length_sent = false;
+
+        if(polymo_owns_effect_channel)
+        {
+            SendEffect(device_info[channel].effect_channel, mode, shutdown_effect);
+        }
         return;
     }
 
     this->mode = mode;
     RGBColor color = ToRGBColor(red, grn, blu);
+
+    /*-----------------------------------------------------*\
+    | Every mode update of a Gen2 header resends the Gen2   |
+    | enable, which the board loses when it resets          |
+    \*-----------------------------------------------------*/
+    if(IsGen2Channel(channel))
+    {
+        SendArgbEnable();
+    }
 
     SendEffect(device_info[channel].effect_channel, mode, shutdown_effect);
     if(mode == AURA_MODE_DIRECT)
@@ -216,6 +273,33 @@ void AuraMainboardController::SendChannelLength
     /*-----------------------------------------------------*\
     | Send packet                                           |
     \*-----------------------------------------------------*/
+    hid_write(dev, usb_buf, 65);
+}
+
+void AuraMainboardController::SendArgbEnable()
+{
+    unsigned char usb_buf[65];
+
+    /*-----------------------------------------------------*\
+    | Zero out buffer                                       |
+    \*-----------------------------------------------------*/
+    memset(usb_buf, 0x00, sizeof(usb_buf));
+
+    /*-----------------------------------------------------*\
+    | Set up message packet, sent enabled then committed    |
+    \*-----------------------------------------------------*/
+    usb_buf[0x00]   = 0xEC;
+    usb_buf[0x01]   = AURA_MAINBOARD_CONTROL_MODE_ARGB_ENABLE;
+    usb_buf[0x02]   = 0x01;
+    usb_buf[0x03]   = 0x01;
+
+    /*-----------------------------------------------------*\
+    | Send packets                                          |
+    \*-----------------------------------------------------*/
+    hid_write(dev, usb_buf, 65);
+
+    usb_buf[0x02]   = 0x00;
+
     hid_write(dev, usb_buf, 65);
 }
 

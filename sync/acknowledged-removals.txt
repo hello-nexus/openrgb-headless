@@ -1,0 +1,10 @@
+# Detector names that nexus-service still references but that upstream
+# intentionally renamed or removed in a sync.
+#
+# Format: one detector name per line. Blank lines and lines starting with '#'
+# are ignored.
+#
+# Adding a name here means nexus-service MUST be updated for the new detector
+# name in the same submodule bump. CI fails on a name that acknowledges nothing
+# (the detector is registered, or it left sync/required-detectors.txt): delete
+# the entry when you regenerate sync/required-detectors.txt without it.

@@ -65,6 +65,7 @@ public:
     std::string     client_ip;
     bool            client_is_local;
     bool            client_is_local_client;
+    std::atomic<bool> client_authenticated;
 
     /*-----------------------------------------------------*\
     | Per-client outbound queue for SignalUpdate packets,   |
@@ -148,6 +149,7 @@ public:
     /*-----------------------------------------------------*\
     | Server Configuration functions                        |
     \*-----------------------------------------------------*/
+    void                                SetAuthToken(std::string new_token);
     void                                SetHost(std::string host);
     void                                SetLegacyWorkaroundEnable(bool enable);
     void                                SetName(std::string new_name);
@@ -178,6 +180,7 @@ private:
     | Server variables                                      |
     \*-----------------------------------------------------*/
     std::string                         host;
+    std::string                         auth_token;
     bool                                legacy_workaround_enabled;
     unsigned short                      port_num;
     std::mutex                          send_in_progress;
@@ -263,6 +266,10 @@ private:
     void                                ClientSendThreadFunction(NetworkClientInfo* client_info);
     void                                ProfileManagerListenThread(NetworkServerControllerThread* this_thread);
 
+    bool                                IsClientAuthenticated(const NetworkClientInfo* client_info) const;
+    bool                                VerifyAuthToken(const unsigned char* data, unsigned int data_size) const;
+    void                                SendAuthAck(NetworkClientInfo* client_info, unsigned int dev_id, NetPacketStatus status);
+
     /*-----------------------------------------------------*\
     | Server Protocol functions                             |
     \*-----------------------------------------------------*/
@@ -299,9 +306,11 @@ private:
     NetPacketStatus                     ProcessRequest_SettingsManager_SaveSettings(NetworkClientInfo* client_info);
 
     NetPacketStatus                     ProcessRequest_NexusCooling(NetworkClientInfo* client_info, unsigned int packet_id, unsigned int data_size, unsigned char* data_ptr, unsigned int controller_id);
+    NetPacketStatus                     ProcessRequest_NexusDpi(NetworkClientInfo* client_info, unsigned int packet_id, unsigned int data_size, unsigned char* data_ptr, unsigned int controller_id);
     NetPacketStatus                     ProcessRequest_NexusWriteHealth(NetworkClientInfo* client_info, unsigned int controller_id);
     NetPacketStatus                     ProcessRequest_NexusGracefulExit(NetworkClientInfo* client_info, unsigned int dev_id, unsigned int data_size, unsigned char* data_ptr);
-    int                                 ReleaseControllersBeforeExit(std::chrono::steady_clock::time_point exit_deadline, int exit_code);
+    bool                                HasDrainExitReleaseControllers();
+    int                                 ReleaseControllersBeforeExit(std::chrono::steady_clock::time_point exit_deadline, int exit_code, bool release_all = true);
     bool                                WaitForControllerQueues(std::chrono::steady_clock::time_point deadline);
 
     NetPacketStatus                     ProcessRequest_RGBController_AddSegment(NetworkClientInfo* client_info, unsigned int data_size, unsigned char* data_ptr, unsigned int controller_id);

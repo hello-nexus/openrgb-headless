@@ -104,7 +104,7 @@ public:
     |    b6                               — commit/apply        |
     \*---------------------------------------------------------*/
 
-    void            SetEffect(unsigned char style,
+    bool            SetEffect(unsigned char style,
                               unsigned char speed,
                               unsigned char brightness,
                               unsigned char b4,
@@ -119,5 +119,5 @@ private:
     std::string     location;
     std::string     firmware_version;
 
-    void            SendPacket(const unsigned char* payload, unsigned int payload_len);
+    bool            SendPacket(const unsigned char* payload, unsigned int payload_len);
 };

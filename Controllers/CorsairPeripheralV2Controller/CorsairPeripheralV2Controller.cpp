@@ -11,6 +11,7 @@
 
 #include <algorithm>
 #include <chrono>
+#include <cstdio>
 #include <thread>
 
 #include "CorsairPeripheralV2Controller.h"
@@ -26,6 +27,11 @@ CorsairPeripheralV2Controller::CorsairPeripheralV2Controller(hid_device* dev_han
     location            = path;
     device_name         = name;
     device_index        = CORSAIR_V2_DEVICE_NOT_FOUND;
+    dpi_thread_run      = false;
+
+    memset(dpi_values, 0, sizeof(dpi_values));
+    memset(dpi_colors, 0, sizeof(dpi_colors));
+    CorsairV2DpiTableRefused(&dpi_hw_table);
 
     /*---------------------------------------------------------*\
     | Get PID                                                   |
@@ -243,10 +249,22 @@ CorsairPeripheralV2Controller::CorsairPeripheralV2Controller(hid_device* dev_han
         LOG_INFO("[%s] Lighting endpoint %02X (pinned for PID %04X)",
                  device_name.c_str(), light_ctrl, device_pid);
     }
+
+    /*---------------------------------------------------------*\
+    | Mice in the host DPI list read their stage table here,    |
+    |   before the subclass switches to software mode, in case  |
+    |   the mouse answers it only in hardware mode              |
+    \*---------------------------------------------------------*/
+    if(GetDpiDevice() != nullptr)
+    {
+        ReadDpiTable(&dpi_hw_table);
+    }
 }
 
 CorsairPeripheralV2Controller::~CorsairPeripheralV2Controller()
 {
+    StopHostDpi();
+
     /*---------------------------------------------------------*\
     | Hand rendering back to the device's onboard firmware      |
     |   before releasing it.  Some devices (e.g. K70 Core RGB)  |
@@ -320,6 +338,7 @@ std::string CorsairPeripheralV2Controller::GetSerialString()
 
 void CorsairPeripheralV2Controller::SetRenderMode(corsair_v2_device_mode mode)
 {
+    std::lock_guard<std::recursive_mutex> lock(cmd_mutex);
     uint8_t buffer[CORSAIR_V2_PACKET_SIZE];
 
     memset(buffer, 0, CORSAIR_V2_PACKET_SIZE);
@@ -392,6 +411,7 @@ void CorsairPeripheralV2Controller::SetRenderMode(corsair_v2_device_mode mode)
 
 void CorsairPeripheralV2Controller::LightingControl(uint8_t opt1)
 {
+    std::lock_guard<std::recursive_mutex> lock(cmd_mutex);
     uint8_t buffer[CORSAIR_V2_PACKET_SIZE];
 
     memset(buffer, 0, CORSAIR_V2_PACKET_SIZE);
@@ -492,6 +512,7 @@ unsigned int CorsairPeripheralV2Controller::GetAddressRetry(uint8_t address)
 
 unsigned int CorsairPeripheralV2Controller::GetAddress(uint8_t address)
 {
+    std::lock_guard<std::recursive_mutex> lock(cmd_mutex);
     uint8_t buffer[CORSAIR_V2_PACKET_SIZE];
     uint8_t read[CORSAIR_V2_PACKET_SIZE];
 
@@ -519,8 +540,56 @@ unsigned int CorsairPeripheralV2Controller::GetAddress(uint8_t address)
     return temp;
 }
 
+bool CorsairPeripheralV2Controller::SetAddress(uint8_t address, unsigned int value)
+{
+    std::lock_guard<std::recursive_mutex> lock(cmd_mutex);
+    uint8_t buffer[CORSAIR_V2_PACKET_SIZE];
+    uint8_t read[CORSAIR_V2_PACKET_SIZE];
+
+    if(!skip_reads)
+    {
+        for(int i = 0; i < CORSAIR_V2_DPI_DRAIN_MAX; i++)
+        {
+            if(hid_read_timeout(dev, read, pkt_size, 0) <= 0)
+            {
+                break;
+            }
+        }
+    }
+
+    memset(buffer, 0, CORSAIR_V2_PACKET_SIZE);
+    memset(read, 0, CORSAIR_V2_PACKET_SIZE);
+
+    buffer[1]   = write_cmd;
+    buffer[2]   = CORSAIR_V2_CMD_SET;
+    buffer[3]   = address;
+    buffer[5]   = value & 0xFF;
+    buffer[6]   = (value >> 8) & 0xFF;
+    buffer[7]   = (value >> 16) & 0xFF;
+    buffer[8]   = (value >> 24) & 0xFF;
+
+    hid_write(dev, buffer, pkt_size);
+
+    if(skip_reads)
+    {
+        return true;
+    }
+
+    hid_read_timeout(dev, read, pkt_size, CORSAIR_V2_TIMEOUT);
+
+    uint8_t result = read[2];
+    if(result > 0)
+    {
+        LOG_DEBUG("[%s] Set Address %02X to %08X failed - %d %s", device_name.c_str(),
+                  address, value, result, GetErrorString(result).c_str());
+        return false;
+    }
+    return true;
+}
+
 int CorsairPeripheralV2Controller::StartTransaction(uint8_t opt1)
 {
+    std::lock_guard<std::recursive_mutex> lock(cmd_mutex);
     uint8_t buffer[CORSAIR_V2_PACKET_SIZE];
 
     memset(buffer, 0, CORSAIR_V2_PACKET_SIZE);
@@ -556,6 +625,7 @@ int CorsairPeripheralV2Controller::StartTransaction(uint8_t opt1)
 
 void CorsairPeripheralV2Controller::StopTransaction(uint8_t opt1)
 {
+    std::lock_guard<std::recursive_mutex> lock(cmd_mutex);
     uint8_t buffer[CORSAIR_V2_PACKET_SIZE];
 
     memset(buffer, 0, CORSAIR_V2_PACKET_SIZE);
@@ -599,6 +669,7 @@ void CorsairPeripheralV2Controller::ClearPacketBuffer()
 
 void CorsairPeripheralV2Controller::SetLEDs(uint8_t *data, uint16_t data_size)
 {
+    std::lock_guard<std::recursive_mutex> lock(cmd_mutex);
     const corsair_v2_device*    dev_data    = GetDeviceData();
     const uint8_t               offset1     = 8;
     const uint8_t               offset2     = 4;
@@ -747,4 +818,497 @@ void CorsairPeripheralV2Controller::UpdateHWMode(uint16_t mode, corsair_v2_color
     }
     */
 
+}
+
+void CorsairPeripheralV2Controller::SetLedsDirect(std::vector<RGBColor *> colors)
+{
+    std::lock_guard<std::recursive_mutex> lock(cmd_mutex);
+    std::vector<RGBColor>   values(colors.size());
+
+    for(std::size_t i = 0; i < colors.size(); i++)
+    {
+        values[i]           = *colors[i];
+    }
+
+    /*---------------------------------------------------------*\
+    | Keep the frame as the user set it, so a DPI step can      |
+    |   redraw the indicator over it                            |
+    \*---------------------------------------------------------*/
+    last_frame              = values;
+
+    ApplyDpiIndicator(values);
+    WriteFrame(values);
+}
+
+const corsair_v2_dpi_device* CorsairPeripheralV2Controller::GetDpiDevice()
+{
+    const corsair_v2_device* dev_data = GetDeviceData();
+
+    if(dev_data == nullptr)
+    {
+        return nullptr;
+    }
+
+    for(unsigned int i = 0; i < CORSAIR_V2_DPI_DEVICE_COUNT; i++)
+    {
+        if(corsair_v2_dpi_device_list[i].pid == dev_data->pid)
+        {
+            return &corsair_v2_dpi_device_list[i];
+        }
+    }
+
+    return nullptr;
+}
+
+/*---------------------------------------------------------*\
+| A failed property read returns NA, so both name the same  |
+|   refused value                                           |
+\*---------------------------------------------------------*/
+static_assert(NA == CORSAIR_V2_DPI_REFUSED, "NA and CORSAIR_V2_DPI_REFUSED must match");
+
+/*---------------------------------------------------------*\
+| GET of one DPI property for host DPI.  A reply echoes the |
+|   command but not the property, so replies left from an   |
+|   earlier command are dropped first: a late one would     |
+|   otherwise read as this property's value.  Returns NA    |
+|   when the mouse refuses the property or does not answer, |
+|   and sets mismatch when the reply is not a GET reply, so |
+|   later replies cannot be trusted either.                 |
+\*---------------------------------------------------------*/
+unsigned int CorsairPeripheralV2Controller::ReadDpiProperty(uint8_t prop, bool* mismatch)
+{
+    std::lock_guard<std::recursive_mutex> lock(cmd_mutex);
+    uint8_t         buffer[CORSAIR_V2_PACKET_SIZE];
+    uint8_t         read[CORSAIR_V2_PACKET_SIZE];
+
+    for(int i = 0; i < CORSAIR_V2_DPI_DRAIN_MAX; i++)
+    {
+        if(hid_read_timeout(dev, read, pkt_size, 0) <= 0)
+        {
+            break;
+        }
+    }
+
+    memset(buffer, 0, CORSAIR_V2_PACKET_SIZE);
+    memset(read, 0, CORSAIR_V2_PACKET_SIZE);
+
+    buffer[1]                   = write_cmd;
+    buffer[2]                   = CORSAIR_V2_CMD_GET;
+    buffer[3]                   = prop;
+
+    hid_write(dev, buffer, pkt_size);
+
+    int length                  = hid_read_timeout(dev, read, pkt_size, CORSAIR_V2_TIMEOUT);
+
+    if(length < 7)
+    {
+        return NA;
+    }
+
+    if(read[1] != CORSAIR_V2_CMD_GET)
+    {
+        *mismatch               = true;
+        return NA;
+    }
+
+    if(read[2] > 0)
+    {
+        return NA;
+    }
+
+    return (unsigned int)(read[6] << 24 | read[5] << 16 | read[4] << 8 | read[3]);
+}
+
+/*---------------------------------------------------------*\
+| Reads the stage index and enabled stage mask, and the     |
+|   stage DPI and colors only when the mask is answered:    |
+|   a mouse that refuses the mask refuses them too          |
+\*---------------------------------------------------------*/
+void CorsairPeripheralV2Controller::ReadDpiTable(corsair_v2_dpi_table* table)
+{
+    std::lock_guard<std::recursive_mutex> lock(cmd_mutex);
+    bool    mismatch            = false;
+
+    CorsairV2DpiTableRefused(table);
+
+    table->index                = ReadDpiProperty(CORSAIR_V2_PROP_DPI_INDEX, &mismatch);
+
+    if(mismatch)
+    {
+        return;
+    }
+
+    table->mask                 = ReadDpiProperty(CORSAIR_V2_PROP_DPI_MASK, &mismatch);
+
+    if(mismatch || table->mask == NA)
+    {
+        return;
+    }
+
+    for(int stage = 0; stage < CORSAIR_V2_DPI_STAGES_MAX && !mismatch; stage++)
+    {
+        table->values[stage]    = ReadDpiProperty(CORSAIR_V2_PROP_DPI_STAGE_FIRST + stage, &mismatch);
+    }
+
+    for(int stage = 0; stage < CORSAIR_V2_DPI_STAGES_MAX && !mismatch; stage++)
+    {
+        table->colors[stage]    = ReadDpiProperty(CORSAIR_V2_PROP_DPI_COLOR_FIRST + stage, &mismatch);
+    }
+}
+
+/*---------------------------------------------------------*\
+| Software lighting mode stops the firmware acting on the   |
+|   DPI buttons, so the host does what the firmware would:  |
+|   on a DPI button press it moves to the next stage and    |
+|   shows that stage on the DPI dots, stopping at the first |
+|   and last stage like the firmware.                       |
+|                                                           |
+|   A mouse that answers its enabled stage mask keeps its   |
+|   own stages: each step is written to its stage index.    |
+|   A mouse that refuses the mask (the Dark Core RGB Pro    |
+|   refuses every stage property) steps the stages Nexus    |
+|   sets with NexusDpiSetStages and writes the DPI to the   |
+|   active DPI properties.  Until stages are set it leaves  |
+|   the DPI as it is.  Mice without a reachable button      |
+|   report collection are left as they were.                |
+\*---------------------------------------------------------*/
+void CorsairPeripheralV2Controller::StartHostDpi(const char* event_path)
+{
+    const corsair_v2_dpi_device* dpi_info = GetDpiDevice();
+
+    if(dpi_info == nullptr)
+    {
+        return;
+    }
+
+    if(event_path == nullptr)
+    {
+        LOG_WARNING("[%s] Host DPI off: no button report collection (interface %d, usage page %04X, usage %04X) matched this mouse",
+                    device_name.c_str(), CORSAIR_V2_DPI_EVENT_INTERFACE, CORSAIR_V2_DPI_EVENT_USAGE_PAGE, CORSAIR_V2_DPI_EVENT_USAGE);
+        return;
+    }
+
+    hid_device* event_dev = hid_open_path(event_path);
+
+    if(event_dev == nullptr)
+    {
+        LOG_WARNING("[%s] Host DPI off: could not open button report collection %s", device_name.c_str(), event_path);
+        return;
+    }
+
+    std::lock_guard<std::recursive_mutex> lock(cmd_mutex);
+
+    corsair_v2_dpi_table    software;
+
+    ReadDpiTable(&software);
+
+    corsair_v2_dpi_table    table       = CorsairV2DpiMergeTables(software, dpi_hw_table);
+    unsigned int            mask        = CorsairV2DpiStageMask(table.mask);
+    bool                    own_stages  = (table.mask != NA);
+
+    if(own_stages)
+    {
+        for(int stage = 0; stage < CORSAIR_V2_DPI_STAGES_MAX; stage++)
+        {
+            if(!(mask & (1u << stage)))
+            {
+                continue;
+            }
+
+            if(table.values[stage] == NA || table.values[stage] == 0)
+            {
+                mask               &= ~(1u << stage);
+                continue;
+            }
+
+            dpi_values[stage]       = table.values[stage];
+            dpi_colors[stage]       = (table.colors[stage] == NA) ? 0 : CorsairV2DpiColor(table.colors[stage]);
+        }
+
+        if(table.index == NA || mask == 0)
+        {
+            LOG_WARNING("[%s] Host DPI off: stage index or enabled stages unreadable", device_name.c_str());
+            hid_close(event_dev);
+            return;
+        }
+
+        dpi_mask                = mask;
+    }
+
+    LOG_WARNING("[%s] Host DPI: buttons on %s, %s, stage index %08X, enabled stages %02X", device_name.c_str(), event_path,
+                own_stages ? "mouse stages" : "stages from Nexus", table.index, mask);
+
+    dpi_device                  = dpi_info;
+    dpi_dev                     = event_dev;
+    dpi_host_stages             = !own_stages;
+    dpi_stage                   = (table.index < CORSAIR_V2_DPI_STAGES_MAX) ? (int)table.index : 0;
+    dpi_thread_run              = true;
+    dpi_thread                  = new std::thread(&CorsairPeripheralV2Controller::DpiThread, this);
+}
+
+void CorsairPeripheralV2Controller::StopHostDpi()
+{
+    /*---------------------------------------------------------*\
+    | Join without holding cmd_mutex: a step in progress needs  |
+    |   it to finish                                            |
+    \*---------------------------------------------------------*/
+    if(dpi_thread != nullptr)
+    {
+        dpi_thread_run          = false;
+        dpi_thread->join();
+        delete dpi_thread;
+        dpi_thread              = nullptr;
+    }
+
+    std::lock_guard<std::recursive_mutex> lock(cmd_mutex);
+
+    if(dpi_dev != nullptr)
+    {
+        hid_close(dpi_dev);
+        dpi_dev                 = nullptr;
+    }
+
+    dpi_device                  = nullptr;
+}
+
+/*---------------------------------------------------------*\
+| The DPI dots show the current stage in its color whenever |
+|   the host steps stages, over whatever the user's         |
+|   lighting sets there: the indicator is not a lighting    |
+|   LED while host DPI is active, except in a black frame.  |
+\*---------------------------------------------------------*/
+void CorsairPeripheralV2Controller::ApplyDpiIndicator(std::vector<RGBColor>& values)
+{
+    if(dpi_device == nullptr || dpi_stage < 0 || dpi_mask == 0)
+    {
+        return;
+    }
+
+    /*---------------------------------------------------------*\
+    | A black frame is lights off or the shutdown blackout:     |
+    |   the dots stay dark with the rest                        |
+    \*---------------------------------------------------------*/
+    if(CorsairV2DpiFrameIsBlack(values.data(), (unsigned int)values.size()))
+    {
+        return;
+    }
+
+    int         dots            = CorsairV2DpiIndicatorDots(dpi_stage, dpi_device->indicator_count);
+    RGBColor    color           = (dpi_stage < CORSAIR_V2_DPI_STAGES_MAX) ? dpi_colors[dpi_stage] : 0;
+
+    for(int i = 0; i < dpi_device->indicator_count; i++)
+    {
+        std::size_t idx         = dpi_device->indicator_first + i;
+
+        if(idx < values.size())
+        {
+            values[idx]         = (i < dots) ? color : 0;
+        }
+    }
+}
+
+void CorsairPeripheralV2Controller::RedrawDpiIndicator()
+{
+    if(last_frame.empty())
+    {
+        return;
+    }
+
+    std::vector<RGBColor> values = last_frame;
+
+    ApplyDpiIndicator(values);
+    WriteFrame(values);
+}
+
+void CorsairPeripheralV2Controller::DpiThread()
+{
+    unsigned char   report[CORSAIR_V2_PACKET_SIZE];
+    unsigned int    last_buttons    = 0;
+    unsigned char   subdevice       = write_cmd & 0x07;
+    unsigned int    up_bit          = 1u << dpi_device->dpi_up_bit;
+    unsigned int    down_bit        = 1u << dpi_device->dpi_down_bit;
+
+    while(dpi_thread_run.load())
+    {
+        memset(report, 0, sizeof(report));
+
+        int length = hid_read_timeout(dpi_dev, report, sizeof(report), CORSAIR_V2_DPI_READ_TIMEOUT);
+
+        if(length < 0)
+        {
+            LOG_WARNING("[%s] Host DPI: button report read failed, DPI buttons stop here", device_name.c_str());
+            break;
+        }
+
+        if(length == 0)
+        {
+            continue;
+        }
+
+        unsigned int pressed = CorsairV2DpiPressedButtons(report, length, subdevice, &last_buttons);
+
+        if(pressed & up_bit)
+        {
+            StepDpi(1);
+        }
+
+        if(pressed & down_bit)
+        {
+            StepDpi(-1);
+        }
+    }
+}
+
+/*---------------------------------------------------------*\
+| Writes the current host stage's DPI to the active DPI     |
+|   properties                                              |
+\*---------------------------------------------------------*/
+void CorsairPeripheralV2Controller::ApplyHostDpiStage()
+{
+    if(dpi_stage < 0 || dpi_stage >= CORSAIR_V2_DPI_STAGES_MAX || !(dpi_mask & (1u << dpi_stage)))
+    {
+        return;
+    }
+
+    SetAddress(CORSAIR_V2_PROP_DPI_X, dpi_values[dpi_stage]);
+    SetAddress(CORSAIR_V2_PROP_DPI_Y, dpi_values[dpi_stage]);
+}
+
+void CorsairPeripheralV2Controller::StepDpi(int direction)
+{
+    std::lock_guard<std::recursive_mutex> lock(cmd_mutex);
+
+    if(dpi_device == nullptr || dpi_mask == 0)
+    {
+        return;
+    }
+
+    /*---------------------------------------------------------*\
+    | Step from the stage last applied: a missed reply reads    |
+    |   as stage 0, and a mouse that ignores the index write    |
+    |   would otherwise hold every press on one stage           |
+    \*---------------------------------------------------------*/
+    int before                  = dpi_stage;
+    int next                    = CorsairV2DpiNextStage(before, dpi_mask, direction, dpi_device->wrap);
+
+    if(next != before)
+    {
+        dpi_stage               = next;
+
+        if(dpi_host_stages)
+        {
+            ApplyHostDpiStage();
+        }
+        else
+        {
+            SetAddress(CORSAIR_V2_PROP_DPI_INDEX, (unsigned int)next);
+
+            /*-------------------------------------------------*\
+            | If the index alone did not apply the stage's      |
+            |   stored DPI, set the active DPI to it as well    |
+            \*-------------------------------------------------*/
+            if(GetAddress(CORSAIR_V2_PROP_DPI_X) != dpi_values[next])
+            {
+                SetAddress(CORSAIR_V2_PROP_DPI_X, dpi_values[next]);
+                SetAddress(CORSAIR_V2_PROP_DPI_Y, dpi_values[next]);
+            }
+        }
+    }
+
+    RedrawDpiIndicator();
+}
+
+bool CorsairPeripheralV2Controller::NexusDpiAvailable()
+{
+    std::lock_guard<std::recursive_mutex> lock(cmd_mutex);
+
+    return dpi_device != nullptr;
+}
+
+bool CorsairPeripheralV2Controller::NexusDpiGetInfo(std::vector<unsigned char>& payload)
+{
+    std::lock_guard<std::recursive_mutex> lock(cmd_mutex);
+
+    if(dpi_device == nullptr)
+    {
+        return false;
+    }
+
+    corsair_v2_host_stage   host[CORSAIR_V2_DPI_STAGES_MAX];
+    corsair_v2_host_stage   own[CORSAIR_V2_DPI_STAGES_MAX];
+    int                     host_count  = 0;
+    int                     own_count   = 0;
+
+    for(int stage = 0; stage < CORSAIR_V2_DPI_STAGES_MAX; stage++)
+    {
+        if(!(dpi_mask & (1u << stage)))
+        {
+            continue;
+        }
+
+        corsair_v2_host_stage entry = { dpi_values[stage], dpi_colors[stage] };
+
+        if(dpi_host_stages)
+        {
+            host[host_count++]      = entry;
+        }
+        else
+        {
+            own[own_count++]        = entry;
+        }
+    }
+
+    CorsairV2DpiBuildInfo(payload, &dpi_device->limits, dpi_host_stages, dpi_host_stages && dpi_stages_set,
+                          (dpi_host_stages && !dpi_stages_set) ? -1 : dpi_stage,
+                          host, host_count, dpi_device->default_stages, dpi_device->default_count, own, own_count);
+
+    return true;
+}
+
+/*---------------------------------------------------------*\
+| Replaces the host stages.  An empty list clears them,     |
+|   which stops the host handling the DPI buttons and frees |
+|   the DPI dots for the user's lighting.  A mouse with     |
+|   stages of its own refuses the call.  The current stage  |
+|   stays where it is, held inside the new list, and its    |
+|   DPI is applied so an edit takes effect straight away.   |
+\*---------------------------------------------------------*/
+bool CorsairPeripheralV2Controller::NexusDpiSetStages(const unsigned char* payload, unsigned int size)
+{
+    std::lock_guard<std::recursive_mutex> lock(cmd_mutex);
+
+    if(dpi_device == nullptr || !dpi_host_stages)
+    {
+        return false;
+    }
+
+    corsair_v2_host_stage   stages[CORSAIR_V2_DPI_STAGES_MAX];
+    int                     count       = CorsairV2DpiParseStages(payload, size, &dpi_device->limits, stages);
+
+    if(count < 0 || count > CORSAIR_V2_DPI_STAGES_MAX)
+    {
+        return false;
+    }
+
+    memset(dpi_values, 0, sizeof(dpi_values));
+    memset(dpi_colors, 0, sizeof(dpi_colors));
+
+    for(int i = 0; i < count; i++)
+    {
+        dpi_values[i]           = stages[i].dpi;
+        dpi_colors[i]           = stages[i].color;
+    }
+
+    dpi_mask                    = (count == 0) ? 0 : ((1u << count) - 1);
+    dpi_stages_set              = (count > 0);
+
+    if(count > 0)
+    {
+        dpi_stage               = std::min(std::max(dpi_stage, 0), count - 1);
+        ApplyHostDpiStage();
+    }
+
+    RedrawDpiIndicator();
+
+    return true;
 }

@@ -2112,3 +2112,32 @@ const corsair_v2_device* corsair_v2_device_list_data[] =
 
 const unsigned int CORSAIR_V2_DEVICE_COUNT = (sizeof(corsair_v2_device_list_data) / sizeof(corsair_v2_device_list_data[ 0 ]));
 const corsair_v2_device** corsair_v2_device_list = corsair_v2_device_list_data;
+
+/*-------------------------------------------------------------------------*\
+|  HOST DPI LIST                                                            |
+|                                                                           |
+|  Dark Core RGB Pro and Pro SE: the indicator covers the three DPI dots;   |
+|  the status LED after them stays with the user's lighting.  Like the      |
+|  firmware, DPI up stops at the last stage and down at the first.          |
+|                                                                           |
+|  These mice refuse the stage properties, so the stages come from Nexus.   |
+|  Limits: the DPI range and step are from Corsair's product page for the   |
+|  PixArt PAW3392; the stage slots follow the mouse's property map.         |
+|  Default stages: cyan indicator dots, as the Corsair manual's DPI stage   |
+|  status table shows; the first DPI is the one a Dark Core RGB Pro         |
+|  reported at power on.  The others are chosen, not sourced.               |
+\*-------------------------------------------------------------------------*/
+static const corsair_v2_host_stage dark_core_pro_default_stages[] =
+{
+    {   1000,   0x00FFFF00  },
+    {   2000,   0x00FFFF00  },
+    {   4000,   0x00FFFF00  },
+};
+
+const corsair_v2_dpi_device corsair_v2_dpi_device_list[] =
+{
+    {   CORSAIR_DARK_CORE_RGB_PRO_PID,          5,  6,  8,  3,  false,  { 100, 18000, 1, 6 },   dark_core_pro_default_stages,  3   },
+    {   CORSAIR_DARK_CORE_RGB_PRO_WIRED_PID,    5,  6,  8,  3,  false,  { 100, 18000, 1, 6 },   dark_core_pro_default_stages,  3   },
+};
+
+const unsigned int CORSAIR_V2_DPI_DEVICE_COUNT = (sizeof(corsair_v2_dpi_device_list) / sizeof(corsair_v2_dpi_device_list[ 0 ]));
