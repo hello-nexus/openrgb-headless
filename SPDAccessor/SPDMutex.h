@@ -22,8 +22,8 @@
 #endif
 
 /*---------------------------------------------------------*\
-| Take ScopedTransferLock first: every transfer locks the   |
-| bus and then this mutex, the reverse order deadlocks      |
+| Take ScopedTransferLock first: a PawnIO transfer locks    |
+| the bus and then this mutex, the reverse order deadlocks  |
 \*---------------------------------------------------------*/
 class ScopedSmbusMutex
 {

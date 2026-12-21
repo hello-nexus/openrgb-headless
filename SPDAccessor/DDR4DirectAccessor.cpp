@@ -112,38 +112,46 @@ bool DDR4DirectAccessor::set_page(uint8_t page)
     /*-----------------------------------------------------*\
     | Always issue SPA0/SPA1 since another owner may switch |
     \*-----------------------------------------------------*/
-    s32 res = bus->i2c_smbus_write_byte_data(0x36 + page, 0x00, 0xFF);
-    std::this_thread::sleep_for(SPD_IO_DELAY);
-    if(res >= 0)
+    for(int attempt = 0; attempt < SPD_DDR4_PAGE_MAX_ATTEMPTS; attempt++)
     {
-        current_page = page;
-        return true;
+        s32 res = bus->i2c_smbus_write_byte_data(0x36 + page, 0x00, 0xFF);
+        std::this_thread::sleep_for(SPD_IO_DELAY);
+        if(res >= 0)
+        {
+            current_page = page;
+            return true;
+        }
+
+        /*-------------------------------------------------*\
+        | Some modules switch without acknowledging the     |
+        | write. A failed page read may be page 1 or a bus  |
+        | error, so the byte is still read                  |
+        \*-------------------------------------------------*/
+        current_page = 0xFF;
+        if(!acks_page0())
+        {
+            return true;
+        }
+
+        if(page == 0)
+        {
+            current_page = 0;
+            return true;
+        }
+
+        /*-------------------------------------------------*\
+        | 0x36 is shared by the whole bus, so page 1 is     |
+        | refused only if this module's byte 0 agrees       |
+        \*-------------------------------------------------*/
+        s32 value = bus->i2c_smbus_read_byte_data(address, 0x00);
+        std::this_thread::sleep_for(SPD_IO_DELAY);
+        if(value != SPD_DDR4_PAGE0_MAGIC)
+        {
+            return true;
+        }
     }
 
-    /*-----------------------------------------------------*\
-    | Some modules switch without acknowledging the write.  |
-    | A failed page read may be page 1 or a bus error, so   |
-    | the byte is still read, as if the write had worked    |
-    \*-----------------------------------------------------*/
-    current_page = 0xFF;
-    if(!acks_page0())
-    {
-        return true;
-    }
-
-    if(page == 0)
-    {
-        current_page = 0;
-        return true;
-    }
-
-    /*-----------------------------------------------------*\
-    | 0x36 is shared by the whole bus, so refuse the read   |
-    | only if this module's own byte 0 also shows page 0    |
-    \*-----------------------------------------------------*/
-    s32 value = bus->i2c_smbus_read_byte_data(address, 0x00);
-    std::this_thread::sleep_for(SPD_IO_DELAY);
-    return(value != SPD_DDR4_PAGE0_MAGIC);
+    return false;
 }
 
 bool DDR4DirectAccessor::acks_page0()

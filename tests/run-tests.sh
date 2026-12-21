@@ -187,6 +187,11 @@ run_test NetworkServerAuthTest \
     $HEADLESS_OBJS $LIBS
 
 # 13. SPDPageResetTest (standalone with fake SMBus)
+SPD_LINUX_SRCS=""
+if [ "$(uname)" = "Linux" ]; then
+    SPD_LINUX_SRCS="$REPO_ROOT/SPDAccessor/EE1004Accessor_Linux.cpp $REPO_ROOT/SPDAccessor/SPD5118Accessor_Linux.cpp"
+fi
+# shellcheck disable=SC2086
 run_test SPDPageResetTest \
     "$CXX" -std=c++17 -pthread -DSPD_MUTEX_STANDALONE_TEST \
     -I "$REPO_ROOT" \
@@ -198,7 +203,8 @@ run_test SPDPageResetTest \
     "$REPO_ROOT/SPDAccessor/SPDAccessor.cpp" \
     "$REPO_ROOT/SPDAccessor/DDR5DirectAccessor.cpp" \
     "$REPO_ROOT/SPDAccessor/DDR4DirectAccessor.cpp" \
-    "$REPO_ROOT/i2c_smbus/i2c_smbus.cpp"
+    "$REPO_ROOT/i2c_smbus/i2c_smbus.cpp" \
+    $SPD_LINUX_SRCS
 
 # Ensure every tests/*.cpp file is either run above or explicitly listed in EXCLUDED_TESTS.
 for test_src in "$REPO_ROOT"/tests/*.cpp; do

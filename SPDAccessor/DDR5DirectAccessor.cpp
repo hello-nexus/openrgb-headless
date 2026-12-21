@@ -104,11 +104,7 @@ uint8_t DDR5DirectAccessor::at(uint16_t addr)
     | Switch to the page containing address                 |
     \*-----------------------------------------------------*/
     uint8_t page = (uint8_t)(addr >> SPD_DDR5_EEPROM_PAGE_SHIFT);
-    if(!set_page(page))
-    {
-        restore_page0();
-        return 0xFF;
-    }
+    set_page(page);
 
     /*-----------------------------------------------------*\
     | Calculate offset                                      |
@@ -136,7 +132,7 @@ uint8_t DDR5DirectAccessor::at(uint16_t addr)
     return(value < 0 ? 0xFF : (uint8_t)value);
 }
 
-bool DDR5DirectAccessor::set_page(uint8_t page)
+void DDR5DirectAccessor::set_page(uint8_t page)
 {
     /*-----------------------------------------------------*\
     | Re-read hardware MR11 instead of trusting cache       |
@@ -147,41 +143,38 @@ bool DDR5DirectAccessor::set_page(uint8_t page)
     if(hw_page >= 0 && (hw_page & SPD_DDR5_PAGE_MASK) == page)
     {
         current_page = page;
-        return true;
+        return;
     }
 
-    s32 res = bus->i2c_smbus_write_byte_data(address, SPD_DDR5_MREG_VIRTUAL_PAGE, page);
-    std::this_thread::sleep_for(SPD_IO_DELAY);
-    if(res < 0)
+    /*-----------------------------------------------------*\
+    | On failure the byte is still read: JEDEC_KINGSTON_2   |
+    | and JEDEC_KINGSTON_3 match the bytes a Kingston Fury  |
+    | module returns when its page stays 0                  |
+    \*-----------------------------------------------------*/
+    current_page = 0xFF;
+    for(int attempt = 0; attempt < SPD_DDR5_PAGE_MAX_ATTEMPTS && current_page != page; attempt++)
     {
-        /*-------------------------------------------------*\
-        | Refuse the read only if MR11 shows another page   |
-        \*-------------------------------------------------*/
-        current_page = 0xFF;
-        hw_page = bus->i2c_smbus_read_byte_data(address, SPD_DDR5_MREG_VIRTUAL_PAGE);
+        s32 res = bus->i2c_smbus_write_byte_data(address, SPD_DDR5_MREG_VIRTUAL_PAGE, page);
         std::this_thread::sleep_for(SPD_IO_DELAY);
-        return(hw_page < 0 || (hw_page & SPD_DDR5_PAGE_MASK) == page);
+        if(res >= 0)
+        {
+            current_page = page;
+        }
     }
-
-    current_page = page;
-    return true;
 }
 
 void DDR5DirectAccessor::restore_page0()
 {
     for(int attempt = 0; attempt < SPD_DDR5_RESET_MAX_ATTEMPTS; attempt++)
     {
-        s32 res = bus->i2c_smbus_write_byte_data(address, SPD_DDR5_MREG_VIRTUAL_PAGE, 0);
+        bus->i2c_smbus_write_byte_data(address, SPD_DDR5_MREG_VIRTUAL_PAGE, 0);
         std::this_thread::sleep_for(SPD_IO_DELAY);
-        if(res >= 0)
+        int readback = bus->i2c_smbus_read_byte_data(address, SPD_DDR5_MREG_VIRTUAL_PAGE);
+        std::this_thread::sleep_for(SPD_IO_DELAY);
+        if(readback >= 0 && (readback & SPD_DDR5_PAGE_MASK) == 0)
         {
-            int readback = bus->i2c_smbus_read_byte_data(address, SPD_DDR5_MREG_VIRTUAL_PAGE);
-            std::this_thread::sleep_for(SPD_IO_DELAY);
-            if(readback >= 0 && (readback & SPD_DDR5_PAGE_MASK) == 0)
-            {
-                current_page = 0;
-                return;
-            }
+            current_page = 0;
+            return;
         }
     }
     current_page = 0xFF;
