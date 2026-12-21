@@ -154,13 +154,33 @@ s32 i2c_smbus_interface::i2c_smbus_write_i2c_block_data(u8 addr, u8 command, u8 
     return i2c_smbus_xfer_call(addr, I2C_SMBUS_WRITE, command, I2C_SMBUS_I2C_BLOCK_DATA, &data);
 }
 
-s32 i2c_smbus_interface::i2c_smbus_xfer_call(u8 addr, char read_write, u8 command, int size, i2c_smbus_data* data)
+void i2c_smbus_interface::lock_transfers()
 {
     i2c_smbus_xfer_mutex.lock();
+    transfer_owner = std::this_thread::get_id();
+}
+
+void i2c_smbus_interface::unlock_transfers()
+{
+    transfer_owner = std::thread::id();
+    i2c_smbus_xfer_mutex.unlock();
+}
+
+s32 i2c_smbus_interface::i2c_smbus_xfer_call(u8 addr, char read_write, u8 command, int size, i2c_smbus_data* data)
+{
+    const bool already_locked = (transfer_owner.load() == std::this_thread::get_id());
+
+    if(!already_locked)
+    {
+        i2c_smbus_xfer_mutex.lock();
+    }
 
     s32 i2c_ret = i2c_smbus_xfer(addr, read_write, command, size, data);
 
-    i2c_smbus_xfer_mutex.unlock();
+    if(!already_locked)
+    {
+        i2c_smbus_xfer_mutex.unlock();
+    }
 
     if(read_write == I2C_SMBUS_WRITE)
     {
@@ -172,11 +192,19 @@ s32 i2c_smbus_interface::i2c_smbus_xfer_call(u8 addr, char read_write, u8 comman
 
 s32 i2c_smbus_interface::i2c_xfer_call(u8 addr, char read_write, int* size, u8 *data)
 {
-    i2c_smbus_xfer_mutex.lock();
+    const bool already_locked = (transfer_owner.load() == std::this_thread::get_id());
+
+    if(!already_locked)
+    {
+        i2c_smbus_xfer_mutex.lock();
+    }
 
     s32 i2c_ret = i2c_xfer(addr, read_write, size, data);
 
-    i2c_smbus_xfer_mutex.unlock();
+    if(!already_locked)
+    {
+        i2c_smbus_xfer_mutex.unlock();
+    }
 
     if(read_write == I2C_SMBUS_WRITE)
     {

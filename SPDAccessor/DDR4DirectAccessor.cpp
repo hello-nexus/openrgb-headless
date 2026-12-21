@@ -24,6 +24,7 @@ DDR4DirectAccessor::~DDR4DirectAccessor()
 
 bool DDR4DirectAccessor::isAvailable(i2c_smbus_interface *bus, uint8_t spd_addr)
 {
+    ScopedTransferLock transfer_lock(bus);
     ScopedSmbusMutex guard;
     if(!guard.is_acquired())
     {
@@ -63,6 +64,7 @@ uint8_t DDR4DirectAccessor::at(uint16_t addr)
         return 0xFF;
     }
 
+    ScopedTransferLock transfer_lock(bus);
     ScopedSmbusMutex guard;
     if(!guard.is_acquired())
     {
@@ -112,14 +114,43 @@ bool DDR4DirectAccessor::set_page(uint8_t page)
     \*-----------------------------------------------------*/
     s32 res = bus->i2c_smbus_write_byte_data(0x36 + page, 0x00, 0xFF);
     std::this_thread::sleep_for(SPD_IO_DELAY);
-    if(res < 0)
+    if(res >= 0)
     {
-        current_page = 0xFF;
-        return false;
+        current_page = page;
+        return true;
     }
 
-    current_page = page;
-    return true;
+    /*-----------------------------------------------------*\
+    | Some modules switch without acknowledging the write.  |
+    | A failed page read may be page 1 or a bus error, so   |
+    | the byte is still read, as if the write had worked    |
+    \*-----------------------------------------------------*/
+    current_page = 0xFF;
+    if(!acks_page0())
+    {
+        return true;
+    }
+
+    if(page == 0)
+    {
+        current_page = 0;
+        return true;
+    }
+
+    /*-----------------------------------------------------*\
+    | 0x36 is shared by the whole bus, so refuse the read   |
+    | only if this module's own byte 0 also shows page 0    |
+    \*-----------------------------------------------------*/
+    s32 value = bus->i2c_smbus_read_byte_data(address, 0x00);
+    std::this_thread::sleep_for(SPD_IO_DELAY);
+    return(value != SPD_DDR4_PAGE0_MAGIC);
+}
+
+bool DDR4DirectAccessor::acks_page0()
+{
+    s32 res = bus->i2c_smbus_read_byte(0x36);
+    std::this_thread::sleep_for(SPD_IO_DELAY);
+    return(res >= 0);
 }
 
 void DDR4DirectAccessor::restore_page0()
@@ -128,7 +159,7 @@ void DDR4DirectAccessor::restore_page0()
     {
         s32 res = bus->i2c_smbus_write_byte_data(0x36, 0x00, 0xFF);
         std::this_thread::sleep_for(SPD_IO_DELAY);
-        if(res >= 0)
+        if(res >= 0 || acks_page0())
         {
             current_page = 0;
             return;

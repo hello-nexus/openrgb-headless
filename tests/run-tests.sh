@@ -186,6 +186,20 @@ run_test NetworkServerAuthTest \
     "$REPO_ROOT/tests/NetworkServerAuthTest.cpp" \
     $HEADLESS_OBJS $LIBS
 
+# 13. SPDPageResetTest (standalone with fake SMBus)
+run_test SPDPageResetTest \
+    "$CXX" -std=c++17 -pthread -DSPD_MUTEX_STANDALONE_TEST \
+    -I "$REPO_ROOT" \
+    -I "$REPO_ROOT/SPDAccessor" \
+    -I "$REPO_ROOT/i2c_smbus" \
+    -I "$REPO_ROOT/RGBController" \
+    -I "$REPO_ROOT/dependencies/json" \
+    "$REPO_ROOT/tests/SPDPageResetTest.cpp" \
+    "$REPO_ROOT/SPDAccessor/SPDAccessor.cpp" \
+    "$REPO_ROOT/SPDAccessor/DDR5DirectAccessor.cpp" \
+    "$REPO_ROOT/SPDAccessor/DDR4DirectAccessor.cpp" \
+    "$REPO_ROOT/i2c_smbus/i2c_smbus.cpp"
+
 # Ensure every tests/*.cpp file is either run above or explicitly listed in EXCLUDED_TESTS.
 for test_src in "$REPO_ROOT"/tests/*.cpp; do
     [ -f "$test_src" ] || continue
