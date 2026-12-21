@@ -685,7 +685,7 @@ static bool IsSoftwareControllerPid(uint16_t pid)
     }
 }
 
-/* Highest LED index is the logo key at 129 */
+/* Highest LED index is the logo key */
 static const size_t K65_PRO_MINI_LED_COUNT = 130;
 
 struct GoldenDeviceSpec
@@ -787,7 +787,7 @@ static GoldenSession CaptureDeviceWireStream(const GoldenDeviceSpec& spec)
     };
 
     /* Use enough LEDs that shorter-report devices also exercise multi-packet BLK_WN writes.
-       The K65 PRO MINI sends its full frame, since 24 LEDs fit in one 129 byte packet. */
+       The K65 PRO MINI sends its full frame, since the default count fits in one packet. */
     const size_t led_count = (spec.detector_pid == CORSAIR_K65_PRO_MINI_PID) ? K65_PRO_MINI_LED_COUNT : 24;
     std::vector<RGBColor> color_storage(led_count);
     std::vector<RGBColor*> color_ptrs(led_count);
@@ -1288,7 +1288,7 @@ static void TestK65ProMiniFullFrame()
     ResetMock();
     g_on_write = [](const uint8_t*, size_t len) -> int
     {
-        /* The board answers with 128 byte reports, plus the report ID on writes */
+        /* Reads omit the report ID that writes carry */
         g_reads.push_back({ 128, MakeReply(0, 128) });
         return (int)len;
     };
