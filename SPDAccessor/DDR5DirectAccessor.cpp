@@ -24,6 +24,7 @@ DDR5DirectAccessor::~DDR5DirectAccessor()
 
 bool DDR5DirectAccessor::isAvailable(i2c_smbus_interface *bus, uint8_t spd_addr)
 {
+    ScopedTransferLock transfer_lock(bus);
     ScopedSmbusMutex guard;
     if(!guard.is_acquired())
     {
@@ -92,6 +93,7 @@ uint8_t DDR5DirectAccessor::at(uint16_t addr)
         return 0xFF;
     }
 
+    ScopedTransferLock transfer_lock(bus);
     ScopedSmbusMutex guard;
     if(!guard.is_acquired())
     {
@@ -152,8 +154,13 @@ bool DDR5DirectAccessor::set_page(uint8_t page)
     std::this_thread::sleep_for(SPD_IO_DELAY);
     if(res < 0)
     {
+        /*-------------------------------------------------*\
+        | Refuse the read only if MR11 shows another page   |
+        \*-------------------------------------------------*/
         current_page = 0xFF;
-        return false;
+        hw_page = bus->i2c_smbus_read_byte_data(address, SPD_DDR5_MREG_VIRTUAL_PAGE);
+        std::this_thread::sleep_for(SPD_IO_DELAY);
+        return(hw_page < 0 || (hw_page & SPD_DDR5_PAGE_MASK) == page);
     }
 
     current_page = page;

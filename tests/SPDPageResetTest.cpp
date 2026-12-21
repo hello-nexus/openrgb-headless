@@ -35,6 +35,9 @@
 
 #include <cstdio>
 #include <cstring>
+#include <atomic>
+#include <chrono>
+#include <cstdlib>
 #include <thread>
 #include "DDR4DirectAccessor.h"
 #include "DDR5DirectAccessor.h"
@@ -76,6 +79,9 @@ public:
     int     fail_page0_writes_left  = 0;
     int     mr11_reads              = 0;
     int     transfers               = 0;
+    bool    mr11_write_fails        = false;
+    bool    mr11_write_switches     = true;
+    bool    mr11_readable           = true;
 
     FakeDdr5Bus()
     {
@@ -102,8 +108,11 @@ public:
                 fail_page0_writes_left--;
                 return -1;
             }
-            current_page = target;
-            return 0;
+            if(!mr11_write_fails || mr11_write_switches)
+            {
+                current_page = target;
+            }
+            return mr11_write_fails ? -1 : 0;
         }
 
         if(size == I2C_SMBUS_BYTE_DATA && read_write == I2C_SMBUS_READ)
@@ -111,6 +120,10 @@ public:
             if(command == 0x0B)
             {
                 mr11_reads++;
+                if(!mr11_readable)
+                {
+                    return -1;
+                }
                 data->byte = current_page;
                 return 0;
             }
@@ -140,6 +153,11 @@ public:
     int     fail_spa0_writes_left   = 0;
     int     spa0_writes             = 0;
     int     spa1_writes             = 0;
+    int     transfers               = 0;
+    bool    spa_acks                = true;     // page-select writes report success
+    bool    spa_switches            = true;     // page-select writes take effect
+    bool    page_readable           = true;     // 0x36 acknowledges a read while on page 0
+    bool    other_acks_page0        = false;    // another device acknowledges reads of 0x36
 
     FakeDdr4Bus()
     {
@@ -151,6 +169,13 @@ public:
 
     s32 i2c_smbus_xfer(u8 addr, char read_write, u8 command, int size, i2c_smbus_data* data) override
     {
+        transfers++;
+        if(addr == 0x36 && read_write == I2C_SMBUS_READ)
+        {
+            data->byte = 0;
+            return (other_acks_page0 || (page_readable && current_page == 0)) ? 0 : -1;
+        }
+
         if(read_write == I2C_SMBUS_WRITE && (addr == 0x36 || addr == 0x37))
         {
             if(addr == 0x36)
@@ -161,14 +186,16 @@ public:
                     fail_spa0_writes_left--;
                     return -1;
                 }
-                current_page = 0;
             }
             else
             {
                 spa1_writes++;
-                current_page = 1;
             }
-            return 0;
+            if(spa_switches)
+            {
+                current_page = (addr == 0x36) ? 0 : 1;
+            }
+            return spa_acks ? 0 : -1;
         }
 
         if(addr == 0x50 && read_write == I2C_SMBUS_READ && size == I2C_SMBUS_BYTE_DATA)
@@ -230,7 +257,182 @@ static void test_ddr4_restores_page0_and_retries_spa0()
     CHECK(bus.fail_spa0_writes_left == 0);
 }
 
+static void test_ddr4_normal_write()
+{
+    FakeDdr4Bus bus;
+    DDR4DirectAccessor acc(&bus, 0x50);
+
+    CHECK(acc.at(0x02) == SPD_DDR4_SDRAM);
+    CHECK(bus.transfers == 2);
+    CHECK(bus.current_page == 0);
+
+    bus.transfers = 0;
+    CHECK(acc.at(0x140) == 0x02);
+    CHECK(bus.transfers == 3);
+    CHECK(bus.current_page == 0);
+}
+
+static void test_ddr4_switches_without_ack()
+{
+    FakeDdr4Bus bus;
+    bus.spa_acks = false;
+    CHECK(DDR4DirectAccessor::isAvailable(&bus, 0x50));
+
+    DDR4DirectAccessor acc(&bus, 0x50);
+
+    bus.transfers = 0;
+    CHECK(acc.at(0x02) == SPD_DDR4_SDRAM);
+    CHECK(bus.transfers == 3);
+    CHECK(bus.current_page == 0);
+
+    bus.transfers = 0;
+    CHECK(acc.at(0x141) == 0x9E);
+    CHECK(bus.transfers == 5);
+    CHECK(bus.current_page == 0);
+
+    CHECK(acc.jedec_id() == 0x021D);
+}
+
+static void test_ddr4_write_fails_without_switching()
+{
+    FakeDdr4Bus bus;
+    bus.spa_acks     = false;
+    bus.spa_switches = false;
+    bus.eeprom[0x40] = 0x55;
+    DDR4DirectAccessor acc(&bus, 0x50);
+
+    // Page 0 is still readable; a page 1 address must not return the page 0 byte.
+    CHECK(acc.at(0x02) == SPD_DDR4_SDRAM);
+    bus.transfers = 0;
+    CHECK(acc.at(0x140) == 0xFF);
+    CHECK(bus.transfers == 5);
+    CHECK(bus.current_page == 0);
+}
+
+static void test_ddr4_unreadable_page_still_reads()
+{
+    FakeDdr4Bus bus;
+    bus.spa_acks      = false;
+    bus.page_readable = false;
+    DDR4DirectAccessor acc(&bus, 0x50);
+
+    bus.transfers = 0;
+    CHECK(acc.at(0x02) == SPD_DDR4_SDRAM);
+    CHECK(bus.transfers == 9);
+
+    bus.transfers = 0;
+    CHECK(acc.at(0x140) == 0x02);
+    CHECK(bus.transfers == 9);
+    CHECK(bus.current_page == 0);
+}
+
+static void test_ddr4_other_device_acks_page0()
+{
+    FakeDdr4Bus bus;
+    bus.spa_acks         = false;
+    bus.other_acks_page0 = true;
+    DDR4DirectAccessor acc(&bus, 0x50);
+
+    CHECK(acc.at(0x140) == 0x02);
+    CHECK(bus.current_page == 0);
+}
+
+static void test_ddr4_failed_restore_keeps_byte()
+{
+    FakeDdr4Bus bus;
+    bus.fail_spa0_writes_left = 100;
+    DDR4DirectAccessor acc(&bus, 0x50);
+
+    CHECK(acc.at(0x140) == 0x02);
+    CHECK(bus.spa0_writes == 3);
+    CHECK(bus.current_page == 1);
+
+    // The next page 0 read recovers once the bus does.
+    bus.fail_spa0_writes_left = 0;
+    CHECK(acc.at(0x02) == SPD_DDR4_SDRAM);
+    CHECK(bus.current_page == 0);
+}
+
+static void test_ddr5_failed_page_write()
+{
+    // The write errors but the page did switch.
+    {
+        FakeDdr5Bus bus;
+        bus.mr11_write_fails = true;
+        DDR5DirectAccessor acc(&bus, 0x50);
+        CHECK(acc.at(0x200) == 0x02);
+    }
+
+    // The write errors and MR11 cannot be read.
+    {
+        FakeDdr5Bus bus;
+        bus.mr11_write_fails = true;
+        bus.mr11_readable    = false;
+        DDR5DirectAccessor acc(&bus, 0x50);
+        CHECK(acc.at(0x200) == 0x02);
+    }
+
+    // The write errors and MR11 shows another page.
+    {
+        FakeDdr5Bus bus;
+        bus.mr11_write_fails    = true;
+        bus.mr11_write_switches = false;
+        DDR5DirectAccessor acc(&bus, 0x50);
+        CHECK(acc.at(0x200) == 0xFF);
+    }
+}
+
 #ifdef _WIN32
+// Takes the SMBus mutex inside each transfer, as i2c_smbus_pawnio does.
+class LockingDdr4Bus : public FakeDdr4Bus
+{
+public:
+    s32 i2c_smbus_xfer(u8 addr, char read_write, u8 command, int size, i2c_smbus_data* data) override
+    {
+        ScopedSmbusMutex guard;
+        return FakeDdr4Bus::i2c_smbus_xfer(addr, read_write, command, size, data);
+    }
+};
+
+static void test_windows_concurrent_transfer_does_not_deadlock()
+{
+    LockingDdr4Bus    bus;
+    std::atomic<bool> stop{false};
+    std::atomic<bool> done{false};
+
+    std::thread device_thread([&]() {
+        while(!stop)
+        {
+            bus.i2c_smbus_read_byte_data(0x27, 0x00);
+        }
+    });
+    std::thread spd_thread([&]() {
+        CHECK(DDR4DirectAccessor::isAvailable(&bus, 0x50));
+        DDR4DirectAccessor acc(&bus, 0x50);
+        for(int i = 0; i < 20; i++)
+        {
+            CHECK(acc.at(0x140) == 0x02);
+        }
+        done = true;
+    });
+
+    for(int i = 0; i < 100 && !done; i++)
+    {
+        std::this_thread::sleep_for(std::chrono::milliseconds(100));
+    }
+    if(!done)
+    {
+        // The threads cannot be joined once they deadlock.
+        printf("FAIL: an SPD read deadlocked with another transfer on the same bus\n");
+        fflush(stdout);
+        _Exit(1);
+    }
+
+    spd_thread.join();
+    stop = true;
+    device_thread.join();
+}
+
 static const DWORD TEST_MUTEX_WAIT_MS         = 5000;
 static const DWORD TEST_MUTEX_BUSY_TIMEOUT_MS = 50;
 
@@ -310,8 +512,16 @@ int main()
 {
     test_ddr5_restores_page0_and_rereads_mr11();
     test_ddr5_retries_transient_page0_reset_failure();
+    test_ddr5_failed_page_write();
     test_ddr4_restores_page0_and_retries_spa0();
+    test_ddr4_normal_write();
+    test_ddr4_switches_without_ack();
+    test_ddr4_write_fails_without_switching();
+    test_ddr4_unreadable_page_still_reads();
+    test_ddr4_other_device_acks_page0();
+    test_ddr4_failed_restore_keeps_byte();
 #ifdef _WIN32
+    test_windows_concurrent_transfer_does_not_deadlock();
     test_windows_smbus_mutex_blocks_recovers_and_respects_setting();
 #endif
 

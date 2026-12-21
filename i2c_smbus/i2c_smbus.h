@@ -116,12 +116,37 @@ public:
     s32 i2c_smbus_xfer_call(u8 addr, char read_write, u8 command, int size, i2c_smbus_data* data);
     s32 i2c_xfer_call(u8 addr, char read_write, int* size, u8 *data);
 
+    //Keep other threads off the bus across several transfers, not re-entrant
+    void lock_transfers();
+    void unlock_transfers();
+
     virtual s32 i2c_smbus_xfer(u8 addr, char read_write, u8 command, int size, i2c_smbus_data* data) = 0;
     virtual s32 i2c_xfer(u8 addr, char read_write, int* size, u8* data) = 0;
 
 private:
-    fair_mutex              i2c_smbus_xfer_mutex;
+    fair_mutex                      i2c_smbus_xfer_mutex;
+    std::atomic<std::thread::id>    transfer_owner{std::thread::id()};
 
+};
+
+class ScopedTransferLock
+{
+public:
+    explicit ScopedTransferLock(i2c_smbus_interface* bus) : bus(bus)
+    {
+        bus->lock_transfers();
+    }
+
+    ~ScopedTransferLock()
+    {
+        bus->unlock_transfers();
+    }
+
+    ScopedTransferLock(const ScopedTransferLock&) = delete;
+    ScopedTransferLock& operator=(const ScopedTransferLock&) = delete;
+
+private:
+    i2c_smbus_interface* bus;
 };
 
 #endif /* I2C_SMBUS_H */

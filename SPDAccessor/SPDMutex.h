@@ -16,12 +16,19 @@
 #ifndef SPD_MUTEX_STANDALONE_TEST
 #include "ResourceManager.h"
 #include "SettingsManager.h"
+#define SPD_SMBUS_MUTEX_NAME GLOBAL_SMBUS_MUTEX_NAME
+#else
+#define SPD_SMBUS_MUTEX_NAME "Local\\Nexus.OpenRgbTest.Smbus.SPDPageResetTest"
 #endif
 
+/*---------------------------------------------------------*\
+| Take ScopedTransferLock first: every transfer locks the   |
+| bus and then this mutex, the reverse order deadlocks      |
+\*---------------------------------------------------------*/
 class ScopedSmbusMutex
 {
 public:
-    explicit ScopedSmbusMutex(DWORD timeout_ms = INFINITE, const char* mutex_name = GLOBAL_SMBUS_MUTEX_NAME)
+    explicit ScopedSmbusMutex(DWORD timeout_ms = INFINITE, const char* mutex_name = SPD_SMBUS_MUTEX_NAME)
     {
         if(!shared_smbus_access_enabled())
         {
