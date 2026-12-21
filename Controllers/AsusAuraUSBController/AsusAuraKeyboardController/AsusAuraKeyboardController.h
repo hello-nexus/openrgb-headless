@@ -150,8 +150,7 @@ public:
 
 private:
     bool        WriteCommand(const unsigned char* usb_buf, int omni_timeout_ms = ASUS_OMNI_WRITE_TIMEOUT_MS);
-    int         WriteDirectPaced(const unsigned char* report, unsigned char* reply);
-    void        LogOmniResult(int result, const unsigned char* report, const unsigned char* reply, bool now_paced);
+    void        LogOmniResult(int result, const unsigned char* report, const unsigned char* reply);
     bool        QueryCommand(const unsigned char* usb_buf, unsigned char* usb_buf_out);
 
     hid_device*     dev;
@@ -162,11 +161,15 @@ private:
     /*-----------------------------------------------------*\
     | ROG Omni Receiver link state                          |
     \*-----------------------------------------------------*/
-    bool            omni_failing        = false;
-    bool            omni_failure_logged = false;
     bool            omni_paced          = false;
     bool            omni_mode_written   = false;
-    int             omni_timeouts       = 0;
-    std::chrono::steady_clock::time_point omni_log_times[ASUS_OMNI_RESULT_COUNT];
+    int             omni_timeout_score  = 0;
+
+    /*-----------------------------------------------------*\
+    | Log state, [1] for Direct and [0] for other commands: |
+    | the failure logged last, OK after a recovery          |
+    \*-----------------------------------------------------*/
+    int             omni_logged[2]      = { ASUS_OMNI_RESULT_OK, ASUS_OMNI_RESULT_OK };
+    std::chrono::steady_clock::time_point omni_log_times[2][ASUS_OMNI_RESULT_COUNT];
 };
 

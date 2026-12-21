@@ -84,6 +84,7 @@ struct Write
     std::string                 path;
     Packet                      data;
     steady_clock::time_point    time;
+    bool                        answered;
 };
 
 struct Node
@@ -106,6 +107,8 @@ static Packet               stray_reply;        /* sent endlessly when not empty
 static bool                 keyboard_on;
 static bool                 keyboard_silent;
 static bool                 write_fails;
+static int                  ack_every;          /* 1 in N Direct acks, -N: all but */
+static int                  direct_count;
 static int                  refuse_next;        /* lighting writes to refuse        */
 static Packet               odd_ack;            /* replaces every lighting ack      */
 static int                  ack_ms;
@@ -125,7 +128,7 @@ static void Queue(hid_device* dev, Packet data, int delay_ms)
 
 static void ReceiverWrite(hid_device* dev, const Packet& d)
 {
-    writes.push_back({ dev->path, d, steady_clock::now() });
+    writes.push_back({ dev->path, d, steady_clock::now(), false });
 
     if(d.size() != 64)                              forbidden = "length is not 64";
     if(d[0] != 0x01 && d[0] != 0x02)                forbidden = "report ID other than 1 and 2";
@@ -149,6 +152,17 @@ static void ReceiverWrite(hid_device* dev, const Packet& d)
     {
         return;
     }
+
+    if(d[1] == 0xC0 && ack_every != 1)
+    {
+        bool nth = (++direct_count % abs(ack_every) == 0);
+        if(nth != (ack_every > 0))
+        {
+            return;
+        }
+    }
+
+    writes.back().answered = true;
 
     if(d[1] == 0x12 && d[2] == 0x00)
     {
@@ -511,6 +525,8 @@ static void Reset(const Packet& identity)
     keyboard_silent     = false;
     write_fails         = false;
     refuse_next         = 0;
+    ack_every           = 1;
+    direct_count        = 0;
     odd_ack.clear();
     ack_ms              = 2;
     max_outstanding     = 0;
@@ -1010,9 +1026,10 @@ static void TestDirectWithoutAcks()
                 CHECK(writes[i].time - writes[i - 1].time >= milliseconds(16));
             }
 
-            CHECK(Lines(Log(LL_WARNING)) == 1);
-            CHECK(Logged("C0 81 not acknowledged: timeout"));
-            CHECK(Logged("fixed pace"));
+            /* The first timeout and the switch */
+            CHECK(Lines(Log(LL_WARNING)) == 2);
+            CHECK(Logged("C0 81 not acknowledged: timeout, last"));
+            CHECK(Logged("C0 81 not acknowledged: timeout, now sending at a fixed pace"));
             CHECK(Logged(odd ? "last report 02 C1 82 03 04" : "last report 00 00 00 00 00"));
 
             /* Refused in this mode: the frame is dropped */
@@ -1023,24 +1040,146 @@ static void TestDirectWithoutAcks()
             device->DeviceUpdateLEDs();
             CHECK(writes.size() == 1);
 
-            /* Acknowledged again, in time or late: back to one packet per acknowledgement */
+            /* Acknowledged, but later than the fixed pace: the pace stays */
             keyboard_on     = true;
-            ack_ms          = (layout == 1) ? 2 : 40;
-            device->DeviceUpdateLEDs();
-            std::this_thread::sleep_for(milliseconds(50));
             ack_ms          = 40;
+            for(int frame = 0; frame < 5; frame++)
+            {
+                writes.clear();
+                CHECK(Elapsed([&]{ device->DeviceUpdateLEDs(); }) < 200);
+                CHECK(LEDsWritten() == leds);
+            }
+
+            /* In time again: back to one packet per acknowledgement, not at the first one */
+            std::this_thread::sleep_for(milliseconds(50));
+            ack_ms          = 2;
             device->DeviceUpdateLEDs();
+            CHECK(!Logged("C0 81 acknowledged again"));
+            for(int frame = 0; frame < 15; frame++)
+            {
+                device->DeviceUpdateLEDs();
+            }
+            ack_ms          = 40;
             writes.clear();
             max_outstanding = 0;
             device->DeviceUpdateLEDs();
             CHECK(writes.size() == 6);
             CHECK(max_outstanding == 1);
-            CHECK(Lines(Log(LL_WARNING)) == 2);
+            CHECK(Lines(Log(LL_WARNING)) == 4);
+            CHECK(Logged("C0 81 not acknowledged: refused (FF AA), last report 02 FF AA 00 00"));
             CHECK(Logged("C0 81 acknowledged again"));
 
             delete found[0];
         }
     }
+}
+
+/*---------------------------------------------------------*\
+| Direct packets of which only some are acknowledged        |
+\*---------------------------------------------------------*/
+static void TestIntermittentAcks()
+{
+    static const int ratios[] = { 2, 3, 6, 12, -3, -6, -12 };
+
+    for(int ratio : ratios)
+    {
+        Reset(AZOTH);
+        DetectedControllers found   = Detect();
+        TestDevice*         device  = Access(found[0]);
+        const int           frames  = 20;
+        long long           total   = 0;
+        long long           slowest = 0;
+
+        log_messages.clear();
+        ack_every = ratio;
+        for(int frame = 0; frame < 10; frame++)
+        {
+            device->DeviceUpdateLEDs();
+        }
+
+        for(int frame = 0; frame < frames; frame++)
+        {
+            writes.clear();
+            long long ms = Elapsed([&]{ device->DeviceUpdateLEDs(); });
+            total   += ms;
+            slowest  = std::max(slowest, ms);
+            CHECK(LEDsWritten() == 81);
+            for(size_t i = 1; i < writes.size(); i++)
+            {
+                CHECK(writes[i - 1].answered || writes[i].time - writes[i - 1].time >= milliseconds(16));
+            }
+        }
+
+        int warnings = Lines(Log(LL_WARNING));
+        printf("%s 1 in %d: %.1f ms per frame, slowest %lld, %d warnings\n", ratio > 0 ? "acks" : "losses", abs(ratio), (double)total / frames, slowest, warnings);
+        CHECK(total <= 120 * frames);
+        CHECK(warnings == 2);
+        delete found[0];
+    }
+
+    /* A rare single timeout: still one packet per acknowledgement */
+    Reset(AZOTH);
+    DetectedControllers found   = Detect();
+    TestDevice*         device  = Access(found[0]);
+
+    log_messages.clear();
+    for(int i = 0; i < 6; i++)
+    {
+        ack_every = 1000;
+        device->DeviceUpdateSingleLED(0);
+        ack_every = 1;
+        for(int frame = 0; frame < 5; frame++)
+        {
+            device->DeviceUpdateLEDs();
+        }
+    }
+    ack_ms          = 40;
+    max_outstanding = 0;
+    device->DeviceUpdateLEDs();
+    CHECK(max_outstanding == 1);
+    CHECK(Lines(Log(LL_WARNING)) == 2);
+    CHECK(!Logged("fixed pace"));
+    CHECK(Logged("C0 81 not acknowledged: timeout, last"));
+    CHECK(Logged("C0 81 acknowledged again"));
+    delete found[0];
+}
+
+/*---------------------------------------------------------*\
+| Mode failures: a new reason, and during the fixed pace    |
+\*---------------------------------------------------------*/
+static void TestModeFailuresLogged()
+{
+    Reset(AZOTH);
+    DetectedControllers found   = Detect();
+    TestDevice*         device  = Access(found[0]);
+
+    device->active_mode = 1;
+    log_messages.clear();
+    keyboard_silent = true;
+    device->DeviceUpdateMode();
+    device->DeviceUpdateMode();
+    keyboard_silent = false;
+    keyboard_on     = false;
+    device->DeviceUpdateMode();
+    device->DeviceUpdateMode();
+    CHECK(Lines(Log(LL_WARNING)) == 2);
+    CHECK(Logged("51 2C not acknowledged: timeout, last report 00 00 00 00 00"));
+    CHECK(Logged("51 2C not acknowledged: refused (FF AA), last report 02 FF AA 00 00"));
+    delete found[0];
+
+    Reset(AZOTH);
+    found   = Detect();
+    device  = Access(found[0]);
+
+    log_messages.clear();
+    keyboard_silent = true;
+    device->DeviceUpdateLEDs();
+    CHECK(Logged("fixed pace"));
+    device->active_mode = 1;
+    device->DeviceUpdateMode();
+    CHECK(Logged("51 2C not acknowledged: timeout, last report 00 00 00 00 00"));
+    CHECK(Lines(Log(LL_WARNING)) == 3);
+    delete found[0];
 }
 
 /*---------------------------------------------------------*\
@@ -1166,7 +1305,9 @@ int main(int argc, char** argv)
     TestPacing();
     TestKeyboardOff();
     TestDirectWithoutAcks();
+    TestIntermittentAcks();
     TestDirectFailuresAndRecovery();
+    TestModeFailuresLogged();
     TestFailedModeNotSaved();
 
     if(forbidden != nullptr)

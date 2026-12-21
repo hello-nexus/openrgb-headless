@@ -19,12 +19,9 @@
 
 using namespace std::chrono;
 
-int AsusOmniAwaitReply(hid_device* dev, const unsigned char* command, unsigned char* reply, int timeout_ms)
+static int AwaitReply(hid_device* dev, const unsigned char* command, unsigned char* reply, steady_clock::time_point deadline)
 {
-    steady_clock::time_point    deadline    = steady_clock::now() + milliseconds(timeout_ms);
-    int                         late_reads  = 0;
-
-    memset(reply, 0x00, ASUS_OMNI_REPORT_SIZE);
+    int late_reads = 0;
 
     /*-----------------------------------------------------*\
     | Past the deadline only reports already waiting are    |
@@ -86,13 +83,22 @@ int AsusOmniTransfer(hid_device* dev, const unsigned char* command, unsigned cha
     \*-----------------------------------------------------*/
     for(int i = 0; i < 64 && hid_read_timeout(dev, reply, ASUS_OMNI_REPORT_SIZE, 0) > 0; i++);
 
+    memset(reply, 0x00, ASUS_OMNI_REPORT_SIZE);
+
     if(hid_write(dev, command, ASUS_OMNI_REPORT_SIZE) < 0)
     {
-        memset(reply, 0x00, ASUS_OMNI_REPORT_SIZE);
         return(ASUS_OMNI_RESULT_WRITE_ERROR);
     }
 
-    return(AsusOmniAwaitReply(dev, command, reply, timeout_ms));
+    steady_clock::time_point    deadline    = steady_clock::now() + milliseconds(timeout_ms);
+    int                         result      = AwaitReply(dev, command, reply, deadline);
+
+    if(result == ASUS_OMNI_RESULT_TIMEOUT)
+    {
+        std::this_thread::sleep_until(deadline);
+    }
+
+    return(result);
 }
 
 uint16_t AsusOmniParseAzothPID(const unsigned char* reply)

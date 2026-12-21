@@ -17,7 +17,6 @@
 #include <string>
 #include <stdio.h>
 #include <string.h>
-#include <thread>
 #include <vector>
 #include "AsusAuraKeyboardController.h"
 #include "LogManager.h"
@@ -776,114 +775,69 @@ bool AuraKeyboardController::WriteCommand(const unsigned char* usb_buf, int omni
     memcpy(report, usb_buf, sizeof(report));
     report[0] = ASUS_OMNI_REPORT_ID_KEYBOARD;
 
-    bool    direct      = (report[1] == 0xC0);
-    bool    was_paced   = omni_paced;
-    int     result      = (direct && omni_paced) ? WriteDirectPaced(report, reply) : AsusOmniTransfer(dev, report, reply, omni_timeout_ms);
-
-    if(!direct)
+    if(report[1] != 0xC0)
     {
-        omni_mode_written &= (result == ASUS_OMNI_RESULT_OK);
+        int result = AsusOmniTransfer(dev, report, reply, omni_timeout_ms);
 
-        /*-------------------------------------------------*\
-        | Its reply does not mean Direct is answered again  |
-        \*-------------------------------------------------*/
-        if(!omni_paced)
-        {
-            LogOmniResult(result, report, reply, false);
-        }
+        omni_mode_written &= (result == ASUS_OMNI_RESULT_OK);
+        LogOmniResult(result, report, reply);
 
         return(result == ASUS_OMNI_RESULT_OK);
     }
 
+    int result = AsusOmniTransfer(dev, report, reply, omni_paced ? ASUS_OMNI_FIXED_PACE_MS : omni_timeout_ms);
+
     if(result == ASUS_OMNI_RESULT_TIMEOUT)
     {
-        omni_timeouts   = std::min(omni_timeouts + 1, ASUS_OMNI_MAX_TIMEOUTS);
-        omni_paced      = (omni_timeouts == ASUS_OMNI_MAX_TIMEOUTS);
+        omni_timeout_score  = std::min(omni_timeout_score + ASUS_OMNI_TIMEOUT_WEIGHT, ASUS_OMNI_MAX_SCORE);
+        omni_paced         |= (omni_timeout_score > ASUS_OMNI_PACED_SCORE);
 
-        if(omni_paced && !was_paced)
-        {
-            LogOmniResult(result, report, reply, true);
-        }
+        LogOmniResult(omni_paced ? ASUS_OMNI_RESULT_PACED : result, report, reply);
 
         return(true);
     }
 
-    if(!omni_paced)
+    if(result == ASUS_OMNI_RESULT_OK)
     {
-        omni_timeouts   = 0;
+        omni_timeout_score  = std::max(omni_timeout_score - 1, 0);
+
+        if(omni_timeout_score > 0)
+        {
+            return(true);
+        }
+
+        omni_paced          = false;
     }
 
-    LogOmniResult(result, report, reply, false);
+    LogOmniResult(result, report, reply);
 
     return(result == ASUS_OMNI_RESULT_OK);
 }
 
-int AuraKeyboardController::WriteDirectPaced(const unsigned char* report, unsigned char* reply)
+void AuraKeyboardController::LogOmniResult(int result, const unsigned char* report, const unsigned char* reply)
 {
-    /*-----------------------------------------------------*\
-    | A reply to an earlier packet can come after its slot  |
-    \*-----------------------------------------------------*/
-    int result = AsusOmniAwaitReply(dev, report, reply, 0);
+    static const char* reasons[ASUS_OMNI_RESULT_COUNT] = { "", "timeout", "refused (FF AA)", "write error", "read error", "timeout, now sending at a fixed pace" };
 
-    if(result == ASUS_OMNI_RESULT_TIMEOUT)
+    bool direct = (report[1] == 0xC0);
+
+    if(result == omni_logged[direct])
     {
-        if(hid_write(dev, report, ASUS_OMNI_REPORT_SIZE) < 0)
-        {
-            return(ASUS_OMNI_RESULT_WRITE_ERROR);
-        }
-
-        std::chrono::steady_clock::time_point end = std::chrono::steady_clock::now() + std::chrono::milliseconds(ASUS_OMNI_FIXED_PACE_MS);
-
-        result = AsusOmniAwaitReply(dev, report, reply, ASUS_OMNI_FIXED_PACE_MS);
-
-        if(result == ASUS_OMNI_RESULT_TIMEOUT)
-        {
-            std::this_thread::sleep_until(end);
-        }
-        else if(result == ASUS_OMNI_RESULT_OK)
-        {
-            omni_paced = false;
-        }
+        return;
     }
-    else if(result == ASUS_OMNI_RESULT_OK)
-    {
-        omni_paced  = false;
-        result      = AsusOmniTransfer(dev, report, reply, ASUS_OMNI_WRITE_TIMEOUT_MS);
-    }
-
-    return(result);
-}
-
-void AuraKeyboardController::LogOmniResult(int result, const unsigned char* report, const unsigned char* reply, bool now_paced)
-{
-    static const char* reasons[ASUS_OMNI_RESULT_COUNT] = { "", "timeout", "refused (FF AA)", "write error", "read error" };
 
     if(result == ASUS_OMNI_RESULT_OK)
     {
-        if(omni_failure_logged)
-        {
-            LOG_WARNING("[%s] Command %02X %02X acknowledged again", name.c_str(), report[1], report[2]);
-        }
-
-        omni_failing        = false;
-        omni_failure_logged = false;
+        LOG_WARNING("[%s] Command %02X %02X acknowledged again", name.c_str(), report[1], report[2]);
+        omni_logged[direct] = result;
         return;
     }
-
-    if(omni_failing && !now_paced)
-    {
-        return;
-    }
-
-    omni_failing = true;
 
     /*-----------------------------------------------------*\
     | A link that keeps failing and recovering would log    |
-    | every time: once a minute per reason. The switch to   |
-    | fixed pacing has its own slot, the unused OK one.     |
+    | every time: once a minute per reason                  |
     \*-----------------------------------------------------*/
     std::chrono::steady_clock::time_point   now     = std::chrono::steady_clock::now();
-    std::chrono::steady_clock::time_point&  logged  = omni_log_times[now_paced ? ASUS_OMNI_RESULT_OK : result];
+    std::chrono::steady_clock::time_point&  logged  = omni_log_times[direct][result];
 
     if(logged != std::chrono::steady_clock::time_point() && (now - logged) < std::chrono::minutes(1))
     {
@@ -891,11 +845,10 @@ void AuraKeyboardController::LogOmniResult(int result, const unsigned char* repo
     }
 
     logged              = now;
-    omni_failure_logged = true;
+    omni_logged[direct] = result;
 
-    LOG_WARNING("[%s] Command %02X %02X not acknowledged: %s, last report %02X %02X %02X %02X %02X%s",
-                name.c_str(), report[1], report[2], reasons[result], reply[0], reply[1], reply[2], reply[3], reply[4],
-                now_paced ? ". Sending Direct packets at a fixed pace" : "");
+    LOG_WARNING("[%s] Command %02X %02X not acknowledged: %s, last report %02X %02X %02X %02X %02X",
+                name.c_str(), report[1], report[2], reasons[result], reply[0], reply[1], reply[2], reply[3], reply[4]);
 }
 
 bool AuraKeyboardController::QueryCommand(const unsigned char* usb_buf, unsigned char* usb_buf_out)

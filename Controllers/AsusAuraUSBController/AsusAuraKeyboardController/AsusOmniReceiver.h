@@ -31,10 +31,13 @@
 #define ASUS_OMNI_SAVE_TIMEOUT_MS       500
 
 /*---------------------------------------------------------*\
-| Direct packets left unanswered in a row before they are   |
-| paced by time, and the time per packet from then on       |
+| Score of unanswered Direct packets: a timeout adds the    |
+| weight, an acknowledgement takes 1 off. Above the paced   |
+| score packets are sent at the fixed pace, down to 0.      |
 \*---------------------------------------------------------*/
-#define ASUS_OMNI_MAX_TIMEOUTS          3
+#define ASUS_OMNI_TIMEOUT_WEIGHT        20
+#define ASUS_OMNI_PACED_SCORE           40
+#define ASUS_OMNI_MAX_SCORE             60
 #define ASUS_OMNI_FIXED_PACE_MS         16
 
 enum
@@ -44,18 +47,14 @@ enum
     ASUS_OMNI_RESULT_REFUSED,       /* FF AA, sent while the keyboard is off */
     ASUS_OMNI_RESULT_WRITE_ERROR,
     ASUS_OMNI_RESULT_READ_ERROR,
+    ASUS_OMNI_RESULT_PACED,         /* logged for a timeout at the fixed pace */
     ASUS_OMNI_RESULT_COUNT
 };
 
 /*---------------------------------------------------------*\
-| Waits for the reply to a command. A timeout of 0 looks at |
-| the reports already received. reply holds the last report |
-| received, whatever the result, or zeros without one.      |
-\*---------------------------------------------------------*/
-int         AsusOmniAwaitReply(hid_device* dev, const unsigned char* command, unsigned char* reply, int timeout_ms);
-
-/*---------------------------------------------------------*\
-| Drops old replies, sends one report, waits for its reply  |
+| Drops old replies, sends one report, waits for its reply. |
+| reply holds the last report received, whatever the        |
+| result, or zeros without one. A timeout is never short.   |
 \*---------------------------------------------------------*/
 int         AsusOmniTransfer(hid_device* dev, const unsigned char* command, unsigned char* reply, int timeout_ms);
 
