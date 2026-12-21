@@ -16,6 +16,9 @@
 |       SPDAccessor/DDR4DirectAccessor.cpp                  |
 |       i2c_smbus/i2c_smbus.cpp                             |
 |       -lpthread -o spd_page_reset_test                    |
+|     On Linux, also add                                    |
+|       SPDAccessor/EE1004Accessor_Linux.cpp                |
+|       SPDAccessor/SPD5118Accessor_Linux.cpp               |
 |                                                           |
 |   Build from the repository root (Windows MSVC):          |
 |     cl /nologo /EHsc /std:c++17 /DWIN32                   |
@@ -77,6 +80,7 @@ public:
     uint8_t hub[128]                = {0};
     uint8_t eeprom[2048]            = {0};
     int     fail_page0_writes_left  = 0;
+    int     fail_page_writes_left   = 0;
     int     mr11_reads              = 0;
     int     transfers               = 0;
     bool    mr11_write_fails        = false;
@@ -106,6 +110,11 @@ public:
             if(target == 0 && fail_page0_writes_left > 0)
             {
                 fail_page0_writes_left--;
+                return -1;
+            }
+            if(target != 0 && fail_page_writes_left > 0)
+            {
+                fail_page_writes_left--;
                 return -1;
             }
             if(!mr11_write_fails || mr11_write_switches)
@@ -151,6 +160,7 @@ public:
     uint8_t current_page            = 0;
     uint8_t eeprom[512]             = {0};
     int     fail_spa0_writes_left   = 0;
+    int     fail_spa1_writes_left   = 0;
     int     spa0_writes             = 0;
     int     spa1_writes             = 0;
     int     transfers               = 0;
@@ -190,6 +200,11 @@ public:
             else
             {
                 spa1_writes++;
+                if(fail_spa1_writes_left > 0)
+                {
+                    fail_spa1_writes_left--;
+                    return -1;
+                }
             }
             if(spa_switches)
             {
@@ -305,7 +320,17 @@ static void test_ddr4_write_fails_without_switching()
     CHECK(acc.at(0x02) == SPD_DDR4_SDRAM);
     bus.transfers = 0;
     CHECK(acc.at(0x140) == 0xFF);
-    CHECK(bus.transfers == 5);
+    CHECK(bus.transfers == 8);
+    CHECK(bus.current_page == 0);
+}
+
+static void test_ddr4_retries_transient_spa1_failure()
+{
+    FakeDdr4Bus bus;
+    bus.fail_spa1_writes_left = 1;
+    DDR4DirectAccessor acc(&bus, 0x50);
+
+    CHECK(acc.at(0x140) == 0x02);
     CHECK(bus.current_page == 0);
 }
 
@@ -372,13 +397,27 @@ static void test_ddr5_failed_page_write()
         CHECK(acc.at(0x200) == 0x02);
     }
 
-    // The write errors and MR11 shows another page.
+    // The hub rejects writes: Kingston Fury modules are detected by their page 0 bytes.
     {
         FakeDdr5Bus bus;
         bus.mr11_write_fails    = true;
         bus.mr11_write_switches = false;
+        bus.eeprom[0x00]        = 0x30;
+        bus.eeprom[0x01]        = 0x10;
         DDR5DirectAccessor acc(&bus, 0x50);
-        CHECK(acc.at(0x200) == 0xFF);
+        CHECK(acc.jedec_id() == JEDEC_KINGSTON_2);
+        bus.transfers = 0;
+        CHECK(acc.at(0x200) == 0x30);
+        CHECK(bus.transfers == 6);
+    }
+
+    // One failed page write is retried.
+    {
+        FakeDdr5Bus bus;
+        bus.fail_page_writes_left = 1;
+        DDR5DirectAccessor acc(&bus, 0x50);
+        CHECK(acc.at(0x200) == 0x02);
+        CHECK(bus.current_page == 0);
     }
 }
 
@@ -517,6 +556,7 @@ int main()
     test_ddr4_normal_write();
     test_ddr4_switches_without_ack();
     test_ddr4_write_fails_without_switching();
+    test_ddr4_retries_transient_spa1_failure();
     test_ddr4_unreadable_page_still_reads();
     test_ddr4_other_device_acks_page0();
     test_ddr4_failed_restore_keeps_byte();
