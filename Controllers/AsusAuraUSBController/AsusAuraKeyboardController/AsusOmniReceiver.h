@@ -24,24 +24,45 @@
 #define ASUS_OMNI_USAGE_PAGE_KEYBOARD   0xFF00
 
 /*---------------------------------------------------------*\
-| Reply timeouts. In captures queries answer within 100 ms, |
-| lighting writes within 35 ms and a save within 115 ms.    |
+| Reply timeouts, above the slowest replies in captures     |
 \*---------------------------------------------------------*/
 #define ASUS_OMNI_QUERY_TIMEOUT_MS      250
 #define ASUS_OMNI_WRITE_TIMEOUT_MS      100
 #define ASUS_OMNI_SAVE_TIMEOUT_MS       500
 
 /*---------------------------------------------------------*\
-| Sends one 64 byte report and waits for its reply.         |
-|   Returns the reply length, or 0 on a timeout, a refusal  |
-|   (FF AA, sent while the keyboard is off) or a HID error. |
+| Direct packets left unanswered in a row before they are   |
+| paced by time, and the time per packet from then on       |
+\*---------------------------------------------------------*/
+#define ASUS_OMNI_MAX_TIMEOUTS          3
+#define ASUS_OMNI_FIXED_PACE_MS         16
+
+enum
+{
+    ASUS_OMNI_RESULT_OK,
+    ASUS_OMNI_RESULT_TIMEOUT,
+    ASUS_OMNI_RESULT_REFUSED,       /* FF AA, sent while the keyboard is off */
+    ASUS_OMNI_RESULT_WRITE_ERROR,
+    ASUS_OMNI_RESULT_READ_ERROR,
+    ASUS_OMNI_RESULT_COUNT
+};
+
+/*---------------------------------------------------------*\
+| Waits for the reply to a command. A timeout of 0 looks at |
+| the reports already received. reply holds the last report |
+| received, whatever the result, or zeros without one.      |
+\*---------------------------------------------------------*/
+int         AsusOmniAwaitReply(hid_device* dev, const unsigned char* command, unsigned char* reply, int timeout_ms);
+
+/*---------------------------------------------------------*\
+| Drops old replies, sends one report, waits for its reply  |
 \*---------------------------------------------------------*/
 int         AsusOmniTransfer(hid_device* dev, const unsigned char* command, unsigned char* reply, int timeout_ms);
 
 /*---------------------------------------------------------*\
 | PID of the Azoth paired as the receiver's keyboard, or 0  |
 \*---------------------------------------------------------*/
-uint16_t    AsusOmniParseAzothPID(const unsigned char* reply, int length);
+uint16_t    AsusOmniParseAzothPID(const unsigned char* reply);
 
 /*---------------------------------------------------------*\
 | Asks the receiver what is paired. Sends nothing else.     |

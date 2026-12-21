@@ -8,6 +8,7 @@
 |   SPDX-License-Identifier: GPL-2.0-or-later               |
 \*---------------------------------------------------------*/
 
+#include <algorithm>
 #include <chrono>
 #include <cstdio>
 #include <cstring>
@@ -18,49 +19,51 @@
 
 using namespace std::chrono;
 
-int AsusOmniTransfer(hid_device* dev, const unsigned char* command, unsigned char* reply, int timeout_ms)
+int AsusOmniAwaitReply(hid_device* dev, const unsigned char* command, unsigned char* reply, int timeout_ms)
 {
+    steady_clock::time_point    deadline    = steady_clock::now() + milliseconds(timeout_ms);
+    int                         late_reads  = 0;
+
     memset(reply, 0x00, ASUS_OMNI_REPORT_SIZE);
 
     /*-----------------------------------------------------*\
-    | Drop replies left over from earlier commands. Capped  |
-    | so that a stream of input reports cannot hold it.     |
+    | Past the deadline only reports already waiting are    |
+    | read, capped so that a stream of them cannot hold it  |
     \*-----------------------------------------------------*/
-    for(int i = 0; i < 64 && hid_read_timeout(dev, reply, ASUS_OMNI_REPORT_SIZE, 0) > 0; i++);
-
-    if(hid_write(dev, command, ASUS_OMNI_REPORT_SIZE) < 0)
+    while(late_reads < 64)
     {
-        return(0);
-    }
+        int             remaining   = std::max(0, (int)duration_cast<milliseconds>(deadline - steady_clock::now()).count());
+        unsigned char   report[ASUS_OMNI_REPORT_SIZE];
 
-    steady_clock::time_point deadline = steady_clock::now() + milliseconds(timeout_ms);
-
-    while(true)
-    {
-        int remaining = (int)duration_cast<milliseconds>(deadline - steady_clock::now()).count();
-
-        if(remaining <= 0)
+        if(remaining == 0)
         {
-            return(0);
+            late_reads++;
         }
 
-        memset(reply, 0x00, ASUS_OMNI_REPORT_SIZE);
+        memset(report, 0x00, sizeof(report));
 
-        int length = hid_read_timeout(dev, reply, ASUS_OMNI_REPORT_SIZE, remaining);
+        int length = hid_read_timeout(dev, report, sizeof(report), remaining);
 
-        if(length <= 0)
+        if(length < 0)
         {
-            return(0);
+            return(ASUS_OMNI_RESULT_READ_ERROR);
         }
 
-        if(length < 3 || reply[0] != command[0])
+        if(length == 0)
+        {
+            return(ASUS_OMNI_RESULT_TIMEOUT);
+        }
+
+        memcpy(reply, report, sizeof(report));
+
+        if(reply[0] != command[0])
         {
             continue;
         }
 
         if(reply[1] == 0xFF && reply[2] == 0xAA)
         {
-            return(0);
+            return(ASUS_OMNI_RESULT_REFUSED);
         }
 
         /*-------------------------------------------------*\
@@ -69,40 +72,62 @@ int AsusOmniTransfer(hid_device* dev, const unsigned char* command, unsigned cha
         \*-------------------------------------------------*/
         if(reply[1] == command[1] && (reply[2] == command[2] || command[1] == 0xC0))
         {
-            return(length);
+            return(ASUS_OMNI_RESULT_OK);
         }
     }
+
+    return(ASUS_OMNI_RESULT_TIMEOUT);
 }
 
-uint16_t AsusOmniParseAzothPID(const unsigned char* reply, int length)
+int AsusOmniTransfer(hid_device* dev, const unsigned char* command, unsigned char* reply, int timeout_ms)
+{
+    /*-----------------------------------------------------*\
+    | Capped so that a stream of reports cannot hold it     |
+    \*-----------------------------------------------------*/
+    for(int i = 0; i < 64 && hid_read_timeout(dev, reply, ASUS_OMNI_REPORT_SIZE, 0) > 0; i++);
+
+    if(hid_write(dev, command, ASUS_OMNI_REPORT_SIZE) < 0)
+    {
+        memset(reply, 0x00, ASUS_OMNI_REPORT_SIZE);
+        return(ASUS_OMNI_RESULT_WRITE_ERROR);
+    }
+
+    return(AsusOmniAwaitReply(dev, command, reply, timeout_ms));
+}
+
+uint16_t AsusOmniParseAzothPID(const unsigned char* reply)
 {
     /*-----------------------------------------------------*\
     | 01 A0 00 <count> 00, then per device PID low, PID     |
     | high, control report ID, event report ID              |
     \*-----------------------------------------------------*/
-    if(length < 9 || reply[0] != ASUS_OMNI_REPORT_ID_RECEIVER || reply[1] != 0xA0)
+    if(reply[0] != ASUS_OMNI_REPORT_ID_RECEIVER || reply[1] != 0xA0)
     {
         return(0);
     }
 
     int count = reply[3];
 
-    if(count == 0 || 5 + count * 4 > length)
-    {
-        return(0);
-    }
-
     /*-----------------------------------------------------*\
     | No capture shows two devices, so the record spacing   |
-    | (4 or 5 bytes) is unknown: look at every offset       |
+    | is unknown                                            |
     \*-----------------------------------------------------*/
-    for(int i = 5; i + 2 < length && i < 5 + count * 5; i++)
+    for(int spacing = 4; spacing <= 5; spacing++)
     {
-        uint16_t pid = (uint16_t)(reply[i] | (reply[i + 1] << 8));
-
-        if((pid == AURA_ROG_AZOTH_USB_PID || pid == AURA_ROG_AZOTH_2_4_PID) && reply[i + 2] == ASUS_OMNI_REPORT_ID_KEYBOARD)
+        if(5 + count * spacing > ASUS_OMNI_REPORT_SIZE)
         {
-            return(pid);
+            break;
+        }
+
+        for(int i = 0; i < count; i++)
+        {
+            const unsigned char*    record  = &reply[5 + i * spacing];
+            uint16_t                pid     = (uint16_t)(record[0] | (record[1] << 8));
+
+            if((pid == AURA_ROG_AZOTH_USB_PID || pid == AURA_ROG_AZOTH_2_4_PID) && record[2] == ASUS_OMNI_REPORT_ID_KEYBOARD)
+            {
+                return(pid);
+            }
         }
     }
 
@@ -122,11 +147,11 @@ uint16_t AsusOmniIdentifyAzoth(const char* receiver_path)
     unsigned char command[ASUS_OMNI_REPORT_SIZE] = { ASUS_OMNI_REPORT_ID_RECEIVER, 0xA0 };
     unsigned char reply[ASUS_OMNI_REPORT_SIZE];
 
-    int length = AsusOmniTransfer(dev, command, reply, ASUS_OMNI_QUERY_TIMEOUT_MS);
+    int result = AsusOmniTransfer(dev, command, reply, ASUS_OMNI_QUERY_TIMEOUT_MS);
 
     hid_close(dev);
 
-    if(length == 0)
+    if(result != ASUS_OMNI_RESULT_OK)
     {
         /*-------------------------------------------------*\
         | Only the header: another program's serial number  |
@@ -136,7 +161,7 @@ uint16_t AsusOmniIdentifyAzoth(const char* receiver_path)
         return(0);
     }
 
-    uint16_t    azoth_pid = AsusOmniParseAzothPID(reply, length);
+    uint16_t    azoth_pid = AsusOmniParseAzothPID(reply);
     char        raw[16 * 3 + 1];
 
     for(int i = 0; i < 16; i++)
@@ -144,7 +169,7 @@ uint16_t AsusOmniIdentifyAzoth(const char* receiver_path)
         snprintf(raw + i * 3, 4, "%02X ", reply[i]);
     }
 
-    LOG_WARNING("[ASUS Omni Receiver] Identity reply (%d bytes) %s- first PID %02X%02X, %s", length, raw, reply[6], reply[5], azoth_pid ? "Azoth found" : "no known Azoth, not registering");
+    LOG_WARNING("[ASUS Omni Receiver] Identity reply %s- first PID %02X%02X, %s", raw, reply[6], reply[5], azoth_pid ? "Azoth found" : "no known Azoth, not registering");
 
     return(azoth_pid);
 }

@@ -11,6 +11,7 @@
 
 #pragma once
 
+#include <chrono>
 #include <string>
 #include <vector>
 #include <hidapi.h>
@@ -149,11 +150,23 @@ public:
 
 private:
     bool        WriteCommand(const unsigned char* usb_buf, int omni_timeout_ms = ASUS_OMNI_WRITE_TIMEOUT_MS);
+    int         WriteDirectPaced(const unsigned char* report, unsigned char* reply);
+    void        LogOmniResult(int result, const unsigned char* report, const unsigned char* reply, bool now_paced);
     bool        QueryCommand(const unsigned char* usb_buf, unsigned char* usb_buf_out);
 
     hid_device*     dev;
     std::string     location;
     std::string     name;
     unsigned short  rev_version;
+
+    /*-----------------------------------------------------*\
+    | ROG Omni Receiver link state                          |
+    \*-----------------------------------------------------*/
+    bool            omni_failing        = false;
+    bool            omni_failure_logged = false;
+    bool            omni_paced          = false;
+    bool            omni_mode_written   = false;
+    int             omni_timeouts       = 0;
+    std::chrono::steady_clock::time_point omni_log_times[ASUS_OMNI_RESULT_COUNT];
 };
 

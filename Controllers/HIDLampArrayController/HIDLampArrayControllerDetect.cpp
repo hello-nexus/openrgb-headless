@@ -19,17 +19,6 @@
 DetectedControllers DetectHIDLampArrayControllers(hid_device_info* info, const std::string& /*name*/)
 {
     DetectedControllers detected_controllers;
-
-    /*-----------------------------------------------------*\
-    | ASUS ROG Omni Receiver: LampArray lights nothing on   |
-    | its keyboard and blocks the keyboard's own lighting   |
-    | shortcuts. Handled by the ASUS Aura keyboard detector |
-    \*-----------------------------------------------------*/
-    if(info->vendor_id == 0x0B05 && info->product_id == 0x1ACE)
-    {
-        return(detected_controllers);
-    }
-
     hid_device*         dev;
 
     dev = hid_open_path(info->path);

@@ -22,6 +22,7 @@
 #include <netinet/in.h>
 #include <sys/socket.h>
 #include <unistd.h>
+#include <algorithm>
 #include <chrono>
 #include <cstdio>
 #include <cstdlib>
@@ -80,8 +81,9 @@ struct hid_device_
 
 struct Write
 {
-    std::string         path;
-    Packet              data;
+    std::string                 path;
+    Packet                      data;
+    steady_clock::time_point    time;
 };
 
 struct Node
@@ -103,6 +105,9 @@ static Packet               identity_reply;     /* empty: no reply              
 static Packet               stray_reply;        /* sent endlessly when not empty    */
 static bool                 keyboard_on;
 static bool                 keyboard_silent;
+static bool                 write_fails;
+static int                  refuse_next;        /* lighting writes to refuse        */
+static Packet               odd_ack;            /* replaces every lighting ack      */
 static int                  ack_ms;
 static int                  max_outstanding;
 static const char*          forbidden;          /* first write the receiver path must never see */
@@ -120,7 +125,7 @@ static void Queue(hid_device* dev, Packet data, int delay_ms)
 
 static void ReceiverWrite(hid_device* dev, const Packet& d)
 {
-    writes.push_back({ dev->path, d });
+    writes.push_back({ dev->path, d, steady_clock::now() });
 
     if(d.size() != 64)                              forbidden = "length is not 64";
     if(d[0] != 0x01 && d[0] != 0x02)                forbidden = "report ID other than 1 and 2";
@@ -140,7 +145,7 @@ static void ReceiverWrite(hid_device* dev, const Packet& d)
 
     max_outstanding = std::max(max_outstanding, (int)dev->replies.size() + 1);
 
-    if(keyboard_silent)
+    if(keyboard_silent || write_fails)
     {
         return;
     }
@@ -156,6 +161,15 @@ static void ReceiverWrite(hid_device* dev, const Packet& d)
     else if(d[1] == 0x12 && d[2] == 0x12)
     {
         Queue(dev, { 0x02, 0x12, 0x12, 0x00, 0x00, wired_layout[0], wired_layout[1] }, 2);
+    }
+    else if(refuse_next > 0)
+    {
+        refuse_next--;
+        Queue(dev, { 0x02, 0xFF, 0xAA }, 2);
+    }
+    else if(!odd_ack.empty())
+    {
+        Queue(dev, odd_ack, ack_ms);
     }
     else
     {
@@ -194,7 +208,7 @@ extern "C"
         if(IsReceiverPath(dev->path))
         {
             ReceiverWrite(dev, Packet(data, data + length));
-            return((int)length);
+            return(write_fails ? -1 : (int)length);
         }
 
         Trace("W%d:", (int)length);
@@ -481,7 +495,6 @@ static void TestWiredUnchanged()
 #ifndef WIRED_ONLY
 
 DetectedControllers DetectAsusOmniReceiverAzoth(hid_device_info* info, const std::string& name);
-DetectedControllers DetectHIDLampArrayControllers(hid_device_info* info, const std::string& name);
 
 static const Packet AZOTH = { 0x01, 0xA0, 0x00, 0x01, 0x00, 0x85, 0x1A, 0x02, 0x04 };
 
@@ -496,11 +509,14 @@ static void Reset(const Packet& identity)
     stray_reply.clear();
     keyboard_on         = true;
     keyboard_silent     = false;
+    write_fails         = false;
+    refuse_next         = 0;
+    odd_ack.clear();
     ack_ms              = 2;
     max_outstanding     = 0;
     wired_layout[0]     = 1;
     wired_layout[1]     = 1;
-    nodes               = { { "kb", 2, 0xFF00, 0 }, { "mouse", 2, 0xFF01, 0 }, { "rx", 2, 0xFF02, 0 }, { "lamp", 4, 0x0059, 0 } };
+    nodes               = { { "kb", 2, 0xFF00, 0 }, { "mouse", 2, 0xFF01, 0 }, { "rx", 2, 0xFF02, 0 } };
     log_messages.clear();
 }
 
@@ -551,10 +567,10 @@ static std::string Log(unsigned int level)
     return(text);
 }
 
-static uint16_t Parse(Packet reply, int length = 64)
+static uint16_t Parse(Packet reply)
 {
     reply.resize(64);
-    return(AsusOmniParseAzothPID(reply.data(), length));
+    return(AsusOmniParseAzothPID(reply.data()));
 }
 
 static void TestIdentityParsing()
@@ -579,9 +595,12 @@ static void TestIdentityParsing()
     CHECK(Parse({ 1, 0xA0, 0, 0xFF, 0, 0x85, 0x1A, 2, 4 }) == 0);
     CHECK(Parse({ 1, 0xA1, 0, 1, 0, 0x85, 0x1A, 2, 4 }) == 0);
     CHECK(Parse({ 2, 0xA0, 0, 1, 0, 0x85, 0x1A, 2, 4 }) == 0);
-    CHECK(Parse(AZOTH, 0) == 0);
-    CHECK(Parse(AZOTH, 8) == 0);
-    CHECK(Parse({ 1, 0xA0, 0, 2, 0, 0x85, 0x1A, 2, 4 }, 12) == 0);
+
+    /* Bytes left over after the listed records */
+    CHECK(Parse({ 1, 0xA0, 0, 1, 0, 0xB0, 0x1A, 2, 4, 0x85, 0x1A, 2 }) == 0);
+    CHECK(Parse({ 1, 0xA0, 0, 1, 0, 0xB0, 0x1A, 2, 4, 0, 0x85, 0x1A, 2 }) == 0);
+    CHECK(Parse({ 1, 0xA0, 0, 1, 0, 0xB0, 0x85, 0x1A, 2 }) == 0);
+    CHECK(Parse({ 1, 0xA0, 0, 2, 0, 0xB0, 0x1A, 2, 4, 0x72, 0x1A, 3, 5, 0, 0, 0x85, 0x1A, 2 }) == 0);
 }
 
 static void TestNothingSentBeforeIdentity()
@@ -616,10 +635,10 @@ static void TestNothingSentBeforeIdentity()
 
     /* Another program's serial number replies never end: bounded, and not logged */
     Reset({});
-    stray_reply = { 1, 0xA1, 0, 0, 0, 'W', '1', 'M', 'P' };
+    stray_reply = { 1, 0xA1, 0, 0, 0, 'Z', 'Z', 'Z', 'Z' };
     CHECK(Elapsed([]{ CHECK(Detect().empty()); }) < 600);
     CHECK(writes.size() == 1);
-    CHECK(Log(LL_WARNING).find("57") == std::string::npos);
+    CHECK(Log(LL_WARNING).find("5A") == std::string::npos);
 
     Reset(AZOTH);
     DetectedControllers found = Detect();
@@ -920,22 +939,204 @@ static void TestKeyboardOff()
     CHECK(found.size() == 1);
     device = Access(found[0]);
     writes.clear();
-    CHECK(Elapsed([&]{ device->DeviceUpdateLEDs(); }) < 300);
-    CHECK(writes.size() == 1);
     device->active_mode = 1;
     CHECK(Elapsed([&]{ device->DeviceSaveMode(); }) < 1000);
+    CHECK(Count(0x50, 0x55) == 0);
     CHECK(Elapsed([&]{ delete found[0]; }) < 300);
 }
 
-static void TestLampArraySkipsReceiver()
+static int Lines(const std::string& text)
 {
+    return((int)std::count(text.begin(), text.end(), '\n'));
+}
+
+static bool Logged(const char* text)
+{
+    return(Log(LL_WARNING).find(text) != std::string::npos);
+}
+
+static size_t LEDsWritten()
+{
+    std::set<unsigned char> values;
+    for(const Write& write : writes)
+    {
+        for(int i = 0; i < write.data[3]; i++)
+        {
+            values.insert(write.data[5 + i * 4]);
+        }
+    }
+    return(values.size());
+}
+
+/*---------------------------------------------------------*\
+| Direct packets the keyboard never acknowledges: silent,   |
+| or answering in a form that is not an acknowledgement     |
+\*---------------------------------------------------------*/
+static void TestDirectWithoutAcks()
+{
+    for(int odd = 0; odd <= 1; odd++)
+    {
+        for(int layout = 1; layout <= 2; layout++)
+        {
+            Reset(AZOTH);
+            wired_layout[0] = (unsigned char)layout;
+            DetectedControllers found   = Detect();
+            TestDevice*         device  = Access(found[0]);
+            size_t              leds    = (layout == 1) ? 81 : 82;
+
+            log_messages.clear();
+            keyboard_silent = !odd;
+            if(odd)
+            {
+                odd_ack = { 0x02, 0xC1, 0x82, 0x03, 0x04 };
+            }
+
+            /* The first frame already reaches every LED */
+            writes.clear();
+            CHECK(Elapsed([&]{ device->DeviceUpdateLEDs(); }) < 500);
+            CHECK(writes.size() == 6);
+            CHECK(LEDsWritten() == leds);
+
+            /* Later frames are paced, also from one frame to the next */
+            writes.clear();
+            for(int frame = 0; frame < 5; frame++)
+            {
+                CHECK(Elapsed([&]{ device->DeviceUpdateLEDs(); }) < 250);
+            }
+            CHECK(writes.size() == 30);
+            CHECK(LEDsWritten() == leds);
+            for(size_t i = 1; i < writes.size(); i++)
+            {
+                CHECK(writes[i].time - writes[i - 1].time >= milliseconds(16));
+            }
+
+            CHECK(Lines(Log(LL_WARNING)) == 1);
+            CHECK(Logged("C0 81 not acknowledged: timeout"));
+            CHECK(Logged("fixed pace"));
+            CHECK(Logged(odd ? "last report 02 C1 82 03 04" : "last report 00 00 00 00 00"));
+
+            /* Refused in this mode: the frame is dropped */
+            keyboard_silent = false;
+            odd_ack.clear();
+            keyboard_on     = false;
+            writes.clear();
+            device->DeviceUpdateLEDs();
+            CHECK(writes.size() == 1);
+
+            /* Acknowledged again, in time or late: back to one packet per acknowledgement */
+            keyboard_on     = true;
+            ack_ms          = (layout == 1) ? 2 : 40;
+            device->DeviceUpdateLEDs();
+            std::this_thread::sleep_for(milliseconds(50));
+            ack_ms          = 40;
+            device->DeviceUpdateLEDs();
+            writes.clear();
+            max_outstanding = 0;
+            device->DeviceUpdateLEDs();
+            CHECK(writes.size() == 6);
+            CHECK(max_outstanding == 1);
+            CHECK(Lines(Log(LL_WARNING)) == 2);
+            CHECK(Logged("C0 81 acknowledged again"));
+
+            delete found[0];
+        }
+    }
+}
+
+/*---------------------------------------------------------*\
+| Refused and failed writes drop the frame, one line each   |
+| way however many frames follow                            |
+\*---------------------------------------------------------*/
+static void TestDirectFailuresAndRecovery()
+{
+    for(int refused = 0; refused <= 1; refused++)
+    {
+        Reset(AZOTH);
+        DetectedControllers found   = Detect();
+        TestDevice*         device  = Access(found[0]);
+
+        log_messages.clear();
+        write_fails = !refused;
+        keyboard_on = !refused;
+        writes.clear();
+        for(int frame = 0; frame < 20; frame++)
+        {
+            device->DeviceUpdateLEDs();
+        }
+        CHECK(writes.size() == 20);
+        CHECK(Lines(Log(LL_WARNING)) == 1);
+        CHECK(Logged(refused ? "C0 81 not acknowledged: refused (FF AA), last report 02 FF AA 00 00" : "C0 81 not acknowledged: write error"));
+
+        write_fails = false;
+        keyboard_on = true;
+        writes.clear();
+        for(int frame = 0; frame < 5; frame++)
+        {
+            device->DeviceUpdateLEDs();
+        }
+        CHECK(writes.size() == 30);
+        CHECK(Lines(Log(LL_WARNING)) == 2);
+        CHECK(Logged("C0 81 acknowledged again"));
+
+        /* A link that keeps coming and going does not fill the log */
+        for(int frame = 0; frame < 20; frame++)
+        {
+            keyboard_on = (frame & 1);
+            device->DeviceUpdateLEDs();
+        }
+        CHECK(Lines(Log(LL_WARNING)) <= 4);
+        delete found[0];
+    }
+}
+
+/*---------------------------------------------------------*\
+| A mode that was not acknowledged is not saved             |
+\*---------------------------------------------------------*/
+static void TestFailedModeNotSaved()
+{
+    for(int failure = 0; failure < 3; failure++)
+    {
+        Reset(AZOTH);
+        DetectedControllers found   = Detect();
+        TestDevice*         device  = Access(found[0]);
+
+        keyboard_on     = (failure != 0);
+        keyboard_silent = (failure == 1);
+        write_fails     = (failure == 2);
+
+        for(size_t m = 1; m < device->modes.size(); m++)
+        {
+            device->active_mode = (int)m;
+            device->DeviceSaveMode();
+        }
+        CHECK(Count(0x51, 0x2C) > 0);
+        CHECK(Count(0x50, 0x55) == 0);
+
+        keyboard_on     = true;
+        keyboard_silent = false;
+        write_fails     = false;
+        device->DeviceSaveMode();
+        CHECK(Count(0x50, 0x55) == 1);
+        delete found[0];
+    }
+
+    /* Only the first packet of each mode is refused, some have several */
     Reset(AZOTH);
-    hid_device_info info    = {};
-    info.path               = (char*)"lamp";
-    info.vendor_id          = 0x0B05;
-    info.product_id         = 0x1ACE;
-    CHECK(DetectHIDLampArrayControllers(&info, "HID LampArray Device").empty());
-    CHECK(opened.empty());
+    DetectedControllers found   = Detect();
+    TestDevice*         device  = Access(found[0]);
+    size_t              longest = 0;
+
+    for(size_t m = 1; m < device->modes.size(); m++)
+    {
+        writes.clear();
+        refuse_next         = 1;
+        device->active_mode = (int)m;
+        device->DeviceSaveMode();
+        longest             = std::max(longest, writes.size());
+        CHECK(Count(0x50, 0x55) == 0);
+    }
+    CHECK(longest > 1);
+    delete found[0];
 }
 
 #endif
@@ -964,7 +1165,9 @@ int main(int argc, char** argv)
     TestDirectNeverSaves();
     TestPacing();
     TestKeyboardOff();
-    TestLampArraySkipsReceiver();
+    TestDirectWithoutAcks();
+    TestDirectFailuresAndRecovery();
+    TestFailedModeNotSaved();
 
     if(forbidden != nullptr)
     {
