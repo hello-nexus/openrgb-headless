@@ -1,0 +1,3722 @@
+1A83 layout 1 detect 00.00.02 SERIAL 81: 282 41671e3b301fbf82
+1A83 layout 1 LEDs: 846 249589cc8e2b6028
+1A83 layout 1 zone: 846 249589cc8e2b6028
+1A83 layout 1 single: 141 f66bda7706a100f5
+1A83 layout 1 Direct 0: 0 cbf29ce484222325
+1A83 layout 1 Direct 1: 0 cbf29ce484222325
+1A83 layout 1 Direct 2: 0 cbf29ce484222325
+1A83 layout 1 Direct 3: 0 cbf29ce484222325
+1A83 layout 1 Direct save: 141 1eacc21716ea65dc
+1A83 layout 1 Static 0: 141 91d55e9e8fa74429
+1A83 layout 1 Static 1: 141 91d55e9e8fa74429
+1A83 layout 1 Static 2: 141 91d55e9e8fa74429
+1A83 layout 1 Static 3: 141 91d55e9e8fa74429
+1A83 layout 1 Static save: 282 10b94ab1e361bd80
+1A83 layout 1 Breathing 0: 141 26b815c41aa94ec1
+1A83 layout 1 Breathing 1: 141 26b815c41aa94ec1
+1A83 layout 1 Breathing 2: 141 26b815c41aa94ec1
+1A83 layout 1 Breathing 3: 141 26b815c41aa94ec1
+1A83 layout 1 Breathing 4: 141 2f57235a5892a91f
+1A83 layout 1 Breathing save: 282 0df1621ddf3b6e82
+1A83 layout 1 Spectrum Cycle 0: 141 c3f1db1f841b6752
+1A83 layout 1 Spectrum Cycle 1: 141 c3f1db1f841b6752
+1A83 layout 1 Spectrum Cycle 2: 141 c3f1db1f841b6752
+1A83 layout 1 Spectrum Cycle 3: 141 c3f1db1f841b6752
+1A83 layout 1 Spectrum Cycle save: 282 5ba0540ce8409115
+1A83 layout 1 Rainbow Wave 0: 423 6c8128b29ab5456b
+1A83 layout 1 Rainbow Wave 1: 423 04f0b02e9ac8d2c7
+1A83 layout 1 Rainbow Wave 2: 423 c68b04487fd0fc85
+1A83 layout 1 Rainbow Wave 3: 423 285f8a8de27b2071
+1A83 layout 1 Rainbow Wave save: 564 a2a017b4ff724bc8
+1A83 layout 1 Reactive 0: 141 b01de1c88508a1d3
+1A83 layout 1 Reactive 1: 141 b01de1c88508a1d3
+1A83 layout 1 Reactive 2: 141 b01de1c88508a1d3
+1A83 layout 1 Reactive 3: 141 b01de1c88508a1d3
+1A83 layout 1 Reactive 4: 141 d92cdb3574ef7111
+1A83 layout 1 Reactive save: 282 7a59990411173c28
+1A83 layout 1 Ripple 0: 423 3cc3658bce8f0b42
+1A83 layout 1 Ripple 1: 423 3cc3658bce8f0b42
+1A83 layout 1 Ripple 2: 423 3cc3658bce8f0b42
+1A83 layout 1 Ripple 3: 423 3cc3658bce8f0b42
+1A83 layout 1 Ripple 4: 423 d0e0ca799a7c982d
+1A83 layout 1 Ripple save: 564 9f96c046d8a37c04
+1A83 layout 1 Starry Night 0: 141 4994bde9fe8b1660
+1A83 layout 1 Starry Night 1: 141 4994bde9fe8b1660
+1A83 layout 1 Starry Night 2: 141 4994bde9fe8b1660
+1A83 layout 1 Starry Night 3: 141 4994bde9fe8b1660
+1A83 layout 1 Starry Night 4: 141 74afb26e3e283032
+1A83 layout 1 Starry Night save: 282 aab380f78fdb8eb5
+1A83 layout 1 Quicksand 0: 282 d438333a21eecbff
+1A83 layout 1 Quicksand 1: 282 3037215968802ecb
+1A83 layout 1 Quicksand 2: 282 25c5a6871c3ca625
+1A83 layout 1 Quicksand 3: 282 d0e138cf4bf666f1
+1A83 layout 1 Quicksand 4: 282 d497cd15d378be88
+1A83 layout 1 Quicksand save: 423 c985e825698a8c8f
+1A83 layout 1 Current 0: 141 6b60f08fcaf25aba
+1A83 layout 1 Current 1: 141 6b60f08fcaf25aba
+1A83 layout 1 Current 2: 141 6b60f08fcaf25aba
+1A83 layout 1 Current 3: 141 6b60f08fcaf25aba
+1A83 layout 1 Current 4: 141 c668384cbd500f0c
+1A83 layout 1 Current save: 282 f07467fb8e67a973
+1A83 layout 1 Rain Drop 0: 141 1de2e9f5f569fc19
+1A83 layout 1 Rain Drop 1: 141 1de2e9f5f569fc19
+1A83 layout 1 Rain Drop 2: 141 1de2e9f5f569fc19
+1A83 layout 1 Rain Drop 3: 141 1de2e9f5f569fc19
+1A83 layout 1 Rain Drop 4: 141 bc0361d592b6e0b7
+1A83 layout 1 Rain Drop save: 282 334611aa124b453a
+1A83 layout 1 close: 0 cbf29ce484222325
+1A83 layout 2 detect 00.00.02 SERIAL 82: 282 41671e3b301fbf82
+1A83 layout 2 LEDs: 846 c725a9a8b24b5da9
+1A83 layout 2 zone: 846 c725a9a8b24b5da9
+1A83 layout 2 single: 141 f66bda7706a100f5
+1A83 layout 2 Direct 0: 0 cbf29ce484222325
+1A83 layout 2 Direct 1: 0 cbf29ce484222325
+1A83 layout 2 Direct 2: 0 cbf29ce484222325
+1A83 layout 2 Direct 3: 0 cbf29ce484222325
+1A83 layout 2 Direct save: 141 1eacc21716ea65dc
+1A83 layout 2 Static 0: 141 91d55e9e8fa74429
+1A83 layout 2 Static 1: 141 91d55e9e8fa74429
+1A83 layout 2 Static 2: 141 91d55e9e8fa74429
+1A83 layout 2 Static 3: 141 91d55e9e8fa74429
+1A83 layout 2 Static save: 282 10b94ab1e361bd80
+1A83 layout 2 Breathing 0: 141 26b815c41aa94ec1
+1A83 layout 2 Breathing 1: 141 26b815c41aa94ec1
+1A83 layout 2 Breathing 2: 141 26b815c41aa94ec1
+1A83 layout 2 Breathing 3: 141 26b815c41aa94ec1
+1A83 layout 2 Breathing 4: 141 2f57235a5892a91f
+1A83 layout 2 Breathing save: 282 0df1621ddf3b6e82
+1A83 layout 2 Spectrum Cycle 0: 141 c3f1db1f841b6752
+1A83 layout 2 Spectrum Cycle 1: 141 c3f1db1f841b6752
+1A83 layout 2 Spectrum Cycle 2: 141 c3f1db1f841b6752
+1A83 layout 2 Spectrum Cycle 3: 141 c3f1db1f841b6752
+1A83 layout 2 Spectrum Cycle save: 282 5ba0540ce8409115
+1A83 layout 2 Rainbow Wave 0: 423 6c8128b29ab5456b
+1A83 layout 2 Rainbow Wave 1: 423 04f0b02e9ac8d2c7
+1A83 layout 2 Rainbow Wave 2: 423 c68b04487fd0fc85
+1A83 layout 2 Rainbow Wave 3: 423 285f8a8de27b2071
+1A83 layout 2 Rainbow Wave save: 564 a2a017b4ff724bc8
+1A83 layout 2 Reactive 0: 141 b01de1c88508a1d3
+1A83 layout 2 Reactive 1: 141 b01de1c88508a1d3
+1A83 layout 2 Reactive 2: 141 b01de1c88508a1d3
+1A83 layout 2 Reactive 3: 141 b01de1c88508a1d3
+1A83 layout 2 Reactive 4: 141 d92cdb3574ef7111
+1A83 layout 2 Reactive save: 282 7a59990411173c28
+1A83 layout 2 Ripple 0: 423 3cc3658bce8f0b42
+1A83 layout 2 Ripple 1: 423 3cc3658bce8f0b42
+1A83 layout 2 Ripple 2: 423 3cc3658bce8f0b42
+1A83 layout 2 Ripple 3: 423 3cc3658bce8f0b42
+1A83 layout 2 Ripple 4: 423 d0e0ca799a7c982d
+1A83 layout 2 Ripple save: 564 9f96c046d8a37c04
+1A83 layout 2 Starry Night 0: 141 4994bde9fe8b1660
+1A83 layout 2 Starry Night 1: 141 4994bde9fe8b1660
+1A83 layout 2 Starry Night 2: 141 4994bde9fe8b1660
+1A83 layout 2 Starry Night 3: 141 4994bde9fe8b1660
+1A83 layout 2 Starry Night 4: 141 74afb26e3e283032
+1A83 layout 2 Starry Night save: 282 aab380f78fdb8eb5
+1A83 layout 2 Quicksand 0: 282 d438333a21eecbff
+1A83 layout 2 Quicksand 1: 282 3037215968802ecb
+1A83 layout 2 Quicksand 2: 282 25c5a6871c3ca625
+1A83 layout 2 Quicksand 3: 282 d0e138cf4bf666f1
+1A83 layout 2 Quicksand 4: 282 d497cd15d378be88
+1A83 layout 2 Quicksand save: 423 c985e825698a8c8f
+1A83 layout 2 Current 0: 141 6b60f08fcaf25aba
+1A83 layout 2 Current 1: 141 6b60f08fcaf25aba
+1A83 layout 2 Current 2: 141 6b60f08fcaf25aba
+1A83 layout 2 Current 3: 141 6b60f08fcaf25aba
+1A83 layout 2 Current 4: 141 c668384cbd500f0c
+1A83 layout 2 Current save: 282 f07467fb8e67a973
+1A83 layout 2 Rain Drop 0: 141 1de2e9f5f569fc19
+1A83 layout 2 Rain Drop 1: 141 1de2e9f5f569fc19
+1A83 layout 2 Rain Drop 2: 141 1de2e9f5f569fc19
+1A83 layout 2 Rain Drop 3: 141 1de2e9f5f569fc19
+1A83 layout 2 Rain Drop 4: 141 bc0361d592b6e0b7
+1A83 layout 2 Rain Drop save: 282 334611aa124b453a
+1A83 layout 2 close: 0 cbf29ce484222325
+1A85 layout 1 detect 00.00.02 SERIAL 81: 282 41671e3b301fbf82
+1A85 layout 1 LEDs: 846 249589cc8e2b6028
+1A85 layout 1 zone: 846 249589cc8e2b6028
+1A85 layout 1 single: 141 f66bda7706a100f5
+1A85 layout 1 Direct 0: 0 cbf29ce484222325
+1A85 layout 1 Direct 1: 0 cbf29ce484222325
+1A85 layout 1 Direct 2: 0 cbf29ce484222325
+1A85 layout 1 Direct 3: 0 cbf29ce484222325
+1A85 layout 1 Direct save: 141 1eacc21716ea65dc
+1A85 layout 1 Static 0: 141 91d55e9e8fa74429
+1A85 layout 1 Static 1: 141 91d55e9e8fa74429
+1A85 layout 1 Static 2: 141 91d55e9e8fa74429
+1A85 layout 1 Static 3: 141 91d55e9e8fa74429
+1A85 layout 1 Static save: 282 10b94ab1e361bd80
+1A85 layout 1 Breathing 0: 141 26b815c41aa94ec1
+1A85 layout 1 Breathing 1: 141 26b815c41aa94ec1
+1A85 layout 1 Breathing 2: 141 26b815c41aa94ec1
+1A85 layout 1 Breathing 3: 141 26b815c41aa94ec1
+1A85 layout 1 Breathing 4: 141 2f57235a5892a91f
+1A85 layout 1 Breathing save: 282 0df1621ddf3b6e82
+1A85 layout 1 Spectrum Cycle 0: 141 c3f1db1f841b6752
+1A85 layout 1 Spectrum Cycle 1: 141 c3f1db1f841b6752
+1A85 layout 1 Spectrum Cycle 2: 141 c3f1db1f841b6752
+1A85 layout 1 Spectrum Cycle 3: 141 c3f1db1f841b6752
+1A85 layout 1 Spectrum Cycle save: 282 5ba0540ce8409115
+1A85 layout 1 Rainbow Wave 0: 423 6c8128b29ab5456b
+1A85 layout 1 Rainbow Wave 1: 423 04f0b02e9ac8d2c7
+1A85 layout 1 Rainbow Wave 2: 423 c68b04487fd0fc85
+1A85 layout 1 Rainbow Wave 3: 423 285f8a8de27b2071
+1A85 layout 1 Rainbow Wave save: 564 a2a017b4ff724bc8
+1A85 layout 1 Reactive 0: 141 b01de1c88508a1d3
+1A85 layout 1 Reactive 1: 141 b01de1c88508a1d3
+1A85 layout 1 Reactive 2: 141 b01de1c88508a1d3
+1A85 layout 1 Reactive 3: 141 b01de1c88508a1d3
+1A85 layout 1 Reactive 4: 141 d92cdb3574ef7111
+1A85 layout 1 Reactive save: 282 7a59990411173c28
+1A85 layout 1 Ripple 0: 423 3cc3658bce8f0b42
+1A85 layout 1 Ripple 1: 423 3cc3658bce8f0b42
+1A85 layout 1 Ripple 2: 423 3cc3658bce8f0b42
+1A85 layout 1 Ripple 3: 423 3cc3658bce8f0b42
+1A85 layout 1 Ripple 4: 423 d0e0ca799a7c982d
+1A85 layout 1 Ripple save: 564 9f96c046d8a37c04
+1A85 layout 1 Starry Night 0: 141 4994bde9fe8b1660
+1A85 layout 1 Starry Night 1: 141 4994bde9fe8b1660
+1A85 layout 1 Starry Night 2: 141 4994bde9fe8b1660
+1A85 layout 1 Starry Night 3: 141 4994bde9fe8b1660
+1A85 layout 1 Starry Night 4: 141 74afb26e3e283032
+1A85 layout 1 Starry Night save: 282 aab380f78fdb8eb5
+1A85 layout 1 Quicksand 0: 282 d438333a21eecbff
+1A85 layout 1 Quicksand 1: 282 3037215968802ecb
+1A85 layout 1 Quicksand 2: 282 25c5a6871c3ca625
+1A85 layout 1 Quicksand 3: 282 d0e138cf4bf666f1
+1A85 layout 1 Quicksand 4: 282 d497cd15d378be88
+1A85 layout 1 Quicksand save: 423 c985e825698a8c8f
+1A85 layout 1 Current 0: 141 6b60f08fcaf25aba
+1A85 layout 1 Current 1: 141 6b60f08fcaf25aba
+1A85 layout 1 Current 2: 141 6b60f08fcaf25aba
+1A85 layout 1 Current 3: 141 6b60f08fcaf25aba
+1A85 layout 1 Current 4: 141 c668384cbd500f0c
+1A85 layout 1 Current save: 282 f07467fb8e67a973
+1A85 layout 1 Rain Drop 0: 141 1de2e9f5f569fc19
+1A85 layout 1 Rain Drop 1: 141 1de2e9f5f569fc19
+1A85 layout 1 Rain Drop 2: 141 1de2e9f5f569fc19
+1A85 layout 1 Rain Drop 3: 141 1de2e9f5f569fc19
+1A85 layout 1 Rain Drop 4: 141 bc0361d592b6e0b7
+1A85 layout 1 Rain Drop save: 282 334611aa124b453a
+1A85 layout 1 close: 0 cbf29ce484222325
+1A85 layout 2 detect 00.00.02 SERIAL 82: 282 41671e3b301fbf82
+1A85 layout 2 LEDs: 846 c725a9a8b24b5da9
+1A85 layout 2 zone: 846 c725a9a8b24b5da9
+1A85 layout 2 single: 141 f66bda7706a100f5
+1A85 layout 2 Direct 0: 0 cbf29ce484222325
+1A85 layout 2 Direct 1: 0 cbf29ce484222325
+1A85 layout 2 Direct 2: 0 cbf29ce484222325
+1A85 layout 2 Direct 3: 0 cbf29ce484222325
+1A85 layout 2 Direct save: 141 1eacc21716ea65dc
+1A85 layout 2 Static 0: 141 91d55e9e8fa74429
+1A85 layout 2 Static 1: 141 91d55e9e8fa74429
+1A85 layout 2 Static 2: 141 91d55e9e8fa74429
+1A85 layout 2 Static 3: 141 91d55e9e8fa74429
+1A85 layout 2 Static save: 282 10b94ab1e361bd80
+1A85 layout 2 Breathing 0: 141 26b815c41aa94ec1
+1A85 layout 2 Breathing 1: 141 26b815c41aa94ec1
+1A85 layout 2 Breathing 2: 141 26b815c41aa94ec1
+1A85 layout 2 Breathing 3: 141 26b815c41aa94ec1
+1A85 layout 2 Breathing 4: 141 2f57235a5892a91f
+1A85 layout 2 Breathing save: 282 0df1621ddf3b6e82
+1A85 layout 2 Spectrum Cycle 0: 141 c3f1db1f841b6752
+1A85 layout 2 Spectrum Cycle 1: 141 c3f1db1f841b6752
+1A85 layout 2 Spectrum Cycle 2: 141 c3f1db1f841b6752
+1A85 layout 2 Spectrum Cycle 3: 141 c3f1db1f841b6752
+1A85 layout 2 Spectrum Cycle save: 282 5ba0540ce8409115
+1A85 layout 2 Rainbow Wave 0: 423 6c8128b29ab5456b
+1A85 layout 2 Rainbow Wave 1: 423 04f0b02e9ac8d2c7
+1A85 layout 2 Rainbow Wave 2: 423 c68b04487fd0fc85
+1A85 layout 2 Rainbow Wave 3: 423 285f8a8de27b2071
+1A85 layout 2 Rainbow Wave save: 564 a2a017b4ff724bc8
+1A85 layout 2 Reactive 0: 141 b01de1c88508a1d3
+1A85 layout 2 Reactive 1: 141 b01de1c88508a1d3
+1A85 layout 2 Reactive 2: 141 b01de1c88508a1d3
+1A85 layout 2 Reactive 3: 141 b01de1c88508a1d3
+1A85 layout 2 Reactive 4: 141 d92cdb3574ef7111
+1A85 layout 2 Reactive save: 282 7a59990411173c28
+1A85 layout 2 Ripple 0: 423 3cc3658bce8f0b42
+1A85 layout 2 Ripple 1: 423 3cc3658bce8f0b42
+1A85 layout 2 Ripple 2: 423 3cc3658bce8f0b42
+1A85 layout 2 Ripple 3: 423 3cc3658bce8f0b42
+1A85 layout 2 Ripple 4: 423 d0e0ca799a7c982d
+1A85 layout 2 Ripple save: 564 9f96c046d8a37c04
+1A85 layout 2 Starry Night 0: 141 4994bde9fe8b1660
+1A85 layout 2 Starry Night 1: 141 4994bde9fe8b1660
+1A85 layout 2 Starry Night 2: 141 4994bde9fe8b1660
+1A85 layout 2 Starry Night 3: 141 4994bde9fe8b1660
+1A85 layout 2 Starry Night 4: 141 74afb26e3e283032
+1A85 layout 2 Starry Night save: 282 aab380f78fdb8eb5
+1A85 layout 2 Quicksand 0: 282 d438333a21eecbff
+1A85 layout 2 Quicksand 1: 282 3037215968802ecb
+1A85 layout 2 Quicksand 2: 282 25c5a6871c3ca625
+1A85 layout 2 Quicksand 3: 282 d0e138cf4bf666f1
+1A85 layout 2 Quicksand 4: 282 d497cd15d378be88
+1A85 layout 2 Quicksand save: 423 c985e825698a8c8f
+1A85 layout 2 Current 0: 141 6b60f08fcaf25aba
+1A85 layout 2 Current 1: 141 6b60f08fcaf25aba
+1A85 layout 2 Current 2: 141 6b60f08fcaf25aba
+1A85 layout 2 Current 3: 141 6b60f08fcaf25aba
+1A85 layout 2 Current 4: 141 c668384cbd500f0c
+1A85 layout 2 Current save: 282 f07467fb8e67a973
+1A85 layout 2 Rain Drop 0: 141 1de2e9f5f569fc19
+1A85 layout 2 Rain Drop 1: 141 1de2e9f5f569fc19
+1A85 layout 2 Rain Drop 2: 141 1de2e9f5f569fc19
+1A85 layout 2 Rain Drop 3: 141 1de2e9f5f569fc19
+1A85 layout 2 Rain Drop 4: 141 bc0361d592b6e0b7
+1A85 layout 2 Rain Drop save: 282 334611aa124b453a
+1A85 layout 2 close: 0 cbf29ce484222325
+184D layout 1 detect 00.00.00 SERIAL 105: 705 2537032f8ba3ced6
+184D layout 1 LEDs: 987 4836281b41885a14
+184D layout 1 zone: 987 4836281b41885a14
+184D layout 1 single: 141 f66bda7706a100f5
+184D layout 1 Direct 0: 282 bb8721b152e422f7
+184D layout 1 Direct 1: 282 bb8721b152e422f7
+184D layout 1 Direct 2: 282 bb8721b152e422f7
+184D layout 1 Direct 3: 282 bb8721b152e422f7
+184D layout 1 Direct save: 0 cbf29ce484222325
+184D layout 1 Static 0: 705 a3ad90f83b7e83db
+184D layout 1 Static 1: 705 a3ad90f83b7e83db
+184D layout 1 Static 2: 705 a3ad90f83b7e83db
+184D layout 1 Static 3: 705 a3ad90f83b7e83db
+184D layout 1 Static save: 0 cbf29ce484222325
+184D layout 1 Breathing 0: 705 a26f3a978a9b34ff
+184D layout 1 Breathing 1: 705 a26f3a978a9b34ff
+184D layout 1 Breathing 2: 705 a26f3a978a9b34ff
+184D layout 1 Breathing 3: 705 a26f3a978a9b34ff
+184D layout 1 Breathing save: 0 cbf29ce484222325
+184D layout 1 Spectrum Cycle 0: 705 09db9bba6d50bbd2
+184D layout 1 Spectrum Cycle 1: 705 09db9bba6d50bbd2
+184D layout 1 Spectrum Cycle 2: 705 09db9bba6d50bbd2
+184D layout 1 Spectrum Cycle 3: 705 09db9bba6d50bbd2
+184D layout 1 Spectrum Cycle save: 0 cbf29ce484222325
+184D layout 1 Reactive 0: 705 84609ad4c4709232
+184D layout 1 Reactive 1: 705 84609ad4c4709232
+184D layout 1 Reactive 2: 705 84609ad4c4709232
+184D layout 1 Reactive 3: 705 84609ad4c4709232
+184D layout 1 Reactive 4: 705 eae2865a37b30d3a
+184D layout 1 Reactive save: 0 cbf29ce484222325
+184D layout 1 Rainbow Wave 0: 705 58154a6f150d3fad
+184D layout 1 Rainbow Wave 1: 705 007dd405ba579811
+184D layout 1 Rainbow Wave 2: 705 31398bf855ac1503
+184D layout 1 Rainbow Wave 3: 705 4cc278a9fa07f77f
+184D layout 1 Rainbow Wave save: 0 cbf29ce484222325
+184D layout 1 Color Wave 0: 705 b075075a03ed5e80
+184D layout 1 Color Wave 1: 705 4a72f6837249ebd4
+184D layout 1 Color Wave 2: 705 1652ad25c238e7ee
+184D layout 1 Color Wave 3: 705 b52d32a40c8d152a
+184D layout 1 Color Wave save: 0 cbf29ce484222325
+184D layout 1 Ripple 0: 705 1ab96d7e3cc2d7d2
+184D layout 1 Ripple 1: 705 1ab96d7e3cc2d7d2
+184D layout 1 Ripple 2: 705 1ab96d7e3cc2d7d2
+184D layout 1 Ripple 3: 705 1ab96d7e3cc2d7d2
+184D layout 1 Ripple 4: 705 7db9dc3196da752a
+184D layout 1 Ripple save: 0 cbf29ce484222325
+184D layout 1 Starry Night 0: 705 defdd248080842d2
+184D layout 1 Starry Night 1: 705 defdd248080842d2
+184D layout 1 Starry Night 2: 705 defdd248080842d2
+184D layout 1 Starry Night 3: 705 defdd248080842d2
+184D layout 1 Starry Night 4: 705 abc7eac41c9fa24a
+184D layout 1 Starry Night save: 0 cbf29ce484222325
+184D layout 1 Quicksand 0: 846 3389aac60041f546
+184D layout 1 Quicksand 1: 846 3389aac60041f546
+184D layout 1 Quicksand 2: 846 3389aac60041f546
+184D layout 1 Quicksand 3: 846 3389aac60041f546
+184D layout 1 Quicksand 4: 846 aba7989bffdb015e
+184D layout 1 Quicksand save: 0 cbf29ce484222325
+184D layout 1 close: 0 cbf29ce484222325
+184D layout 2 detect 00.00.00 SERIAL 105: 705 2537032f8ba3ced6
+184D layout 2 LEDs: 987 4836281b41885a14
+184D layout 2 zone: 987 4836281b41885a14
+184D layout 2 single: 141 f66bda7706a100f5
+184D layout 2 Direct 0: 282 bb8721b152e422f7
+184D layout 2 Direct 1: 282 bb8721b152e422f7
+184D layout 2 Direct 2: 282 bb8721b152e422f7
+184D layout 2 Direct 3: 282 bb8721b152e422f7
+184D layout 2 Direct save: 0 cbf29ce484222325
+184D layout 2 Static 0: 705 a3ad90f83b7e83db
+184D layout 2 Static 1: 705 a3ad90f83b7e83db
+184D layout 2 Static 2: 705 a3ad90f83b7e83db
+184D layout 2 Static 3: 705 a3ad90f83b7e83db
+184D layout 2 Static save: 0 cbf29ce484222325
+184D layout 2 Breathing 0: 705 a26f3a978a9b34ff
+184D layout 2 Breathing 1: 705 a26f3a978a9b34ff
+184D layout 2 Breathing 2: 705 a26f3a978a9b34ff
+184D layout 2 Breathing 3: 705 a26f3a978a9b34ff
+184D layout 2 Breathing save: 0 cbf29ce484222325
+184D layout 2 Spectrum Cycle 0: 705 09db9bba6d50bbd2
+184D layout 2 Spectrum Cycle 1: 705 09db9bba6d50bbd2
+184D layout 2 Spectrum Cycle 2: 705 09db9bba6d50bbd2
+184D layout 2 Spectrum Cycle 3: 705 09db9bba6d50bbd2
+184D layout 2 Spectrum Cycle save: 0 cbf29ce484222325
+184D layout 2 Reactive 0: 705 84609ad4c4709232
+184D layout 2 Reactive 1: 705 84609ad4c4709232
+184D layout 2 Reactive 2: 705 84609ad4c4709232
+184D layout 2 Reactive 3: 705 84609ad4c4709232
+184D layout 2 Reactive 4: 705 eae2865a37b30d3a
+184D layout 2 Reactive save: 0 cbf29ce484222325
+184D layout 2 Rainbow Wave 0: 705 58154a6f150d3fad
+184D layout 2 Rainbow Wave 1: 705 007dd405ba579811
+184D layout 2 Rainbow Wave 2: 705 31398bf855ac1503
+184D layout 2 Rainbow Wave 3: 705 4cc278a9fa07f77f
+184D layout 2 Rainbow Wave save: 0 cbf29ce484222325
+184D layout 2 Color Wave 0: 705 b075075a03ed5e80
+184D layout 2 Color Wave 1: 705 4a72f6837249ebd4
+184D layout 2 Color Wave 2: 705 1652ad25c238e7ee
+184D layout 2 Color Wave 3: 705 b52d32a40c8d152a
+184D layout 2 Color Wave save: 0 cbf29ce484222325
+184D layout 2 Ripple 0: 705 1ab96d7e3cc2d7d2
+184D layout 2 Ripple 1: 705 1ab96d7e3cc2d7d2
+184D layout 2 Ripple 2: 705 1ab96d7e3cc2d7d2
+184D layout 2 Ripple 3: 705 1ab96d7e3cc2d7d2
+184D layout 2 Ripple 4: 705 7db9dc3196da752a
+184D layout 2 Ripple save: 0 cbf29ce484222325
+184D layout 2 Starry Night 0: 705 defdd248080842d2
+184D layout 2 Starry Night 1: 705 defdd248080842d2
+184D layout 2 Starry Night 2: 705 defdd248080842d2
+184D layout 2 Starry Night 3: 705 defdd248080842d2
+184D layout 2 Starry Night 4: 705 abc7eac41c9fa24a
+184D layout 2 Starry Night save: 0 cbf29ce484222325
+184D layout 2 Quicksand 0: 846 3389aac60041f546
+184D layout 2 Quicksand 1: 846 3389aac60041f546
+184D layout 2 Quicksand 2: 846 3389aac60041f546
+184D layout 2 Quicksand 3: 846 3389aac60041f546
+184D layout 2 Quicksand 4: 846 aba7989bffdb015e
+184D layout 2 Quicksand save: 0 cbf29ce484222325
+184D layout 2 close: 0 cbf29ce484222325
+193C layout 1 detect 00.00.00 SERIAL 68: 282 41671e3b301fbf82
+193C layout 1 LEDs: 705 c7ffbfd27c4012bb
+193C layout 1 zone: 705 c7ffbfd27c4012bb
+193C layout 1 single: 141 f66bda7706a100f5
+193C layout 1 Direct 0: 0 cbf29ce484222325
+193C layout 1 Direct 1: 0 cbf29ce484222325
+193C layout 1 Direct 2: 0 cbf29ce484222325
+193C layout 1 Direct 3: 0 cbf29ce484222325
+193C layout 1 Direct save: 141 1eacc21716ea65dc
+193C layout 1 Static 0: 141 91d55e9e8fa74429
+193C layout 1 Static 1: 141 91d55e9e8fa74429
+193C layout 1 Static 2: 141 91d55e9e8fa74429
+193C layout 1 Static 3: 141 91d55e9e8fa74429
+193C layout 1 Static save: 282 10b94ab1e361bd80
+193C layout 1 Breathing 0: 141 26b815c41aa94ec1
+193C layout 1 Breathing 1: 141 26b815c41aa94ec1
+193C layout 1 Breathing 2: 141 26b815c41aa94ec1
+193C layout 1 Breathing 3: 141 26b815c41aa94ec1
+193C layout 1 Breathing 4: 141 2f57235a5892a91f
+193C layout 1 Breathing save: 282 0df1621ddf3b6e82
+193C layout 1 Spectrum Cycle 0: 141 c3f1db1f841b6752
+193C layout 1 Spectrum Cycle 1: 141 c3f1db1f841b6752
+193C layout 1 Spectrum Cycle 2: 141 c3f1db1f841b6752
+193C layout 1 Spectrum Cycle 3: 141 c3f1db1f841b6752
+193C layout 1 Spectrum Cycle save: 282 5ba0540ce8409115
+193C layout 1 Rainbow Wave 0: 141 7ab35bcd17352036
+193C layout 1 Rainbow Wave 1: 141 a322ecca35b5cfea
+193C layout 1 Rainbow Wave 2: 141 b003ab4fcc65bbe4
+193C layout 1 Rainbow Wave 3: 141 2657b8082b9ddd88
+193C layout 1 Rainbow Wave save: 282 b724aa7e77b7298f
+193C layout 1 Reactive 0: 141 b01de1c88508a1d3
+193C layout 1 Reactive 1: 141 b01de1c88508a1d3
+193C layout 1 Reactive 2: 141 b01de1c88508a1d3
+193C layout 1 Reactive 3: 141 b01de1c88508a1d3
+193C layout 1 Reactive 4: 141 d92cdb3574ef7111
+193C layout 1 Reactive save: 282 7a59990411173c28
+193C layout 1 Ripple 0: 141 20c106f23319195d
+193C layout 1 Ripple 1: 141 20c106f23319195d
+193C layout 1 Ripple 2: 141 20c106f23319195d
+193C layout 1 Ripple 3: 141 20c106f23319195d
+193C layout 1 Ripple 4: 141 a5fbf80931cd542a
+193C layout 1 Ripple save: 282 c63da0f5660f61cd
+193C layout 1 Starry Night 0: 141 4994bde9fe8b1660
+193C layout 1 Starry Night 1: 141 4994bde9fe8b1660
+193C layout 1 Starry Night 2: 141 4994bde9fe8b1660
+193C layout 1 Starry Night 3: 141 4994bde9fe8b1660
+193C layout 1 Starry Night 4: 141 74afb26e3e283032
+193C layout 1 Starry Night save: 282 aab380f78fdb8eb5
+193C layout 1 Quicksand 0: 141 c03de4496d4e6e40
+193C layout 1 Quicksand 1: 141 081d62662b3f79bc
+193C layout 1 Quicksand 2: 141 9299321ff6d085d6
+193C layout 1 Quicksand 3: 141 b0837a6de3840cb2
+193C layout 1 Quicksand 4: 141 6acfe4a42d2736e5
+193C layout 1 Quicksand save: 282 4c16823f84c4fc9c
+193C layout 1 Current 0: 141 6b60f08fcaf25aba
+193C layout 1 Current 1: 141 6b60f08fcaf25aba
+193C layout 1 Current 2: 141 6b60f08fcaf25aba
+193C layout 1 Current 3: 141 6b60f08fcaf25aba
+193C layout 1 Current 4: 141 c668384cbd500f0c
+193C layout 1 Current save: 282 f07467fb8e67a973
+193C layout 1 Rain Drop 0: 141 1de2e9f5f569fc19
+193C layout 1 Rain Drop 1: 141 1de2e9f5f569fc19
+193C layout 1 Rain Drop 2: 141 1de2e9f5f569fc19
+193C layout 1 Rain Drop 3: 141 1de2e9f5f569fc19
+193C layout 1 Rain Drop 4: 141 bc0361d592b6e0b7
+193C layout 1 Rain Drop save: 282 334611aa124b453a
+193C layout 1 close: 0 cbf29ce484222325
+193C layout 2 detect 00.00.00 SERIAL 69: 282 41671e3b301fbf82
+193C layout 2 LEDs: 705 9148645b54bbc711
+193C layout 2 zone: 705 9148645b54bbc711
+193C layout 2 single: 141 f66bda7706a100f5
+193C layout 2 Direct 0: 0 cbf29ce484222325
+193C layout 2 Direct 1: 0 cbf29ce484222325
+193C layout 2 Direct 2: 0 cbf29ce484222325
+193C layout 2 Direct 3: 0 cbf29ce484222325
+193C layout 2 Direct save: 141 1eacc21716ea65dc
+193C layout 2 Static 0: 141 91d55e9e8fa74429
+193C layout 2 Static 1: 141 91d55e9e8fa74429
+193C layout 2 Static 2: 141 91d55e9e8fa74429
+193C layout 2 Static 3: 141 91d55e9e8fa74429
+193C layout 2 Static save: 282 10b94ab1e361bd80
+193C layout 2 Breathing 0: 141 26b815c41aa94ec1
+193C layout 2 Breathing 1: 141 26b815c41aa94ec1
+193C layout 2 Breathing 2: 141 26b815c41aa94ec1
+193C layout 2 Breathing 3: 141 26b815c41aa94ec1
+193C layout 2 Breathing 4: 141 2f57235a5892a91f
+193C layout 2 Breathing save: 282 0df1621ddf3b6e82
+193C layout 2 Spectrum Cycle 0: 141 c3f1db1f841b6752
+193C layout 2 Spectrum Cycle 1: 141 c3f1db1f841b6752
+193C layout 2 Spectrum Cycle 2: 141 c3f1db1f841b6752
+193C layout 2 Spectrum Cycle 3: 141 c3f1db1f841b6752
+193C layout 2 Spectrum Cycle save: 282 5ba0540ce8409115
+193C layout 2 Rainbow Wave 0: 141 7ab35bcd17352036
+193C layout 2 Rainbow Wave 1: 141 a322ecca35b5cfea
+193C layout 2 Rainbow Wave 2: 141 b003ab4fcc65bbe4
+193C layout 2 Rainbow Wave 3: 141 2657b8082b9ddd88
+193C layout 2 Rainbow Wave save: 282 b724aa7e77b7298f
+193C layout 2 Reactive 0: 141 b01de1c88508a1d3
+193C layout 2 Reactive 1: 141 b01de1c88508a1d3
+193C layout 2 Reactive 2: 141 b01de1c88508a1d3
+193C layout 2 Reactive 3: 141 b01de1c88508a1d3
+193C layout 2 Reactive 4: 141 d92cdb3574ef7111
+193C layout 2 Reactive save: 282 7a59990411173c28
+193C layout 2 Ripple 0: 141 20c106f23319195d
+193C layout 2 Ripple 1: 141 20c106f23319195d
+193C layout 2 Ripple 2: 141 20c106f23319195d
+193C layout 2 Ripple 3: 141 20c106f23319195d
+193C layout 2 Ripple 4: 141 a5fbf80931cd542a
+193C layout 2 Ripple save: 282 c63da0f5660f61cd
+193C layout 2 Starry Night 0: 141 4994bde9fe8b1660
+193C layout 2 Starry Night 1: 141 4994bde9fe8b1660
+193C layout 2 Starry Night 2: 141 4994bde9fe8b1660
+193C layout 2 Starry Night 3: 141 4994bde9fe8b1660
+193C layout 2 Starry Night 4: 141 74afb26e3e283032
+193C layout 2 Starry Night save: 282 aab380f78fdb8eb5
+193C layout 2 Quicksand 0: 141 c03de4496d4e6e40
+193C layout 2 Quicksand 1: 141 081d62662b3f79bc
+193C layout 2 Quicksand 2: 141 9299321ff6d085d6
+193C layout 2 Quicksand 3: 141 b0837a6de3840cb2
+193C layout 2 Quicksand 4: 141 6acfe4a42d2736e5
+193C layout 2 Quicksand save: 282 4c16823f84c4fc9c
+193C layout 2 Current 0: 141 6b60f08fcaf25aba
+193C layout 2 Current 1: 141 6b60f08fcaf25aba
+193C layout 2 Current 2: 141 6b60f08fcaf25aba
+193C layout 2 Current 3: 141 6b60f08fcaf25aba
+193C layout 2 Current 4: 141 c668384cbd500f0c
+193C layout 2 Current save: 282 f07467fb8e67a973
+193C layout 2 Rain Drop 0: 141 1de2e9f5f569fc19
+193C layout 2 Rain Drop 1: 141 1de2e9f5f569fc19
+193C layout 2 Rain Drop 2: 141 1de2e9f5f569fc19
+193C layout 2 Rain Drop 3: 141 1de2e9f5f569fc19
+193C layout 2 Rain Drop 4: 141 bc0361d592b6e0b7
+193C layout 2 Rain Drop save: 282 334611aa124b453a
+193C layout 2 close: 0 cbf29ce484222325
+193E layout 1 detect 00.00.00 SERIAL 68: 282 41671e3b301fbf82
+193E layout 1 LEDs: 705 c7ffbfd27c4012bb
+193E layout 1 zone: 705 c7ffbfd27c4012bb
+193E layout 1 single: 141 f66bda7706a100f5
+193E layout 1 Direct 0: 0 cbf29ce484222325
+193E layout 1 Direct 1: 0 cbf29ce484222325
+193E layout 1 Direct 2: 0 cbf29ce484222325
+193E layout 1 Direct 3: 0 cbf29ce484222325
+193E layout 1 Direct save: 141 1eacc21716ea65dc
+193E layout 1 Static 0: 141 91d55e9e8fa74429
+193E layout 1 Static 1: 141 91d55e9e8fa74429
+193E layout 1 Static 2: 141 91d55e9e8fa74429
+193E layout 1 Static 3: 141 91d55e9e8fa74429
+193E layout 1 Static save: 282 10b94ab1e361bd80
+193E layout 1 Breathing 0: 141 26b815c41aa94ec1
+193E layout 1 Breathing 1: 141 26b815c41aa94ec1
+193E layout 1 Breathing 2: 141 26b815c41aa94ec1
+193E layout 1 Breathing 3: 141 26b815c41aa94ec1
+193E layout 1 Breathing 4: 141 2f57235a5892a91f
+193E layout 1 Breathing save: 282 0df1621ddf3b6e82
+193E layout 1 Spectrum Cycle 0: 141 c3f1db1f841b6752
+193E layout 1 Spectrum Cycle 1: 141 c3f1db1f841b6752
+193E layout 1 Spectrum Cycle 2: 141 c3f1db1f841b6752
+193E layout 1 Spectrum Cycle 3: 141 c3f1db1f841b6752
+193E layout 1 Spectrum Cycle save: 282 5ba0540ce8409115
+193E layout 1 Rainbow Wave 0: 141 7ab35bcd17352036
+193E layout 1 Rainbow Wave 1: 141 a322ecca35b5cfea
+193E layout 1 Rainbow Wave 2: 141 b003ab4fcc65bbe4
+193E layout 1 Rainbow Wave 3: 141 2657b8082b9ddd88
+193E layout 1 Rainbow Wave save: 282 b724aa7e77b7298f
+193E layout 1 Reactive 0: 141 b01de1c88508a1d3
+193E layout 1 Reactive 1: 141 b01de1c88508a1d3
+193E layout 1 Reactive 2: 141 b01de1c88508a1d3
+193E layout 1 Reactive 3: 141 b01de1c88508a1d3
+193E layout 1 Reactive 4: 141 d92cdb3574ef7111
+193E layout 1 Reactive save: 282 7a59990411173c28
+193E layout 1 Ripple 0: 141 20c106f23319195d
+193E layout 1 Ripple 1: 141 20c106f23319195d
+193E layout 1 Ripple 2: 141 20c106f23319195d
+193E layout 1 Ripple 3: 141 20c106f23319195d
+193E layout 1 Ripple 4: 141 a5fbf80931cd542a
+193E layout 1 Ripple save: 282 c63da0f5660f61cd
+193E layout 1 Starry Night 0: 141 4994bde9fe8b1660
+193E layout 1 Starry Night 1: 141 4994bde9fe8b1660
+193E layout 1 Starry Night 2: 141 4994bde9fe8b1660
+193E layout 1 Starry Night 3: 141 4994bde9fe8b1660
+193E layout 1 Starry Night 4: 141 74afb26e3e283032
+193E layout 1 Starry Night save: 282 aab380f78fdb8eb5
+193E layout 1 Quicksand 0: 141 c03de4496d4e6e40
+193E layout 1 Quicksand 1: 141 081d62662b3f79bc
+193E layout 1 Quicksand 2: 141 9299321ff6d085d6
+193E layout 1 Quicksand 3: 141 b0837a6de3840cb2
+193E layout 1 Quicksand 4: 141 6acfe4a42d2736e5
+193E layout 1 Quicksand save: 282 4c16823f84c4fc9c
+193E layout 1 Current 0: 141 6b60f08fcaf25aba
+193E layout 1 Current 1: 141 6b60f08fcaf25aba
+193E layout 1 Current 2: 141 6b60f08fcaf25aba
+193E layout 1 Current 3: 141 6b60f08fcaf25aba
+193E layout 1 Current 4: 141 c668384cbd500f0c
+193E layout 1 Current save: 282 f07467fb8e67a973
+193E layout 1 Rain Drop 0: 141 1de2e9f5f569fc19
+193E layout 1 Rain Drop 1: 141 1de2e9f5f569fc19
+193E layout 1 Rain Drop 2: 141 1de2e9f5f569fc19
+193E layout 1 Rain Drop 3: 141 1de2e9f5f569fc19
+193E layout 1 Rain Drop 4: 141 bc0361d592b6e0b7
+193E layout 1 Rain Drop save: 282 334611aa124b453a
+193E layout 1 close: 0 cbf29ce484222325
+193E layout 2 detect 00.00.00 SERIAL 69: 282 41671e3b301fbf82
+193E layout 2 LEDs: 705 9148645b54bbc711
+193E layout 2 zone: 705 9148645b54bbc711
+193E layout 2 single: 141 f66bda7706a100f5
+193E layout 2 Direct 0: 0 cbf29ce484222325
+193E layout 2 Direct 1: 0 cbf29ce484222325
+193E layout 2 Direct 2: 0 cbf29ce484222325
+193E layout 2 Direct 3: 0 cbf29ce484222325
+193E layout 2 Direct save: 141 1eacc21716ea65dc
+193E layout 2 Static 0: 141 91d55e9e8fa74429
+193E layout 2 Static 1: 141 91d55e9e8fa74429
+193E layout 2 Static 2: 141 91d55e9e8fa74429
+193E layout 2 Static 3: 141 91d55e9e8fa74429
+193E layout 2 Static save: 282 10b94ab1e361bd80
+193E layout 2 Breathing 0: 141 26b815c41aa94ec1
+193E layout 2 Breathing 1: 141 26b815c41aa94ec1
+193E layout 2 Breathing 2: 141 26b815c41aa94ec1
+193E layout 2 Breathing 3: 141 26b815c41aa94ec1
+193E layout 2 Breathing 4: 141 2f57235a5892a91f
+193E layout 2 Breathing save: 282 0df1621ddf3b6e82
+193E layout 2 Spectrum Cycle 0: 141 c3f1db1f841b6752
+193E layout 2 Spectrum Cycle 1: 141 c3f1db1f841b6752
+193E layout 2 Spectrum Cycle 2: 141 c3f1db1f841b6752
+193E layout 2 Spectrum Cycle 3: 141 c3f1db1f841b6752
+193E layout 2 Spectrum Cycle save: 282 5ba0540ce8409115
+193E layout 2 Rainbow Wave 0: 141 7ab35bcd17352036
+193E layout 2 Rainbow Wave 1: 141 a322ecca35b5cfea
+193E layout 2 Rainbow Wave 2: 141 b003ab4fcc65bbe4
+193E layout 2 Rainbow Wave 3: 141 2657b8082b9ddd88
+193E layout 2 Rainbow Wave save: 282 b724aa7e77b7298f
+193E layout 2 Reactive 0: 141 b01de1c88508a1d3
+193E layout 2 Reactive 1: 141 b01de1c88508a1d3
+193E layout 2 Reactive 2: 141 b01de1c88508a1d3
+193E layout 2 Reactive 3: 141 b01de1c88508a1d3
+193E layout 2 Reactive 4: 141 d92cdb3574ef7111
+193E layout 2 Reactive save: 282 7a59990411173c28
+193E layout 2 Ripple 0: 141 20c106f23319195d
+193E layout 2 Ripple 1: 141 20c106f23319195d
+193E layout 2 Ripple 2: 141 20c106f23319195d
+193E layout 2 Ripple 3: 141 20c106f23319195d
+193E layout 2 Ripple 4: 141 a5fbf80931cd542a
+193E layout 2 Ripple save: 282 c63da0f5660f61cd
+193E layout 2 Starry Night 0: 141 4994bde9fe8b1660
+193E layout 2 Starry Night 1: 141 4994bde9fe8b1660
+193E layout 2 Starry Night 2: 141 4994bde9fe8b1660
+193E layout 2 Starry Night 3: 141 4994bde9fe8b1660
+193E layout 2 Starry Night 4: 141 74afb26e3e283032
+193E layout 2 Starry Night save: 282 aab380f78fdb8eb5
+193E layout 2 Quicksand 0: 141 c03de4496d4e6e40
+193E layout 2 Quicksand 1: 141 081d62662b3f79bc
+193E layout 2 Quicksand 2: 141 9299321ff6d085d6
+193E layout 2 Quicksand 3: 141 b0837a6de3840cb2
+193E layout 2 Quicksand 4: 141 6acfe4a42d2736e5
+193E layout 2 Quicksand save: 282 4c16823f84c4fc9c
+193E layout 2 Current 0: 141 6b60f08fcaf25aba
+193E layout 2 Current 1: 141 6b60f08fcaf25aba
+193E layout 2 Current 2: 141 6b60f08fcaf25aba
+193E layout 2 Current 3: 141 6b60f08fcaf25aba
+193E layout 2 Current 4: 141 c668384cbd500f0c
+193E layout 2 Current save: 282 f07467fb8e67a973
+193E layout 2 Rain Drop 0: 141 1de2e9f5f569fc19
+193E layout 2 Rain Drop 1: 141 1de2e9f5f569fc19
+193E layout 2 Rain Drop 2: 141 1de2e9f5f569fc19
+193E layout 2 Rain Drop 3: 141 1de2e9f5f569fc19
+193E layout 2 Rain Drop 4: 141 bc0361d592b6e0b7
+193E layout 2 Rain Drop save: 282 334611aa124b453a
+193E layout 2 close: 0 cbf29ce484222325
+1875 layout 1 detect 00.00.00 SERIAL 107: 282 41671e3b301fbf82
+1875 layout 1 LEDs: 1128 b847c7b08d467819
+1875 layout 1 zone: 1128 b847c7b08d467819
+1875 layout 1 single: 141 f66bda7706a100f5
+1875 layout 1 Direct 0: 0 cbf29ce484222325
+1875 layout 1 Direct 1: 0 cbf29ce484222325
+1875 layout 1 Direct 2: 0 cbf29ce484222325
+1875 layout 1 Direct 3: 0 cbf29ce484222325
+1875 layout 1 Direct save: 141 1eacc21716ea65dc
+1875 layout 1 Static 0: 141 91d55e9e8fa74429
+1875 layout 1 Static 1: 141 91d55e9e8fa74429
+1875 layout 1 Static 2: 141 91d55e9e8fa74429
+1875 layout 1 Static 3: 141 91d55e9e8fa74429
+1875 layout 1 Static save: 282 10b94ab1e361bd80
+1875 layout 1 Breathing 0: 141 d3e0151b832cdad7
+1875 layout 1 Breathing 1: 141 d3e0151b832cdad7
+1875 layout 1 Breathing 2: 141 d3e0151b832cdad7
+1875 layout 1 Breathing 3: 141 d3e0151b832cdad7
+1875 layout 1 Breathing 4: 141 27b254f8017f1605
+1875 layout 1 Breathing save: 282 4dd00e7d5206d57c
+1875 layout 1 Spectrum Cycle 0: 141 90cae037837720f4
+1875 layout 1 Spectrum Cycle 1: 141 90cae037837720f4
+1875 layout 1 Spectrum Cycle 2: 141 90cae037837720f4
+1875 layout 1 Spectrum Cycle 3: 141 90cae037837720f4
+1875 layout 1 Spectrum Cycle save: 282 9fc411cf572a8d1b
+1875 layout 1 Rainbow Wave 0: 141 3791570a04eb74d8
+1875 layout 1 Rainbow Wave 1: 141 6cb7684f06ad9af4
+1875 layout 1 Rainbow Wave 2: 141 cb3454887e4ef87a
+1875 layout 1 Rainbow Wave 3: 141 8a3e9c35ca7f8386
+1875 layout 1 Rainbow Wave save: 282 6ef40139f27beab9
+1875 layout 1 Reactive 0: 141 a2fb2c83ce287cd9
+1875 layout 1 Reactive 1: 141 a2fb2c83ce287cd9
+1875 layout 1 Reactive 2: 141 a2fb2c83ce287cd9
+1875 layout 1 Reactive 3: 141 a2fb2c83ce287cd9
+1875 layout 1 Reactive 4: 141 411ba4636b756177
+1875 layout 1 Reactive save: 282 dc09ea409bf951fa
+1875 layout 1 Ripple 0: 141 5d83e23b360af45b
+1875 layout 1 Ripple 1: 141 5d83e23b360af45b
+1875 layout 1 Ripple 2: 141 5d83e23b360af45b
+1875 layout 1 Ripple 3: 141 5d83e23b360af45b
+1875 layout 1 Ripple 4: 141 df8e0d6a4f649ce8
+1875 layout 1 Ripple save: 282 27f688a3adf7462f
+1875 layout 1 Starry Night 0: 141 43e6d6934e7df21a
+1875 layout 1 Starry Night 1: 141 43e6d6934e7df21a
+1875 layout 1 Starry Night 2: 141 43e6d6934e7df21a
+1875 layout 1 Starry Night 3: 141 43e6d6934e7df21a
+1875 layout 1 Starry Night 4: 141 409d9cca0623e06c
+1875 layout 1 Starry Night save: 282 8c0d39730ef95c13
+1875 layout 1 Quicksand 0: 141 d509b43d47869eea
+1875 layout 1 Quicksand 1: 141 eb05f41645d1e66e
+1875 layout 1 Quicksand 2: 141 0f2dfe4cb092bdb4
+1875 layout 1 Quicksand 3: 141 20303f765f4e3558
+1875 layout 1 Quicksand 4: 141 d35e8e4daef22c23
+1875 layout 1 Quicksand save: 282 6cd0a948c1bf9c86
+1875 layout 1 Current 0: 141 05268b9af0adf88c
+1875 layout 1 Current 1: 141 05268b9af0adf88c
+1875 layout 1 Current 2: 141 05268b9af0adf88c
+1875 layout 1 Current 3: 141 05268b9af0adf88c
+1875 layout 1 Current 4: 141 8a5519b63415164e
+1875 layout 1 Current save: 282 6931dea39d5488a1
+1875 layout 1 Rain Drop 0: 141 349bb2fdee7c4bff
+1875 layout 1 Rain Drop 1: 141 349bb2fdee7c4bff
+1875 layout 1 Rain Drop 2: 141 349bb2fdee7c4bff
+1875 layout 1 Rain Drop 3: 141 349bb2fdee7c4bff
+1875 layout 1 Rain Drop 4: 141 897ffa3901fa920d
+1875 layout 1 Rain Drop save: 282 1c8205bd4fffb424
+1875 layout 1 close: 0 cbf29ce484222325
+1875 layout 2 detect 00.00.00 SERIAL 108: 282 41671e3b301fbf82
+1875 layout 2 LEDs: 1128 bbf0ca763363cb05
+1875 layout 2 zone: 1128 bbf0ca763363cb05
+1875 layout 2 single: 141 f66bda7706a100f5
+1875 layout 2 Direct 0: 0 cbf29ce484222325
+1875 layout 2 Direct 1: 0 cbf29ce484222325
+1875 layout 2 Direct 2: 0 cbf29ce484222325
+1875 layout 2 Direct 3: 0 cbf29ce484222325
+1875 layout 2 Direct save: 141 1eacc21716ea65dc
+1875 layout 2 Static 0: 141 91d55e9e8fa74429
+1875 layout 2 Static 1: 141 91d55e9e8fa74429
+1875 layout 2 Static 2: 141 91d55e9e8fa74429
+1875 layout 2 Static 3: 141 91d55e9e8fa74429
+1875 layout 2 Static save: 282 10b94ab1e361bd80
+1875 layout 2 Breathing 0: 141 d3e0151b832cdad7
+1875 layout 2 Breathing 1: 141 d3e0151b832cdad7
+1875 layout 2 Breathing 2: 141 d3e0151b832cdad7
+1875 layout 2 Breathing 3: 141 d3e0151b832cdad7
+1875 layout 2 Breathing 4: 141 27b254f8017f1605
+1875 layout 2 Breathing save: 282 4dd00e7d5206d57c
+1875 layout 2 Spectrum Cycle 0: 141 90cae037837720f4
+1875 layout 2 Spectrum Cycle 1: 141 90cae037837720f4
+1875 layout 2 Spectrum Cycle 2: 141 90cae037837720f4
+1875 layout 2 Spectrum Cycle 3: 141 90cae037837720f4
+1875 layout 2 Spectrum Cycle save: 282 9fc411cf572a8d1b
+1875 layout 2 Rainbow Wave 0: 141 3791570a04eb74d8
+1875 layout 2 Rainbow Wave 1: 141 6cb7684f06ad9af4
+1875 layout 2 Rainbow Wave 2: 141 cb3454887e4ef87a
+1875 layout 2 Rainbow Wave 3: 141 8a3e9c35ca7f8386
+1875 layout 2 Rainbow Wave save: 282 6ef40139f27beab9
+1875 layout 2 Reactive 0: 141 a2fb2c83ce287cd9
+1875 layout 2 Reactive 1: 141 a2fb2c83ce287cd9
+1875 layout 2 Reactive 2: 141 a2fb2c83ce287cd9
+1875 layout 2 Reactive 3: 141 a2fb2c83ce287cd9
+1875 layout 2 Reactive 4: 141 411ba4636b756177
+1875 layout 2 Reactive save: 282 dc09ea409bf951fa
+1875 layout 2 Ripple 0: 141 5d83e23b360af45b
+1875 layout 2 Ripple 1: 141 5d83e23b360af45b
+1875 layout 2 Ripple 2: 141 5d83e23b360af45b
+1875 layout 2 Ripple 3: 141 5d83e23b360af45b
+1875 layout 2 Ripple 4: 141 df8e0d6a4f649ce8
+1875 layout 2 Ripple save: 282 27f688a3adf7462f
+1875 layout 2 Starry Night 0: 141 43e6d6934e7df21a
+1875 layout 2 Starry Night 1: 141 43e6d6934e7df21a
+1875 layout 2 Starry Night 2: 141 43e6d6934e7df21a
+1875 layout 2 Starry Night 3: 141 43e6d6934e7df21a
+1875 layout 2 Starry Night 4: 141 409d9cca0623e06c
+1875 layout 2 Starry Night save: 282 8c0d39730ef95c13
+1875 layout 2 Quicksand 0: 141 d509b43d47869eea
+1875 layout 2 Quicksand 1: 141 eb05f41645d1e66e
+1875 layout 2 Quicksand 2: 141 0f2dfe4cb092bdb4
+1875 layout 2 Quicksand 3: 141 20303f765f4e3558
+1875 layout 2 Quicksand 4: 141 d35e8e4daef22c23
+1875 layout 2 Quicksand save: 282 6cd0a948c1bf9c86
+1875 layout 2 Current 0: 141 05268b9af0adf88c
+1875 layout 2 Current 1: 141 05268b9af0adf88c
+1875 layout 2 Current 2: 141 05268b9af0adf88c
+1875 layout 2 Current 3: 141 05268b9af0adf88c
+1875 layout 2 Current 4: 141 8a5519b63415164e
+1875 layout 2 Current save: 282 6931dea39d5488a1
+1875 layout 2 Rain Drop 0: 141 349bb2fdee7c4bff
+1875 layout 2 Rain Drop 1: 141 349bb2fdee7c4bff
+1875 layout 2 Rain Drop 2: 141 349bb2fdee7c4bff
+1875 layout 2 Rain Drop 3: 141 349bb2fdee7c4bff
+1875 layout 2 Rain Drop 4: 141 897ffa3901fa920d
+1875 layout 2 Rain Drop save: 282 1c8205bd4fffb424
+1875 layout 2 close: 0 cbf29ce484222325
+18CF layout 1 detect 00.00.00 SERIAL 107: 282 41671e3b301fbf82
+18CF layout 1 LEDs: 1128 b847c7b08d467819
+18CF layout 1 zone: 1128 b847c7b08d467819
+18CF layout 1 single: 141 f66bda7706a100f5
+18CF layout 1 Direct 0: 0 cbf29ce484222325
+18CF layout 1 Direct 1: 0 cbf29ce484222325
+18CF layout 1 Direct 2: 0 cbf29ce484222325
+18CF layout 1 Direct 3: 0 cbf29ce484222325
+18CF layout 1 Direct save: 141 1eacc21716ea65dc
+18CF layout 1 Static 0: 141 91d55e9e8fa74429
+18CF layout 1 Static 1: 141 91d55e9e8fa74429
+18CF layout 1 Static 2: 141 91d55e9e8fa74429
+18CF layout 1 Static 3: 141 91d55e9e8fa74429
+18CF layout 1 Static save: 282 10b94ab1e361bd80
+18CF layout 1 Breathing 0: 141 d3e0151b832cdad7
+18CF layout 1 Breathing 1: 141 d3e0151b832cdad7
+18CF layout 1 Breathing 2: 141 d3e0151b832cdad7
+18CF layout 1 Breathing 3: 141 d3e0151b832cdad7
+18CF layout 1 Breathing 4: 141 27b254f8017f1605
+18CF layout 1 Breathing save: 282 4dd00e7d5206d57c
+18CF layout 1 Spectrum Cycle 0: 141 90cae037837720f4
+18CF layout 1 Spectrum Cycle 1: 141 90cae037837720f4
+18CF layout 1 Spectrum Cycle 2: 141 90cae037837720f4
+18CF layout 1 Spectrum Cycle 3: 141 90cae037837720f4
+18CF layout 1 Spectrum Cycle save: 282 9fc411cf572a8d1b
+18CF layout 1 Rainbow Wave 0: 141 3791570a04eb74d8
+18CF layout 1 Rainbow Wave 1: 141 6cb7684f06ad9af4
+18CF layout 1 Rainbow Wave 2: 141 cb3454887e4ef87a
+18CF layout 1 Rainbow Wave 3: 141 8a3e9c35ca7f8386
+18CF layout 1 Rainbow Wave save: 282 6ef40139f27beab9
+18CF layout 1 Reactive 0: 141 a2fb2c83ce287cd9
+18CF layout 1 Reactive 1: 141 a2fb2c83ce287cd9
+18CF layout 1 Reactive 2: 141 a2fb2c83ce287cd9
+18CF layout 1 Reactive 3: 141 a2fb2c83ce287cd9
+18CF layout 1 Reactive 4: 141 411ba4636b756177
+18CF layout 1 Reactive save: 282 dc09ea409bf951fa
+18CF layout 1 Ripple 0: 141 5d83e23b360af45b
+18CF layout 1 Ripple 1: 141 5d83e23b360af45b
+18CF layout 1 Ripple 2: 141 5d83e23b360af45b
+18CF layout 1 Ripple 3: 141 5d83e23b360af45b
+18CF layout 1 Ripple 4: 141 df8e0d6a4f649ce8
+18CF layout 1 Ripple save: 282 27f688a3adf7462f
+18CF layout 1 Starry Night 0: 141 43e6d6934e7df21a
+18CF layout 1 Starry Night 1: 141 43e6d6934e7df21a
+18CF layout 1 Starry Night 2: 141 43e6d6934e7df21a
+18CF layout 1 Starry Night 3: 141 43e6d6934e7df21a
+18CF layout 1 Starry Night 4: 141 409d9cca0623e06c
+18CF layout 1 Starry Night save: 282 8c0d39730ef95c13
+18CF layout 1 Quicksand 0: 141 d509b43d47869eea
+18CF layout 1 Quicksand 1: 141 eb05f41645d1e66e
+18CF layout 1 Quicksand 2: 141 0f2dfe4cb092bdb4
+18CF layout 1 Quicksand 3: 141 20303f765f4e3558
+18CF layout 1 Quicksand 4: 141 d35e8e4daef22c23
+18CF layout 1 Quicksand save: 282 6cd0a948c1bf9c86
+18CF layout 1 Current 0: 141 05268b9af0adf88c
+18CF layout 1 Current 1: 141 05268b9af0adf88c
+18CF layout 1 Current 2: 141 05268b9af0adf88c
+18CF layout 1 Current 3: 141 05268b9af0adf88c
+18CF layout 1 Current 4: 141 8a5519b63415164e
+18CF layout 1 Current save: 282 6931dea39d5488a1
+18CF layout 1 Rain Drop 0: 141 349bb2fdee7c4bff
+18CF layout 1 Rain Drop 1: 141 349bb2fdee7c4bff
+18CF layout 1 Rain Drop 2: 141 349bb2fdee7c4bff
+18CF layout 1 Rain Drop 3: 141 349bb2fdee7c4bff
+18CF layout 1 Rain Drop 4: 141 897ffa3901fa920d
+18CF layout 1 Rain Drop save: 282 1c8205bd4fffb424
+18CF layout 1 close: 0 cbf29ce484222325
+18CF layout 2 detect 00.00.00 SERIAL 108: 282 41671e3b301fbf82
+18CF layout 2 LEDs: 1128 bbf0ca763363cb05
+18CF layout 2 zone: 1128 bbf0ca763363cb05
+18CF layout 2 single: 141 f66bda7706a100f5
+18CF layout 2 Direct 0: 0 cbf29ce484222325
+18CF layout 2 Direct 1: 0 cbf29ce484222325
+18CF layout 2 Direct 2: 0 cbf29ce484222325
+18CF layout 2 Direct 3: 0 cbf29ce484222325
+18CF layout 2 Direct save: 141 1eacc21716ea65dc
+18CF layout 2 Static 0: 141 91d55e9e8fa74429
+18CF layout 2 Static 1: 141 91d55e9e8fa74429
+18CF layout 2 Static 2: 141 91d55e9e8fa74429
+18CF layout 2 Static 3: 141 91d55e9e8fa74429
+18CF layout 2 Static save: 282 10b94ab1e361bd80
+18CF layout 2 Breathing 0: 141 d3e0151b832cdad7
+18CF layout 2 Breathing 1: 141 d3e0151b832cdad7
+18CF layout 2 Breathing 2: 141 d3e0151b832cdad7
+18CF layout 2 Breathing 3: 141 d3e0151b832cdad7
+18CF layout 2 Breathing 4: 141 27b254f8017f1605
+18CF layout 2 Breathing save: 282 4dd00e7d5206d57c
+18CF layout 2 Spectrum Cycle 0: 141 90cae037837720f4
+18CF layout 2 Spectrum Cycle 1: 141 90cae037837720f4
+18CF layout 2 Spectrum Cycle 2: 141 90cae037837720f4
+18CF layout 2 Spectrum Cycle 3: 141 90cae037837720f4
+18CF layout 2 Spectrum Cycle save: 282 9fc411cf572a8d1b
+18CF layout 2 Rainbow Wave 0: 141 3791570a04eb74d8
+18CF layout 2 Rainbow Wave 1: 141 6cb7684f06ad9af4
+18CF layout 2 Rainbow Wave 2: 141 cb3454887e4ef87a
+18CF layout 2 Rainbow Wave 3: 141 8a3e9c35ca7f8386
+18CF layout 2 Rainbow Wave save: 282 6ef40139f27beab9
+18CF layout 2 Reactive 0: 141 a2fb2c83ce287cd9
+18CF layout 2 Reactive 1: 141 a2fb2c83ce287cd9
+18CF layout 2 Reactive 2: 141 a2fb2c83ce287cd9
+18CF layout 2 Reactive 3: 141 a2fb2c83ce287cd9
+18CF layout 2 Reactive 4: 141 411ba4636b756177
+18CF layout 2 Reactive save: 282 dc09ea409bf951fa
+18CF layout 2 Ripple 0: 141 5d83e23b360af45b
+18CF layout 2 Ripple 1: 141 5d83e23b360af45b
+18CF layout 2 Ripple 2: 141 5d83e23b360af45b
+18CF layout 2 Ripple 3: 141 5d83e23b360af45b
+18CF layout 2 Ripple 4: 141 df8e0d6a4f649ce8
+18CF layout 2 Ripple save: 282 27f688a3adf7462f
+18CF layout 2 Starry Night 0: 141 43e6d6934e7df21a
+18CF layout 2 Starry Night 1: 141 43e6d6934e7df21a
+18CF layout 2 Starry Night 2: 141 43e6d6934e7df21a
+18CF layout 2 Starry Night 3: 141 43e6d6934e7df21a
+18CF layout 2 Starry Night 4: 141 409d9cca0623e06c
+18CF layout 2 Starry Night save: 282 8c0d39730ef95c13
+18CF layout 2 Quicksand 0: 141 d509b43d47869eea
+18CF layout 2 Quicksand 1: 141 eb05f41645d1e66e
+18CF layout 2 Quicksand 2: 141 0f2dfe4cb092bdb4
+18CF layout 2 Quicksand 3: 141 20303f765f4e3558
+18CF layout 2 Quicksand 4: 141 d35e8e4daef22c23
+18CF layout 2 Quicksand save: 282 6cd0a948c1bf9c86
+18CF layout 2 Current 0: 141 05268b9af0adf88c
+18CF layout 2 Current 1: 141 05268b9af0adf88c
+18CF layout 2 Current 2: 141 05268b9af0adf88c
+18CF layout 2 Current 3: 141 05268b9af0adf88c
+18CF layout 2 Current 4: 141 8a5519b63415164e
+18CF layout 2 Current save: 282 6931dea39d5488a1
+18CF layout 2 Rain Drop 0: 141 349bb2fdee7c4bff
+18CF layout 2 Rain Drop 1: 141 349bb2fdee7c4bff
+18CF layout 2 Rain Drop 2: 141 349bb2fdee7c4bff
+18CF layout 2 Rain Drop 3: 141 349bb2fdee7c4bff
+18CF layout 2 Rain Drop 4: 141 897ffa3901fa920d
+18CF layout 2 Rain Drop save: 282 1c8205bd4fffb424
+18CF layout 2 close: 0 cbf29ce484222325
+18AF layout 1 detect 00.00.00 SERIAL 107: 282 41671e3b301fbf82
+18AF layout 1 LEDs: 1128 b847c7b08d467819
+18AF layout 1 zone: 1128 b847c7b08d467819
+18AF layout 1 single: 141 f66bda7706a100f5
+18AF layout 1 Direct 0: 0 cbf29ce484222325
+18AF layout 1 Direct 1: 0 cbf29ce484222325
+18AF layout 1 Direct 2: 0 cbf29ce484222325
+18AF layout 1 Direct 3: 0 cbf29ce484222325
+18AF layout 1 Direct save: 141 1eacc21716ea65dc
+18AF layout 1 Static 0: 141 91d55e9e8fa74429
+18AF layout 1 Static 1: 141 91d55e9e8fa74429
+18AF layout 1 Static 2: 141 91d55e9e8fa74429
+18AF layout 1 Static 3: 141 91d55e9e8fa74429
+18AF layout 1 Static save: 282 10b94ab1e361bd80
+18AF layout 1 Breathing 0: 141 d3e0151b832cdad7
+18AF layout 1 Breathing 1: 141 d3e0151b832cdad7
+18AF layout 1 Breathing 2: 141 d3e0151b832cdad7
+18AF layout 1 Breathing 3: 141 d3e0151b832cdad7
+18AF layout 1 Breathing 4: 141 27b254f8017f1605
+18AF layout 1 Breathing save: 282 4dd00e7d5206d57c
+18AF layout 1 Spectrum Cycle 0: 141 90cae037837720f4
+18AF layout 1 Spectrum Cycle 1: 141 90cae037837720f4
+18AF layout 1 Spectrum Cycle 2: 141 90cae037837720f4
+18AF layout 1 Spectrum Cycle 3: 141 90cae037837720f4
+18AF layout 1 Spectrum Cycle save: 282 9fc411cf572a8d1b
+18AF layout 1 Rainbow Wave 0: 141 3791570a04eb74d8
+18AF layout 1 Rainbow Wave 1: 141 6cb7684f06ad9af4
+18AF layout 1 Rainbow Wave 2: 141 cb3454887e4ef87a
+18AF layout 1 Rainbow Wave 3: 141 8a3e9c35ca7f8386
+18AF layout 1 Rainbow Wave save: 282 6ef40139f27beab9
+18AF layout 1 Reactive 0: 141 a2fb2c83ce287cd9
+18AF layout 1 Reactive 1: 141 a2fb2c83ce287cd9
+18AF layout 1 Reactive 2: 141 a2fb2c83ce287cd9
+18AF layout 1 Reactive 3: 141 a2fb2c83ce287cd9
+18AF layout 1 Reactive 4: 141 411ba4636b756177
+18AF layout 1 Reactive save: 282 dc09ea409bf951fa
+18AF layout 1 Ripple 0: 141 5d83e23b360af45b
+18AF layout 1 Ripple 1: 141 5d83e23b360af45b
+18AF layout 1 Ripple 2: 141 5d83e23b360af45b
+18AF layout 1 Ripple 3: 141 5d83e23b360af45b
+18AF layout 1 Ripple 4: 141 df8e0d6a4f649ce8
+18AF layout 1 Ripple save: 282 27f688a3adf7462f
+18AF layout 1 Starry Night 0: 141 43e6d6934e7df21a
+18AF layout 1 Starry Night 1: 141 43e6d6934e7df21a
+18AF layout 1 Starry Night 2: 141 43e6d6934e7df21a
+18AF layout 1 Starry Night 3: 141 43e6d6934e7df21a
+18AF layout 1 Starry Night 4: 141 409d9cca0623e06c
+18AF layout 1 Starry Night save: 282 8c0d39730ef95c13
+18AF layout 1 Quicksand 0: 141 d509b43d47869eea
+18AF layout 1 Quicksand 1: 141 eb05f41645d1e66e
+18AF layout 1 Quicksand 2: 141 0f2dfe4cb092bdb4
+18AF layout 1 Quicksand 3: 141 20303f765f4e3558
+18AF layout 1 Quicksand 4: 141 d35e8e4daef22c23
+18AF layout 1 Quicksand save: 282 6cd0a948c1bf9c86
+18AF layout 1 Current 0: 141 05268b9af0adf88c
+18AF layout 1 Current 1: 141 05268b9af0adf88c
+18AF layout 1 Current 2: 141 05268b9af0adf88c
+18AF layout 1 Current 3: 141 05268b9af0adf88c
+18AF layout 1 Current 4: 141 8a5519b63415164e
+18AF layout 1 Current save: 282 6931dea39d5488a1
+18AF layout 1 Rain Drop 0: 141 349bb2fdee7c4bff
+18AF layout 1 Rain Drop 1: 141 349bb2fdee7c4bff
+18AF layout 1 Rain Drop 2: 141 349bb2fdee7c4bff
+18AF layout 1 Rain Drop 3: 141 349bb2fdee7c4bff
+18AF layout 1 Rain Drop 4: 141 897ffa3901fa920d
+18AF layout 1 Rain Drop save: 282 1c8205bd4fffb424
+18AF layout 1 close: 0 cbf29ce484222325
+18AF layout 2 detect 00.00.00 SERIAL 108: 282 41671e3b301fbf82
+18AF layout 2 LEDs: 1128 bbf0ca763363cb05
+18AF layout 2 zone: 1128 bbf0ca763363cb05
+18AF layout 2 single: 141 f66bda7706a100f5
+18AF layout 2 Direct 0: 0 cbf29ce484222325
+18AF layout 2 Direct 1: 0 cbf29ce484222325
+18AF layout 2 Direct 2: 0 cbf29ce484222325
+18AF layout 2 Direct 3: 0 cbf29ce484222325
+18AF layout 2 Direct save: 141 1eacc21716ea65dc
+18AF layout 2 Static 0: 141 91d55e9e8fa74429
+18AF layout 2 Static 1: 141 91d55e9e8fa74429
+18AF layout 2 Static 2: 141 91d55e9e8fa74429
+18AF layout 2 Static 3: 141 91d55e9e8fa74429
+18AF layout 2 Static save: 282 10b94ab1e361bd80
+18AF layout 2 Breathing 0: 141 d3e0151b832cdad7
+18AF layout 2 Breathing 1: 141 d3e0151b832cdad7
+18AF layout 2 Breathing 2: 141 d3e0151b832cdad7
+18AF layout 2 Breathing 3: 141 d3e0151b832cdad7
+18AF layout 2 Breathing 4: 141 27b254f8017f1605
+18AF layout 2 Breathing save: 282 4dd00e7d5206d57c
+18AF layout 2 Spectrum Cycle 0: 141 90cae037837720f4
+18AF layout 2 Spectrum Cycle 1: 141 90cae037837720f4
+18AF layout 2 Spectrum Cycle 2: 141 90cae037837720f4
+18AF layout 2 Spectrum Cycle 3: 141 90cae037837720f4
+18AF layout 2 Spectrum Cycle save: 282 9fc411cf572a8d1b
+18AF layout 2 Rainbow Wave 0: 141 3791570a04eb74d8
+18AF layout 2 Rainbow Wave 1: 141 6cb7684f06ad9af4
+18AF layout 2 Rainbow Wave 2: 141 cb3454887e4ef87a
+18AF layout 2 Rainbow Wave 3: 141 8a3e9c35ca7f8386
+18AF layout 2 Rainbow Wave save: 282 6ef40139f27beab9
+18AF layout 2 Reactive 0: 141 a2fb2c83ce287cd9
+18AF layout 2 Reactive 1: 141 a2fb2c83ce287cd9
+18AF layout 2 Reactive 2: 141 a2fb2c83ce287cd9
+18AF layout 2 Reactive 3: 141 a2fb2c83ce287cd9
+18AF layout 2 Reactive 4: 141 411ba4636b756177
+18AF layout 2 Reactive save: 282 dc09ea409bf951fa
+18AF layout 2 Ripple 0: 141 5d83e23b360af45b
+18AF layout 2 Ripple 1: 141 5d83e23b360af45b
+18AF layout 2 Ripple 2: 141 5d83e23b360af45b
+18AF layout 2 Ripple 3: 141 5d83e23b360af45b
+18AF layout 2 Ripple 4: 141 df8e0d6a4f649ce8
+18AF layout 2 Ripple save: 282 27f688a3adf7462f
+18AF layout 2 Starry Night 0: 141 43e6d6934e7df21a
+18AF layout 2 Starry Night 1: 141 43e6d6934e7df21a
+18AF layout 2 Starry Night 2: 141 43e6d6934e7df21a
+18AF layout 2 Starry Night 3: 141 43e6d6934e7df21a
+18AF layout 2 Starry Night 4: 141 409d9cca0623e06c
+18AF layout 2 Starry Night save: 282 8c0d39730ef95c13
+18AF layout 2 Quicksand 0: 141 d509b43d47869eea
+18AF layout 2 Quicksand 1: 141 eb05f41645d1e66e
+18AF layout 2 Quicksand 2: 141 0f2dfe4cb092bdb4
+18AF layout 2 Quicksand 3: 141 20303f765f4e3558
+18AF layout 2 Quicksand 4: 141 d35e8e4daef22c23
+18AF layout 2 Quicksand save: 282 6cd0a948c1bf9c86
+18AF layout 2 Current 0: 141 05268b9af0adf88c
+18AF layout 2 Current 1: 141 05268b9af0adf88c
+18AF layout 2 Current 2: 141 05268b9af0adf88c
+18AF layout 2 Current 3: 141 05268b9af0adf88c
+18AF layout 2 Current 4: 141 8a5519b63415164e
+18AF layout 2 Current save: 282 6931dea39d5488a1
+18AF layout 2 Rain Drop 0: 141 349bb2fdee7c4bff
+18AF layout 2 Rain Drop 1: 141 349bb2fdee7c4bff
+18AF layout 2 Rain Drop 2: 141 349bb2fdee7c4bff
+18AF layout 2 Rain Drop 3: 141 349bb2fdee7c4bff
+18AF layout 2 Rain Drop 4: 141 897ffa3901fa920d
+18AF layout 2 Rain Drop save: 282 1c8205bd4fffb424
+18AF layout 2 close: 0 cbf29ce484222325
+19FE layout 1 detect 00.00.00 SERIAL 106: 282 41671e3b301fbf82
+19FE layout 1 LEDs: 1128 66775f9bbb1fe05e
+19FE layout 1 zone: 1128 66775f9bbb1fe05e
+19FE layout 1 single: 141 f66bda7706a100f5
+19FE layout 1 Direct 0: 0 cbf29ce484222325
+19FE layout 1 Direct 1: 0 cbf29ce484222325
+19FE layout 1 Direct 2: 0 cbf29ce484222325
+19FE layout 1 Direct 3: 0 cbf29ce484222325
+19FE layout 1 Direct save: 141 1eacc21716ea65dc
+19FE layout 1 Static 0: 141 91d55e9e8fa74429
+19FE layout 1 Static 1: 141 91d55e9e8fa74429
+19FE layout 1 Static 2: 141 91d55e9e8fa74429
+19FE layout 1 Static 3: 141 91d55e9e8fa74429
+19FE layout 1 Static save: 282 10b94ab1e361bd80
+19FE layout 1 Breathing 0: 141 26b815c41aa94ec1
+19FE layout 1 Breathing 1: 141 26b815c41aa94ec1
+19FE layout 1 Breathing 2: 141 26b815c41aa94ec1
+19FE layout 1 Breathing 3: 141 26b815c41aa94ec1
+19FE layout 1 Breathing 4: 141 2f57235a5892a91f
+19FE layout 1 Breathing save: 282 0df1621ddf3b6e82
+19FE layout 1 Spectrum Cycle 0: 141 c3f1db1f841b6752
+19FE layout 1 Spectrum Cycle 1: 141 c3f1db1f841b6752
+19FE layout 1 Spectrum Cycle 2: 141 c3f1db1f841b6752
+19FE layout 1 Spectrum Cycle 3: 141 c3f1db1f841b6752
+19FE layout 1 Spectrum Cycle save: 282 5ba0540ce8409115
+19FE layout 1 Rainbow Wave 0: 141 7ab35bcd17352036
+19FE layout 1 Rainbow Wave 1: 141 a322ecca35b5cfea
+19FE layout 1 Rainbow Wave 2: 141 b003ab4fcc65bbe4
+19FE layout 1 Rainbow Wave 3: 141 2657b8082b9ddd88
+19FE layout 1 Rainbow Wave save: 282 b724aa7e77b7298f
+19FE layout 1 Reactive 0: 141 b01de1c88508a1d3
+19FE layout 1 Reactive 1: 141 b01de1c88508a1d3
+19FE layout 1 Reactive 2: 141 b01de1c88508a1d3
+19FE layout 1 Reactive 3: 141 b01de1c88508a1d3
+19FE layout 1 Reactive 4: 141 d92cdb3574ef7111
+19FE layout 1 Reactive save: 282 7a59990411173c28
+19FE layout 1 Ripple 0: 141 20c106f23319195d
+19FE layout 1 Ripple 1: 141 20c106f23319195d
+19FE layout 1 Ripple 2: 141 20c106f23319195d
+19FE layout 1 Ripple 3: 141 20c106f23319195d
+19FE layout 1 Ripple 4: 141 a5fbf80931cd542a
+19FE layout 1 Ripple save: 282 c63da0f5660f61cd
+19FE layout 1 Starry Night 0: 141 4994bde9fe8b1660
+19FE layout 1 Starry Night 1: 141 4994bde9fe8b1660
+19FE layout 1 Starry Night 2: 141 4994bde9fe8b1660
+19FE layout 1 Starry Night 3: 141 4994bde9fe8b1660
+19FE layout 1 Starry Night 4: 141 74afb26e3e283032
+19FE layout 1 Starry Night save: 282 aab380f78fdb8eb5
+19FE layout 1 Quicksand 0: 141 c03de4496d4e6e40
+19FE layout 1 Quicksand 1: 141 081d62662b3f79bc
+19FE layout 1 Quicksand 2: 141 9299321ff6d085d6
+19FE layout 1 Quicksand 3: 141 b0837a6de3840cb2
+19FE layout 1 Quicksand 4: 141 6acfe4a42d2736e5
+19FE layout 1 Quicksand save: 282 4c16823f84c4fc9c
+19FE layout 1 Current 0: 141 6b60f08fcaf25aba
+19FE layout 1 Current 1: 141 6b60f08fcaf25aba
+19FE layout 1 Current 2: 141 6b60f08fcaf25aba
+19FE layout 1 Current 3: 141 6b60f08fcaf25aba
+19FE layout 1 Current 4: 141 c668384cbd500f0c
+19FE layout 1 Current save: 282 f07467fb8e67a973
+19FE layout 1 Rain Drop 0: 141 1de2e9f5f569fc19
+19FE layout 1 Rain Drop 1: 141 1de2e9f5f569fc19
+19FE layout 1 Rain Drop 2: 141 1de2e9f5f569fc19
+19FE layout 1 Rain Drop 3: 141 1de2e9f5f569fc19
+19FE layout 1 Rain Drop 4: 141 bc0361d592b6e0b7
+19FE layout 1 Rain Drop save: 282 334611aa124b453a
+19FE layout 1 close: 0 cbf29ce484222325
+19FE layout 2 detect 00.00.00 SERIAL 107: 282 41671e3b301fbf82
+19FE layout 2 LEDs: 1128 69ef5b0dfa55a584
+19FE layout 2 zone: 1128 69ef5b0dfa55a584
+19FE layout 2 single: 141 f66bda7706a100f5
+19FE layout 2 Direct 0: 0 cbf29ce484222325
+19FE layout 2 Direct 1: 0 cbf29ce484222325
+19FE layout 2 Direct 2: 0 cbf29ce484222325
+19FE layout 2 Direct 3: 0 cbf29ce484222325
+19FE layout 2 Direct save: 141 1eacc21716ea65dc
+19FE layout 2 Static 0: 141 91d55e9e8fa74429
+19FE layout 2 Static 1: 141 91d55e9e8fa74429
+19FE layout 2 Static 2: 141 91d55e9e8fa74429
+19FE layout 2 Static 3: 141 91d55e9e8fa74429
+19FE layout 2 Static save: 282 10b94ab1e361bd80
+19FE layout 2 Breathing 0: 141 26b815c41aa94ec1
+19FE layout 2 Breathing 1: 141 26b815c41aa94ec1
+19FE layout 2 Breathing 2: 141 26b815c41aa94ec1
+19FE layout 2 Breathing 3: 141 26b815c41aa94ec1
+19FE layout 2 Breathing 4: 141 2f57235a5892a91f
+19FE layout 2 Breathing save: 282 0df1621ddf3b6e82
+19FE layout 2 Spectrum Cycle 0: 141 c3f1db1f841b6752
+19FE layout 2 Spectrum Cycle 1: 141 c3f1db1f841b6752
+19FE layout 2 Spectrum Cycle 2: 141 c3f1db1f841b6752
+19FE layout 2 Spectrum Cycle 3: 141 c3f1db1f841b6752
+19FE layout 2 Spectrum Cycle save: 282 5ba0540ce8409115
+19FE layout 2 Rainbow Wave 0: 141 7ab35bcd17352036
+19FE layout 2 Rainbow Wave 1: 141 a322ecca35b5cfea
+19FE layout 2 Rainbow Wave 2: 141 b003ab4fcc65bbe4
+19FE layout 2 Rainbow Wave 3: 141 2657b8082b9ddd88
+19FE layout 2 Rainbow Wave save: 282 b724aa7e77b7298f
+19FE layout 2 Reactive 0: 141 b01de1c88508a1d3
+19FE layout 2 Reactive 1: 141 b01de1c88508a1d3
+19FE layout 2 Reactive 2: 141 b01de1c88508a1d3
+19FE layout 2 Reactive 3: 141 b01de1c88508a1d3
+19FE layout 2 Reactive 4: 141 d92cdb3574ef7111
+19FE layout 2 Reactive save: 282 7a59990411173c28
+19FE layout 2 Ripple 0: 141 20c106f23319195d
+19FE layout 2 Ripple 1: 141 20c106f23319195d
+19FE layout 2 Ripple 2: 141 20c106f23319195d
+19FE layout 2 Ripple 3: 141 20c106f23319195d
+19FE layout 2 Ripple 4: 141 a5fbf80931cd542a
+19FE layout 2 Ripple save: 282 c63da0f5660f61cd
+19FE layout 2 Starry Night 0: 141 4994bde9fe8b1660
+19FE layout 2 Starry Night 1: 141 4994bde9fe8b1660
+19FE layout 2 Starry Night 2: 141 4994bde9fe8b1660
+19FE layout 2 Starry Night 3: 141 4994bde9fe8b1660
+19FE layout 2 Starry Night 4: 141 74afb26e3e283032
+19FE layout 2 Starry Night save: 282 aab380f78fdb8eb5
+19FE layout 2 Quicksand 0: 141 c03de4496d4e6e40
+19FE layout 2 Quicksand 1: 141 081d62662b3f79bc
+19FE layout 2 Quicksand 2: 141 9299321ff6d085d6
+19FE layout 2 Quicksand 3: 141 b0837a6de3840cb2
+19FE layout 2 Quicksand 4: 141 6acfe4a42d2736e5
+19FE layout 2 Quicksand save: 282 4c16823f84c4fc9c
+19FE layout 2 Current 0: 141 6b60f08fcaf25aba
+19FE layout 2 Current 1: 141 6b60f08fcaf25aba
+19FE layout 2 Current 2: 141 6b60f08fcaf25aba
+19FE layout 2 Current 3: 141 6b60f08fcaf25aba
+19FE layout 2 Current 4: 141 c668384cbd500f0c
+19FE layout 2 Current save: 282 f07467fb8e67a973
+19FE layout 2 Rain Drop 0: 141 1de2e9f5f569fc19
+19FE layout 2 Rain Drop 1: 141 1de2e9f5f569fc19
+19FE layout 2 Rain Drop 2: 141 1de2e9f5f569fc19
+19FE layout 2 Rain Drop 3: 141 1de2e9f5f569fc19
+19FE layout 2 Rain Drop 4: 141 bc0361d592b6e0b7
+19FE layout 2 Rain Drop save: 282 334611aa124b453a
+19FE layout 2 close: 0 cbf29ce484222325
+19FC layout 1 detect 00.00.02 SERIAL 134: 282 41671e3b301fbf82
+19FC layout 1 LEDs: 1269 efd6c22d7099f86b
+19FC layout 1 zone: 1269 efd6c22d7099f86b
+19FC layout 1 single: 141 f66bda7706a100f5
+19FC layout 1 Direct 0: 0 cbf29ce484222325
+19FC layout 1 Direct 1: 0 cbf29ce484222325
+19FC layout 1 Direct 2: 0 cbf29ce484222325
+19FC layout 1 Direct 3: 0 cbf29ce484222325
+19FC layout 1 Direct save: 141 1eacc21716ea65dc
+19FC layout 1 Static 0: 141 91d55e9e8fa74429
+19FC layout 1 Static 1: 141 91d55e9e8fa74429
+19FC layout 1 Static 2: 141 91d55e9e8fa74429
+19FC layout 1 Static 3: 141 91d55e9e8fa74429
+19FC layout 1 Static save: 282 10b94ab1e361bd80
+19FC layout 1 Breathing 0: 141 26b815c41aa94ec1
+19FC layout 1 Breathing 1: 141 26b815c41aa94ec1
+19FC layout 1 Breathing 2: 141 26b815c41aa94ec1
+19FC layout 1 Breathing 3: 141 26b815c41aa94ec1
+19FC layout 1 Breathing 4: 141 2f57235a5892a91f
+19FC layout 1 Breathing save: 282 0df1621ddf3b6e82
+19FC layout 1 Spectrum Cycle 0: 141 c3f1db1f841b6752
+19FC layout 1 Spectrum Cycle 1: 141 c3f1db1f841b6752
+19FC layout 1 Spectrum Cycle 2: 141 c3f1db1f841b6752
+19FC layout 1 Spectrum Cycle 3: 141 c3f1db1f841b6752
+19FC layout 1 Spectrum Cycle save: 282 5ba0540ce8409115
+19FC layout 1 Rainbow Wave 0: 141 7ab35bcd17352036
+19FC layout 1 Rainbow Wave 1: 141 a322ecca35b5cfea
+19FC layout 1 Rainbow Wave 2: 141 b003ab4fcc65bbe4
+19FC layout 1 Rainbow Wave 3: 141 2657b8082b9ddd88
+19FC layout 1 Rainbow Wave save: 282 b724aa7e77b7298f
+19FC layout 1 Reactive 0: 141 b01de1c88508a1d3
+19FC layout 1 Reactive 1: 141 b01de1c88508a1d3
+19FC layout 1 Reactive 2: 141 b01de1c88508a1d3
+19FC layout 1 Reactive 3: 141 b01de1c88508a1d3
+19FC layout 1 Reactive 4: 141 d92cdb3574ef7111
+19FC layout 1 Reactive save: 282 7a59990411173c28
+19FC layout 1 Ripple 0: 141 20c106f23319195d
+19FC layout 1 Ripple 1: 141 20c106f23319195d
+19FC layout 1 Ripple 2: 141 20c106f23319195d
+19FC layout 1 Ripple 3: 141 20c106f23319195d
+19FC layout 1 Ripple 4: 141 a5fbf80931cd542a
+19FC layout 1 Ripple save: 282 c63da0f5660f61cd
+19FC layout 1 Starry Night 0: 141 4994bde9fe8b1660
+19FC layout 1 Starry Night 1: 141 4994bde9fe8b1660
+19FC layout 1 Starry Night 2: 141 4994bde9fe8b1660
+19FC layout 1 Starry Night 3: 141 4994bde9fe8b1660
+19FC layout 1 Starry Night 4: 141 74afb26e3e283032
+19FC layout 1 Starry Night save: 282 aab380f78fdb8eb5
+19FC layout 1 Quicksand 0: 141 c03de4496d4e6e40
+19FC layout 1 Quicksand 1: 141 081d62662b3f79bc
+19FC layout 1 Quicksand 2: 141 9299321ff6d085d6
+19FC layout 1 Quicksand 3: 141 b0837a6de3840cb2
+19FC layout 1 Quicksand 4: 141 6acfe4a42d2736e5
+19FC layout 1 Quicksand save: 282 4c16823f84c4fc9c
+19FC layout 1 Current 0: 141 6b60f08fcaf25aba
+19FC layout 1 Current 1: 141 6b60f08fcaf25aba
+19FC layout 1 Current 2: 141 6b60f08fcaf25aba
+19FC layout 1 Current 3: 141 6b60f08fcaf25aba
+19FC layout 1 Current 4: 141 c668384cbd500f0c
+19FC layout 1 Current save: 282 f07467fb8e67a973
+19FC layout 1 Rain Drop 0: 141 1de2e9f5f569fc19
+19FC layout 1 Rain Drop 1: 141 1de2e9f5f569fc19
+19FC layout 1 Rain Drop 2: 141 1de2e9f5f569fc19
+19FC layout 1 Rain Drop 3: 141 1de2e9f5f569fc19
+19FC layout 1 Rain Drop 4: 141 bc0361d592b6e0b7
+19FC layout 1 Rain Drop save: 282 334611aa124b453a
+19FC layout 1 close: 0 cbf29ce484222325
+19FC layout 2 detect 00.00.02 SERIAL 135: 282 41671e3b301fbf82
+19FC layout 2 LEDs: 1269 85173fe0680dcaf7
+19FC layout 2 zone: 1269 85173fe0680dcaf7
+19FC layout 2 single: 141 f66bda7706a100f5
+19FC layout 2 Direct 0: 0 cbf29ce484222325
+19FC layout 2 Direct 1: 0 cbf29ce484222325
+19FC layout 2 Direct 2: 0 cbf29ce484222325
+19FC layout 2 Direct 3: 0 cbf29ce484222325
+19FC layout 2 Direct save: 141 1eacc21716ea65dc
+19FC layout 2 Static 0: 141 91d55e9e8fa74429
+19FC layout 2 Static 1: 141 91d55e9e8fa74429
+19FC layout 2 Static 2: 141 91d55e9e8fa74429
+19FC layout 2 Static 3: 141 91d55e9e8fa74429
+19FC layout 2 Static save: 282 10b94ab1e361bd80
+19FC layout 2 Breathing 0: 141 26b815c41aa94ec1
+19FC layout 2 Breathing 1: 141 26b815c41aa94ec1
+19FC layout 2 Breathing 2: 141 26b815c41aa94ec1
+19FC layout 2 Breathing 3: 141 26b815c41aa94ec1
+19FC layout 2 Breathing 4: 141 2f57235a5892a91f
+19FC layout 2 Breathing save: 282 0df1621ddf3b6e82
+19FC layout 2 Spectrum Cycle 0: 141 c3f1db1f841b6752
+19FC layout 2 Spectrum Cycle 1: 141 c3f1db1f841b6752
+19FC layout 2 Spectrum Cycle 2: 141 c3f1db1f841b6752
+19FC layout 2 Spectrum Cycle 3: 141 c3f1db1f841b6752
+19FC layout 2 Spectrum Cycle save: 282 5ba0540ce8409115
+19FC layout 2 Rainbow Wave 0: 141 7ab35bcd17352036
+19FC layout 2 Rainbow Wave 1: 141 a322ecca35b5cfea
+19FC layout 2 Rainbow Wave 2: 141 b003ab4fcc65bbe4
+19FC layout 2 Rainbow Wave 3: 141 2657b8082b9ddd88
+19FC layout 2 Rainbow Wave save: 282 b724aa7e77b7298f
+19FC layout 2 Reactive 0: 141 b01de1c88508a1d3
+19FC layout 2 Reactive 1: 141 b01de1c88508a1d3
+19FC layout 2 Reactive 2: 141 b01de1c88508a1d3
+19FC layout 2 Reactive 3: 141 b01de1c88508a1d3
+19FC layout 2 Reactive 4: 141 d92cdb3574ef7111
+19FC layout 2 Reactive save: 282 7a59990411173c28
+19FC layout 2 Ripple 0: 141 20c106f23319195d
+19FC layout 2 Ripple 1: 141 20c106f23319195d
+19FC layout 2 Ripple 2: 141 20c106f23319195d
+19FC layout 2 Ripple 3: 141 20c106f23319195d
+19FC layout 2 Ripple 4: 141 a5fbf80931cd542a
+19FC layout 2 Ripple save: 282 c63da0f5660f61cd
+19FC layout 2 Starry Night 0: 141 4994bde9fe8b1660
+19FC layout 2 Starry Night 1: 141 4994bde9fe8b1660
+19FC layout 2 Starry Night 2: 141 4994bde9fe8b1660
+19FC layout 2 Starry Night 3: 141 4994bde9fe8b1660
+19FC layout 2 Starry Night 4: 141 74afb26e3e283032
+19FC layout 2 Starry Night save: 282 aab380f78fdb8eb5
+19FC layout 2 Quicksand 0: 141 c03de4496d4e6e40
+19FC layout 2 Quicksand 1: 141 081d62662b3f79bc
+19FC layout 2 Quicksand 2: 141 9299321ff6d085d6
+19FC layout 2 Quicksand 3: 141 b0837a6de3840cb2
+19FC layout 2 Quicksand 4: 141 6acfe4a42d2736e5
+19FC layout 2 Quicksand save: 282 4c16823f84c4fc9c
+19FC layout 2 Current 0: 141 6b60f08fcaf25aba
+19FC layout 2 Current 1: 141 6b60f08fcaf25aba
+19FC layout 2 Current 2: 141 6b60f08fcaf25aba
+19FC layout 2 Current 3: 141 6b60f08fcaf25aba
+19FC layout 2 Current 4: 141 c668384cbd500f0c
+19FC layout 2 Current save: 282 f07467fb8e67a973
+19FC layout 2 Rain Drop 0: 141 1de2e9f5f569fc19
+19FC layout 2 Rain Drop 1: 141 1de2e9f5f569fc19
+19FC layout 2 Rain Drop 2: 141 1de2e9f5f569fc19
+19FC layout 2 Rain Drop 3: 141 1de2e9f5f569fc19
+19FC layout 2 Rain Drop 4: 141 bc0361d592b6e0b7
+19FC layout 2 Rain Drop save: 282 334611aa124b453a
+19FC layout 2 close: 0 cbf29ce484222325
+18F8 layout 1 detect 00.00.00 SERIAL 106: 282 41671e3b301fbf82
+18F8 layout 1 LEDs: 1128 44e6d88be3730c24
+18F8 layout 1 zone: 1128 44e6d88be3730c24
+18F8 layout 1 single: 141 f66bda7706a100f5
+18F8 layout 1 Direct 0: 0 cbf29ce484222325
+18F8 layout 1 Direct 1: 0 cbf29ce484222325
+18F8 layout 1 Direct 2: 0 cbf29ce484222325
+18F8 layout 1 Direct 3: 0 cbf29ce484222325
+18F8 layout 1 Direct save: 141 1eacc21716ea65dc
+18F8 layout 1 Static 0: 141 91d55e9e8fa74429
+18F8 layout 1 Static 1: 141 91d55e9e8fa74429
+18F8 layout 1 Static 2: 141 91d55e9e8fa74429
+18F8 layout 1 Static 3: 141 91d55e9e8fa74429
+18F8 layout 1 Static save: 282 10b94ab1e361bd80
+18F8 layout 1 Breathing 0: 141 26b815c41aa94ec1
+18F8 layout 1 Breathing 1: 141 26b815c41aa94ec1
+18F8 layout 1 Breathing 2: 141 26b815c41aa94ec1
+18F8 layout 1 Breathing 3: 141 26b815c41aa94ec1
+18F8 layout 1 Breathing 4: 141 2f57235a5892a91f
+18F8 layout 1 Breathing save: 282 0df1621ddf3b6e82
+18F8 layout 1 Spectrum Cycle 0: 141 c3f1db1f841b6752
+18F8 layout 1 Spectrum Cycle 1: 141 c3f1db1f841b6752
+18F8 layout 1 Spectrum Cycle 2: 141 c3f1db1f841b6752
+18F8 layout 1 Spectrum Cycle 3: 141 c3f1db1f841b6752
+18F8 layout 1 Spectrum Cycle save: 282 5ba0540ce8409115
+18F8 layout 1 Rainbow Wave 0: 141 7ab35bcd17352036
+18F8 layout 1 Rainbow Wave 1: 141 a322ecca35b5cfea
+18F8 layout 1 Rainbow Wave 2: 141 b003ab4fcc65bbe4
+18F8 layout 1 Rainbow Wave 3: 141 2657b8082b9ddd88
+18F8 layout 1 Rainbow Wave save: 282 b724aa7e77b7298f
+18F8 layout 1 Reactive 0: 141 b01de1c88508a1d3
+18F8 layout 1 Reactive 1: 141 b01de1c88508a1d3
+18F8 layout 1 Reactive 2: 141 b01de1c88508a1d3
+18F8 layout 1 Reactive 3: 141 b01de1c88508a1d3
+18F8 layout 1 Reactive 4: 141 d92cdb3574ef7111
+18F8 layout 1 Reactive save: 282 7a59990411173c28
+18F8 layout 1 Ripple 0: 141 20c106f23319195d
+18F8 layout 1 Ripple 1: 141 20c106f23319195d
+18F8 layout 1 Ripple 2: 141 20c106f23319195d
+18F8 layout 1 Ripple 3: 141 20c106f23319195d
+18F8 layout 1 Ripple 4: 141 a5fbf80931cd542a
+18F8 layout 1 Ripple save: 282 c63da0f5660f61cd
+18F8 layout 1 Starry Night 0: 141 4994bde9fe8b1660
+18F8 layout 1 Starry Night 1: 141 4994bde9fe8b1660
+18F8 layout 1 Starry Night 2: 141 4994bde9fe8b1660
+18F8 layout 1 Starry Night 3: 141 4994bde9fe8b1660
+18F8 layout 1 Starry Night 4: 141 74afb26e3e283032
+18F8 layout 1 Starry Night save: 282 aab380f78fdb8eb5
+18F8 layout 1 Quicksand 0: 141 c03de4496d4e6e40
+18F8 layout 1 Quicksand 1: 141 081d62662b3f79bc
+18F8 layout 1 Quicksand 2: 141 9299321ff6d085d6
+18F8 layout 1 Quicksand 3: 141 b0837a6de3840cb2
+18F8 layout 1 Quicksand 4: 141 6acfe4a42d2736e5
+18F8 layout 1 Quicksand save: 282 4c16823f84c4fc9c
+18F8 layout 1 Current 0: 141 6b60f08fcaf25aba
+18F8 layout 1 Current 1: 141 6b60f08fcaf25aba
+18F8 layout 1 Current 2: 141 6b60f08fcaf25aba
+18F8 layout 1 Current 3: 141 6b60f08fcaf25aba
+18F8 layout 1 Current 4: 141 c668384cbd500f0c
+18F8 layout 1 Current save: 282 f07467fb8e67a973
+18F8 layout 1 Rain Drop 0: 141 1de2e9f5f569fc19
+18F8 layout 1 Rain Drop 1: 141 1de2e9f5f569fc19
+18F8 layout 1 Rain Drop 2: 141 1de2e9f5f569fc19
+18F8 layout 1 Rain Drop 3: 141 1de2e9f5f569fc19
+18F8 layout 1 Rain Drop 4: 141 bc0361d592b6e0b7
+18F8 layout 1 Rain Drop save: 282 334611aa124b453a
+18F8 layout 1 close: 0 cbf29ce484222325
+18F8 layout 2 detect 00.00.00 SERIAL 107: 282 41671e3b301fbf82
+18F8 layout 2 LEDs: 1128 8e2aa2e4f53a9470
+18F8 layout 2 zone: 1128 8e2aa2e4f53a9470
+18F8 layout 2 single: 141 f66bda7706a100f5
+18F8 layout 2 Direct 0: 0 cbf29ce484222325
+18F8 layout 2 Direct 1: 0 cbf29ce484222325
+18F8 layout 2 Direct 2: 0 cbf29ce484222325
+18F8 layout 2 Direct 3: 0 cbf29ce484222325
+18F8 layout 2 Direct save: 141 1eacc21716ea65dc
+18F8 layout 2 Static 0: 141 91d55e9e8fa74429
+18F8 layout 2 Static 1: 141 91d55e9e8fa74429
+18F8 layout 2 Static 2: 141 91d55e9e8fa74429
+18F8 layout 2 Static 3: 141 91d55e9e8fa74429
+18F8 layout 2 Static save: 282 10b94ab1e361bd80
+18F8 layout 2 Breathing 0: 141 26b815c41aa94ec1
+18F8 layout 2 Breathing 1: 141 26b815c41aa94ec1
+18F8 layout 2 Breathing 2: 141 26b815c41aa94ec1
+18F8 layout 2 Breathing 3: 141 26b815c41aa94ec1
+18F8 layout 2 Breathing 4: 141 2f57235a5892a91f
+18F8 layout 2 Breathing save: 282 0df1621ddf3b6e82
+18F8 layout 2 Spectrum Cycle 0: 141 c3f1db1f841b6752
+18F8 layout 2 Spectrum Cycle 1: 141 c3f1db1f841b6752
+18F8 layout 2 Spectrum Cycle 2: 141 c3f1db1f841b6752
+18F8 layout 2 Spectrum Cycle 3: 141 c3f1db1f841b6752
+18F8 layout 2 Spectrum Cycle save: 282 5ba0540ce8409115
+18F8 layout 2 Rainbow Wave 0: 141 7ab35bcd17352036
+18F8 layout 2 Rainbow Wave 1: 141 a322ecca35b5cfea
+18F8 layout 2 Rainbow Wave 2: 141 b003ab4fcc65bbe4
+18F8 layout 2 Rainbow Wave 3: 141 2657b8082b9ddd88
+18F8 layout 2 Rainbow Wave save: 282 b724aa7e77b7298f
+18F8 layout 2 Reactive 0: 141 b01de1c88508a1d3
+18F8 layout 2 Reactive 1: 141 b01de1c88508a1d3
+18F8 layout 2 Reactive 2: 141 b01de1c88508a1d3
+18F8 layout 2 Reactive 3: 141 b01de1c88508a1d3
+18F8 layout 2 Reactive 4: 141 d92cdb3574ef7111
+18F8 layout 2 Reactive save: 282 7a59990411173c28
+18F8 layout 2 Ripple 0: 141 20c106f23319195d
+18F8 layout 2 Ripple 1: 141 20c106f23319195d
+18F8 layout 2 Ripple 2: 141 20c106f23319195d
+18F8 layout 2 Ripple 3: 141 20c106f23319195d
+18F8 layout 2 Ripple 4: 141 a5fbf80931cd542a
+18F8 layout 2 Ripple save: 282 c63da0f5660f61cd
+18F8 layout 2 Starry Night 0: 141 4994bde9fe8b1660
+18F8 layout 2 Starry Night 1: 141 4994bde9fe8b1660
+18F8 layout 2 Starry Night 2: 141 4994bde9fe8b1660
+18F8 layout 2 Starry Night 3: 141 4994bde9fe8b1660
+18F8 layout 2 Starry Night 4: 141 74afb26e3e283032
+18F8 layout 2 Starry Night save: 282 aab380f78fdb8eb5
+18F8 layout 2 Quicksand 0: 141 c03de4496d4e6e40
+18F8 layout 2 Quicksand 1: 141 081d62662b3f79bc
+18F8 layout 2 Quicksand 2: 141 9299321ff6d085d6
+18F8 layout 2 Quicksand 3: 141 b0837a6de3840cb2
+18F8 layout 2 Quicksand 4: 141 6acfe4a42d2736e5
+18F8 layout 2 Quicksand save: 282 4c16823f84c4fc9c
+18F8 layout 2 Current 0: 141 6b60f08fcaf25aba
+18F8 layout 2 Current 1: 141 6b60f08fcaf25aba
+18F8 layout 2 Current 2: 141 6b60f08fcaf25aba
+18F8 layout 2 Current 3: 141 6b60f08fcaf25aba
+18F8 layout 2 Current 4: 141 c668384cbd500f0c
+18F8 layout 2 Current save: 282 f07467fb8e67a973
+18F8 layout 2 Rain Drop 0: 141 1de2e9f5f569fc19
+18F8 layout 2 Rain Drop 1: 141 1de2e9f5f569fc19
+18F8 layout 2 Rain Drop 2: 141 1de2e9f5f569fc19
+18F8 layout 2 Rain Drop 3: 141 1de2e9f5f569fc19
+18F8 layout 2 Rain Drop 4: 141 bc0361d592b6e0b7
+18F8 layout 2 Rain Drop save: 282 334611aa124b453a
+18F8 layout 2 close: 0 cbf29ce484222325
+190C layout 1 detect 00.00.00 SERIAL 110: 282 41671e3b301fbf82
+190C layout 1 LEDs: 1128 442e81d4365b5116
+190C layout 1 zone: 1128 442e81d4365b5116
+190C layout 1 single: 141 f66bda7706a100f5
+190C layout 1 Direct 0: 0 cbf29ce484222325
+190C layout 1 Direct 1: 0 cbf29ce484222325
+190C layout 1 Direct 2: 0 cbf29ce484222325
+190C layout 1 Direct 3: 0 cbf29ce484222325
+190C layout 1 Direct save: 141 1eacc21716ea65dc
+190C layout 1 Static 0: 141 91d55e9e8fa74429
+190C layout 1 Static 1: 141 91d55e9e8fa74429
+190C layout 1 Static 2: 141 91d55e9e8fa74429
+190C layout 1 Static 3: 141 91d55e9e8fa74429
+190C layout 1 Static save: 282 10b94ab1e361bd80
+190C layout 1 Breathing 0: 141 26b815c41aa94ec1
+190C layout 1 Breathing 1: 141 26b815c41aa94ec1
+190C layout 1 Breathing 2: 141 26b815c41aa94ec1
+190C layout 1 Breathing 3: 141 26b815c41aa94ec1
+190C layout 1 Breathing 4: 141 2f57235a5892a91f
+190C layout 1 Breathing save: 282 0df1621ddf3b6e82
+190C layout 1 Spectrum Cycle 0: 141 c3f1db1f841b6752
+190C layout 1 Spectrum Cycle 1: 141 c3f1db1f841b6752
+190C layout 1 Spectrum Cycle 2: 141 c3f1db1f841b6752
+190C layout 1 Spectrum Cycle 3: 141 c3f1db1f841b6752
+190C layout 1 Spectrum Cycle save: 282 5ba0540ce8409115
+190C layout 1 Rainbow Wave 0: 141 7ab35bcd17352036
+190C layout 1 Rainbow Wave 1: 141 a322ecca35b5cfea
+190C layout 1 Rainbow Wave 2: 141 b003ab4fcc65bbe4
+190C layout 1 Rainbow Wave 3: 141 2657b8082b9ddd88
+190C layout 1 Rainbow Wave save: 282 b724aa7e77b7298f
+190C layout 1 Reactive 0: 141 b01de1c88508a1d3
+190C layout 1 Reactive 1: 141 b01de1c88508a1d3
+190C layout 1 Reactive 2: 141 b01de1c88508a1d3
+190C layout 1 Reactive 3: 141 b01de1c88508a1d3
+190C layout 1 Reactive 4: 141 d92cdb3574ef7111
+190C layout 1 Reactive save: 282 7a59990411173c28
+190C layout 1 Ripple 0: 141 20c106f23319195d
+190C layout 1 Ripple 1: 141 20c106f23319195d
+190C layout 1 Ripple 2: 141 20c106f23319195d
+190C layout 1 Ripple 3: 141 20c106f23319195d
+190C layout 1 Ripple 4: 141 a5fbf80931cd542a
+190C layout 1 Ripple save: 282 c63da0f5660f61cd
+190C layout 1 Starry Night 0: 141 4994bde9fe8b1660
+190C layout 1 Starry Night 1: 141 4994bde9fe8b1660
+190C layout 1 Starry Night 2: 141 4994bde9fe8b1660
+190C layout 1 Starry Night 3: 141 4994bde9fe8b1660
+190C layout 1 Starry Night 4: 141 74afb26e3e283032
+190C layout 1 Starry Night save: 282 aab380f78fdb8eb5
+190C layout 1 Quicksand 0: 141 c03de4496d4e6e40
+190C layout 1 Quicksand 1: 141 081d62662b3f79bc
+190C layout 1 Quicksand 2: 141 9299321ff6d085d6
+190C layout 1 Quicksand 3: 141 b0837a6de3840cb2
+190C layout 1 Quicksand 4: 141 6acfe4a42d2736e5
+190C layout 1 Quicksand save: 282 4c16823f84c4fc9c
+190C layout 1 Current 0: 141 6b60f08fcaf25aba
+190C layout 1 Current 1: 141 6b60f08fcaf25aba
+190C layout 1 Current 2: 141 6b60f08fcaf25aba
+190C layout 1 Current 3: 141 6b60f08fcaf25aba
+190C layout 1 Current 4: 141 c668384cbd500f0c
+190C layout 1 Current save: 282 f07467fb8e67a973
+190C layout 1 Rain Drop 0: 141 1de2e9f5f569fc19
+190C layout 1 Rain Drop 1: 141 1de2e9f5f569fc19
+190C layout 1 Rain Drop 2: 141 1de2e9f5f569fc19
+190C layout 1 Rain Drop 3: 141 1de2e9f5f569fc19
+190C layout 1 Rain Drop 4: 141 bc0361d592b6e0b7
+190C layout 1 Rain Drop save: 282 334611aa124b453a
+190C layout 1 close: 0 cbf29ce484222325
+190C layout 2 detect 00.00.00 SERIAL 110: 282 41671e3b301fbf82
+190C layout 2 LEDs: 1128 442e81d4365b5116
+190C layout 2 zone: 1128 442e81d4365b5116
+190C layout 2 single: 141 f66bda7706a100f5
+190C layout 2 Direct 0: 0 cbf29ce484222325
+190C layout 2 Direct 1: 0 cbf29ce484222325
+190C layout 2 Direct 2: 0 cbf29ce484222325
+190C layout 2 Direct 3: 0 cbf29ce484222325
+190C layout 2 Direct save: 141 1eacc21716ea65dc
+190C layout 2 Static 0: 141 91d55e9e8fa74429
+190C layout 2 Static 1: 141 91d55e9e8fa74429
+190C layout 2 Static 2: 141 91d55e9e8fa74429
+190C layout 2 Static 3: 141 91d55e9e8fa74429
+190C layout 2 Static save: 282 10b94ab1e361bd80
+190C layout 2 Breathing 0: 141 26b815c41aa94ec1
+190C layout 2 Breathing 1: 141 26b815c41aa94ec1
+190C layout 2 Breathing 2: 141 26b815c41aa94ec1
+190C layout 2 Breathing 3: 141 26b815c41aa94ec1
+190C layout 2 Breathing 4: 141 2f57235a5892a91f
+190C layout 2 Breathing save: 282 0df1621ddf3b6e82
+190C layout 2 Spectrum Cycle 0: 141 c3f1db1f841b6752
+190C layout 2 Spectrum Cycle 1: 141 c3f1db1f841b6752
+190C layout 2 Spectrum Cycle 2: 141 c3f1db1f841b6752
+190C layout 2 Spectrum Cycle 3: 141 c3f1db1f841b6752
+190C layout 2 Spectrum Cycle save: 282 5ba0540ce8409115
+190C layout 2 Rainbow Wave 0: 141 7ab35bcd17352036
+190C layout 2 Rainbow Wave 1: 141 a322ecca35b5cfea
+190C layout 2 Rainbow Wave 2: 141 b003ab4fcc65bbe4
+190C layout 2 Rainbow Wave 3: 141 2657b8082b9ddd88
+190C layout 2 Rainbow Wave save: 282 b724aa7e77b7298f
+190C layout 2 Reactive 0: 141 b01de1c88508a1d3
+190C layout 2 Reactive 1: 141 b01de1c88508a1d3
+190C layout 2 Reactive 2: 141 b01de1c88508a1d3
+190C layout 2 Reactive 3: 141 b01de1c88508a1d3
+190C layout 2 Reactive 4: 141 d92cdb3574ef7111
+190C layout 2 Reactive save: 282 7a59990411173c28
+190C layout 2 Ripple 0: 141 20c106f23319195d
+190C layout 2 Ripple 1: 141 20c106f23319195d
+190C layout 2 Ripple 2: 141 20c106f23319195d
+190C layout 2 Ripple 3: 141 20c106f23319195d
+190C layout 2 Ripple 4: 141 a5fbf80931cd542a
+190C layout 2 Ripple save: 282 c63da0f5660f61cd
+190C layout 2 Starry Night 0: 141 4994bde9fe8b1660
+190C layout 2 Starry Night 1: 141 4994bde9fe8b1660
+190C layout 2 Starry Night 2: 141 4994bde9fe8b1660
+190C layout 2 Starry Night 3: 141 4994bde9fe8b1660
+190C layout 2 Starry Night 4: 141 74afb26e3e283032
+190C layout 2 Starry Night save: 282 aab380f78fdb8eb5
+190C layout 2 Quicksand 0: 141 c03de4496d4e6e40
+190C layout 2 Quicksand 1: 141 081d62662b3f79bc
+190C layout 2 Quicksand 2: 141 9299321ff6d085d6
+190C layout 2 Quicksand 3: 141 b0837a6de3840cb2
+190C layout 2 Quicksand 4: 141 6acfe4a42d2736e5
+190C layout 2 Quicksand save: 282 4c16823f84c4fc9c
+190C layout 2 Current 0: 141 6b60f08fcaf25aba
+190C layout 2 Current 1: 141 6b60f08fcaf25aba
+190C layout 2 Current 2: 141 6b60f08fcaf25aba
+190C layout 2 Current 3: 141 6b60f08fcaf25aba
+190C layout 2 Current 4: 141 c668384cbd500f0c
+190C layout 2 Current save: 282 f07467fb8e67a973
+190C layout 2 Rain Drop 0: 141 1de2e9f5f569fc19
+190C layout 2 Rain Drop 1: 141 1de2e9f5f569fc19
+190C layout 2 Rain Drop 2: 141 1de2e9f5f569fc19
+190C layout 2 Rain Drop 3: 141 1de2e9f5f569fc19
+190C layout 2 Rain Drop 4: 141 bc0361d592b6e0b7
+190C layout 2 Rain Drop save: 282 334611aa124b453a
+190C layout 2 close: 0 cbf29ce484222325
+1954 layout 1 detect 00.00.00 SERIAL 110: 282 41671e3b301fbf82
+1954 layout 1 LEDs: 1128 442e81d4365b5116
+1954 layout 1 zone: 1128 442e81d4365b5116
+1954 layout 1 single: 141 f66bda7706a100f5
+1954 layout 1 Direct 0: 0 cbf29ce484222325
+1954 layout 1 Direct 1: 0 cbf29ce484222325
+1954 layout 1 Direct 2: 0 cbf29ce484222325
+1954 layout 1 Direct 3: 0 cbf29ce484222325
+1954 layout 1 Direct save: 141 1eacc21716ea65dc
+1954 layout 1 Static 0: 141 91d55e9e8fa74429
+1954 layout 1 Static 1: 141 91d55e9e8fa74429
+1954 layout 1 Static 2: 141 91d55e9e8fa74429
+1954 layout 1 Static 3: 141 91d55e9e8fa74429
+1954 layout 1 Static save: 282 10b94ab1e361bd80
+1954 layout 1 Breathing 0: 141 26b815c41aa94ec1
+1954 layout 1 Breathing 1: 141 26b815c41aa94ec1
+1954 layout 1 Breathing 2: 141 26b815c41aa94ec1
+1954 layout 1 Breathing 3: 141 26b815c41aa94ec1
+1954 layout 1 Breathing 4: 141 2f57235a5892a91f
+1954 layout 1 Breathing save: 282 0df1621ddf3b6e82
+1954 layout 1 Spectrum Cycle 0: 141 c3f1db1f841b6752
+1954 layout 1 Spectrum Cycle 1: 141 c3f1db1f841b6752
+1954 layout 1 Spectrum Cycle 2: 141 c3f1db1f841b6752
+1954 layout 1 Spectrum Cycle 3: 141 c3f1db1f841b6752
+1954 layout 1 Spectrum Cycle save: 282 5ba0540ce8409115
+1954 layout 1 Rainbow Wave 0: 141 7ab35bcd17352036
+1954 layout 1 Rainbow Wave 1: 141 a322ecca35b5cfea
+1954 layout 1 Rainbow Wave 2: 141 b003ab4fcc65bbe4
+1954 layout 1 Rainbow Wave 3: 141 2657b8082b9ddd88
+1954 layout 1 Rainbow Wave save: 282 b724aa7e77b7298f
+1954 layout 1 Reactive 0: 141 b01de1c88508a1d3
+1954 layout 1 Reactive 1: 141 b01de1c88508a1d3
+1954 layout 1 Reactive 2: 141 b01de1c88508a1d3
+1954 layout 1 Reactive 3: 141 b01de1c88508a1d3
+1954 layout 1 Reactive 4: 141 d92cdb3574ef7111
+1954 layout 1 Reactive save: 282 7a59990411173c28
+1954 layout 1 Ripple 0: 141 20c106f23319195d
+1954 layout 1 Ripple 1: 141 20c106f23319195d
+1954 layout 1 Ripple 2: 141 20c106f23319195d
+1954 layout 1 Ripple 3: 141 20c106f23319195d
+1954 layout 1 Ripple 4: 141 a5fbf80931cd542a
+1954 layout 1 Ripple save: 282 c63da0f5660f61cd
+1954 layout 1 Starry Night 0: 141 4994bde9fe8b1660
+1954 layout 1 Starry Night 1: 141 4994bde9fe8b1660
+1954 layout 1 Starry Night 2: 141 4994bde9fe8b1660
+1954 layout 1 Starry Night 3: 141 4994bde9fe8b1660
+1954 layout 1 Starry Night 4: 141 74afb26e3e283032
+1954 layout 1 Starry Night save: 282 aab380f78fdb8eb5
+1954 layout 1 Quicksand 0: 141 c03de4496d4e6e40
+1954 layout 1 Quicksand 1: 141 081d62662b3f79bc
+1954 layout 1 Quicksand 2: 141 9299321ff6d085d6
+1954 layout 1 Quicksand 3: 141 b0837a6de3840cb2
+1954 layout 1 Quicksand 4: 141 6acfe4a42d2736e5
+1954 layout 1 Quicksand save: 282 4c16823f84c4fc9c
+1954 layout 1 Current 0: 141 6b60f08fcaf25aba
+1954 layout 1 Current 1: 141 6b60f08fcaf25aba
+1954 layout 1 Current 2: 141 6b60f08fcaf25aba
+1954 layout 1 Current 3: 141 6b60f08fcaf25aba
+1954 layout 1 Current 4: 141 c668384cbd500f0c
+1954 layout 1 Current save: 282 f07467fb8e67a973
+1954 layout 1 Rain Drop 0: 141 1de2e9f5f569fc19
+1954 layout 1 Rain Drop 1: 141 1de2e9f5f569fc19
+1954 layout 1 Rain Drop 2: 141 1de2e9f5f569fc19
+1954 layout 1 Rain Drop 3: 141 1de2e9f5f569fc19
+1954 layout 1 Rain Drop 4: 141 bc0361d592b6e0b7
+1954 layout 1 Rain Drop save: 282 334611aa124b453a
+1954 layout 1 close: 0 cbf29ce484222325
+1954 layout 2 detect 00.00.00 SERIAL 110: 282 41671e3b301fbf82
+1954 layout 2 LEDs: 1128 442e81d4365b5116
+1954 layout 2 zone: 1128 442e81d4365b5116
+1954 layout 2 single: 141 f66bda7706a100f5
+1954 layout 2 Direct 0: 0 cbf29ce484222325
+1954 layout 2 Direct 1: 0 cbf29ce484222325
+1954 layout 2 Direct 2: 0 cbf29ce484222325
+1954 layout 2 Direct 3: 0 cbf29ce484222325
+1954 layout 2 Direct save: 141 1eacc21716ea65dc
+1954 layout 2 Static 0: 141 91d55e9e8fa74429
+1954 layout 2 Static 1: 141 91d55e9e8fa74429
+1954 layout 2 Static 2: 141 91d55e9e8fa74429
+1954 layout 2 Static 3: 141 91d55e9e8fa74429
+1954 layout 2 Static save: 282 10b94ab1e361bd80
+1954 layout 2 Breathing 0: 141 26b815c41aa94ec1
+1954 layout 2 Breathing 1: 141 26b815c41aa94ec1
+1954 layout 2 Breathing 2: 141 26b815c41aa94ec1
+1954 layout 2 Breathing 3: 141 26b815c41aa94ec1
+1954 layout 2 Breathing 4: 141 2f57235a5892a91f
+1954 layout 2 Breathing save: 282 0df1621ddf3b6e82
+1954 layout 2 Spectrum Cycle 0: 141 c3f1db1f841b6752
+1954 layout 2 Spectrum Cycle 1: 141 c3f1db1f841b6752
+1954 layout 2 Spectrum Cycle 2: 141 c3f1db1f841b6752
+1954 layout 2 Spectrum Cycle 3: 141 c3f1db1f841b6752
+1954 layout 2 Spectrum Cycle save: 282 5ba0540ce8409115
+1954 layout 2 Rainbow Wave 0: 141 7ab35bcd17352036
+1954 layout 2 Rainbow Wave 1: 141 a322ecca35b5cfea
+1954 layout 2 Rainbow Wave 2: 141 b003ab4fcc65bbe4
+1954 layout 2 Rainbow Wave 3: 141 2657b8082b9ddd88
+1954 layout 2 Rainbow Wave save: 282 b724aa7e77b7298f
+1954 layout 2 Reactive 0: 141 b01de1c88508a1d3
+1954 layout 2 Reactive 1: 141 b01de1c88508a1d3
+1954 layout 2 Reactive 2: 141 b01de1c88508a1d3
+1954 layout 2 Reactive 3: 141 b01de1c88508a1d3
+1954 layout 2 Reactive 4: 141 d92cdb3574ef7111
+1954 layout 2 Reactive save: 282 7a59990411173c28
+1954 layout 2 Ripple 0: 141 20c106f23319195d
+1954 layout 2 Ripple 1: 141 20c106f23319195d
+1954 layout 2 Ripple 2: 141 20c106f23319195d
+1954 layout 2 Ripple 3: 141 20c106f23319195d
+1954 layout 2 Ripple 4: 141 a5fbf80931cd542a
+1954 layout 2 Ripple save: 282 c63da0f5660f61cd
+1954 layout 2 Starry Night 0: 141 4994bde9fe8b1660
+1954 layout 2 Starry Night 1: 141 4994bde9fe8b1660
+1954 layout 2 Starry Night 2: 141 4994bde9fe8b1660
+1954 layout 2 Starry Night 3: 141 4994bde9fe8b1660
+1954 layout 2 Starry Night 4: 141 74afb26e3e283032
+1954 layout 2 Starry Night save: 282 aab380f78fdb8eb5
+1954 layout 2 Quicksand 0: 141 c03de4496d4e6e40
+1954 layout 2 Quicksand 1: 141 081d62662b3f79bc
+1954 layout 2 Quicksand 2: 141 9299321ff6d085d6
+1954 layout 2 Quicksand 3: 141 b0837a6de3840cb2
+1954 layout 2 Quicksand 4: 141 6acfe4a42d2736e5
+1954 layout 2 Quicksand save: 282 4c16823f84c4fc9c
+1954 layout 2 Current 0: 141 6b60f08fcaf25aba
+1954 layout 2 Current 1: 141 6b60f08fcaf25aba
+1954 layout 2 Current 2: 141 6b60f08fcaf25aba
+1954 layout 2 Current 3: 141 6b60f08fcaf25aba
+1954 layout 2 Current 4: 141 c668384cbd500f0c
+1954 layout 2 Current save: 282 f07467fb8e67a973
+1954 layout 2 Rain Drop 0: 141 1de2e9f5f569fc19
+1954 layout 2 Rain Drop 1: 141 1de2e9f5f569fc19
+1954 layout 2 Rain Drop 2: 141 1de2e9f5f569fc19
+1954 layout 2 Rain Drop 3: 141 1de2e9f5f569fc19
+1954 layout 2 Rain Drop 4: 141 bc0361d592b6e0b7
+1954 layout 2 Rain Drop save: 282 334611aa124b453a
+1954 layout 2 close: 0 cbf29ce484222325
+1951 layout 1 detect 00.00.00 SERIAL 106: 282 41671e3b301fbf82
+1951 layout 1 LEDs: 1128 44e6d88be3730c24
+1951 layout 1 zone: 1128 44e6d88be3730c24
+1951 layout 1 single: 141 f66bda7706a100f5
+1951 layout 1 Direct 0: 0 cbf29ce484222325
+1951 layout 1 Direct 1: 0 cbf29ce484222325
+1951 layout 1 Direct 2: 0 cbf29ce484222325
+1951 layout 1 Direct 3: 0 cbf29ce484222325
+1951 layout 1 Direct save: 141 1eacc21716ea65dc
+1951 layout 1 Static 0: 141 91d55e9e8fa74429
+1951 layout 1 Static 1: 141 91d55e9e8fa74429
+1951 layout 1 Static 2: 141 91d55e9e8fa74429
+1951 layout 1 Static 3: 141 91d55e9e8fa74429
+1951 layout 1 Static save: 282 10b94ab1e361bd80
+1951 layout 1 Breathing 0: 141 26b815c41aa94ec1
+1951 layout 1 Breathing 1: 141 26b815c41aa94ec1
+1951 layout 1 Breathing 2: 141 26b815c41aa94ec1
+1951 layout 1 Breathing 3: 141 26b815c41aa94ec1
+1951 layout 1 Breathing 4: 141 2f57235a5892a91f
+1951 layout 1 Breathing save: 282 0df1621ddf3b6e82
+1951 layout 1 Spectrum Cycle 0: 141 c3f1db1f841b6752
+1951 layout 1 Spectrum Cycle 1: 141 c3f1db1f841b6752
+1951 layout 1 Spectrum Cycle 2: 141 c3f1db1f841b6752
+1951 layout 1 Spectrum Cycle 3: 141 c3f1db1f841b6752
+1951 layout 1 Spectrum Cycle save: 282 5ba0540ce8409115
+1951 layout 1 Rainbow Wave 0: 141 7ab35bcd17352036
+1951 layout 1 Rainbow Wave 1: 141 a322ecca35b5cfea
+1951 layout 1 Rainbow Wave 2: 141 b003ab4fcc65bbe4
+1951 layout 1 Rainbow Wave 3: 141 2657b8082b9ddd88
+1951 layout 1 Rainbow Wave save: 282 b724aa7e77b7298f
+1951 layout 1 Reactive 0: 141 b01de1c88508a1d3
+1951 layout 1 Reactive 1: 141 b01de1c88508a1d3
+1951 layout 1 Reactive 2: 141 b01de1c88508a1d3
+1951 layout 1 Reactive 3: 141 b01de1c88508a1d3
+1951 layout 1 Reactive 4: 141 d92cdb3574ef7111
+1951 layout 1 Reactive save: 282 7a59990411173c28
+1951 layout 1 Ripple 0: 141 20c106f23319195d
+1951 layout 1 Ripple 1: 141 20c106f23319195d
+1951 layout 1 Ripple 2: 141 20c106f23319195d
+1951 layout 1 Ripple 3: 141 20c106f23319195d
+1951 layout 1 Ripple 4: 141 a5fbf80931cd542a
+1951 layout 1 Ripple save: 282 c63da0f5660f61cd
+1951 layout 1 Starry Night 0: 141 4994bde9fe8b1660
+1951 layout 1 Starry Night 1: 141 4994bde9fe8b1660
+1951 layout 1 Starry Night 2: 141 4994bde9fe8b1660
+1951 layout 1 Starry Night 3: 141 4994bde9fe8b1660
+1951 layout 1 Starry Night 4: 141 74afb26e3e283032
+1951 layout 1 Starry Night save: 282 aab380f78fdb8eb5
+1951 layout 1 Quicksand 0: 141 c03de4496d4e6e40
+1951 layout 1 Quicksand 1: 141 081d62662b3f79bc
+1951 layout 1 Quicksand 2: 141 9299321ff6d085d6
+1951 layout 1 Quicksand 3: 141 b0837a6de3840cb2
+1951 layout 1 Quicksand 4: 141 6acfe4a42d2736e5
+1951 layout 1 Quicksand save: 282 4c16823f84c4fc9c
+1951 layout 1 Current 0: 141 6b60f08fcaf25aba
+1951 layout 1 Current 1: 141 6b60f08fcaf25aba
+1951 layout 1 Current 2: 141 6b60f08fcaf25aba
+1951 layout 1 Current 3: 141 6b60f08fcaf25aba
+1951 layout 1 Current 4: 141 c668384cbd500f0c
+1951 layout 1 Current save: 282 f07467fb8e67a973
+1951 layout 1 Rain Drop 0: 141 1de2e9f5f569fc19
+1951 layout 1 Rain Drop 1: 141 1de2e9f5f569fc19
+1951 layout 1 Rain Drop 2: 141 1de2e9f5f569fc19
+1951 layout 1 Rain Drop 3: 141 1de2e9f5f569fc19
+1951 layout 1 Rain Drop 4: 141 bc0361d592b6e0b7
+1951 layout 1 Rain Drop save: 282 334611aa124b453a
+1951 layout 1 close: 0 cbf29ce484222325
+1951 layout 2 detect 00.00.00 SERIAL 107: 282 41671e3b301fbf82
+1951 layout 2 LEDs: 1128 8e2aa2e4f53a9470
+1951 layout 2 zone: 1128 8e2aa2e4f53a9470
+1951 layout 2 single: 141 f66bda7706a100f5
+1951 layout 2 Direct 0: 0 cbf29ce484222325
+1951 layout 2 Direct 1: 0 cbf29ce484222325
+1951 layout 2 Direct 2: 0 cbf29ce484222325
+1951 layout 2 Direct 3: 0 cbf29ce484222325
+1951 layout 2 Direct save: 141 1eacc21716ea65dc
+1951 layout 2 Static 0: 141 91d55e9e8fa74429
+1951 layout 2 Static 1: 141 91d55e9e8fa74429
+1951 layout 2 Static 2: 141 91d55e9e8fa74429
+1951 layout 2 Static 3: 141 91d55e9e8fa74429
+1951 layout 2 Static save: 282 10b94ab1e361bd80
+1951 layout 2 Breathing 0: 141 26b815c41aa94ec1
+1951 layout 2 Breathing 1: 141 26b815c41aa94ec1
+1951 layout 2 Breathing 2: 141 26b815c41aa94ec1
+1951 layout 2 Breathing 3: 141 26b815c41aa94ec1
+1951 layout 2 Breathing 4: 141 2f57235a5892a91f
+1951 layout 2 Breathing save: 282 0df1621ddf3b6e82
+1951 layout 2 Spectrum Cycle 0: 141 c3f1db1f841b6752
+1951 layout 2 Spectrum Cycle 1: 141 c3f1db1f841b6752
+1951 layout 2 Spectrum Cycle 2: 141 c3f1db1f841b6752
+1951 layout 2 Spectrum Cycle 3: 141 c3f1db1f841b6752
+1951 layout 2 Spectrum Cycle save: 282 5ba0540ce8409115
+1951 layout 2 Rainbow Wave 0: 141 7ab35bcd17352036
+1951 layout 2 Rainbow Wave 1: 141 a322ecca35b5cfea
+1951 layout 2 Rainbow Wave 2: 141 b003ab4fcc65bbe4
+1951 layout 2 Rainbow Wave 3: 141 2657b8082b9ddd88
+1951 layout 2 Rainbow Wave save: 282 b724aa7e77b7298f
+1951 layout 2 Reactive 0: 141 b01de1c88508a1d3
+1951 layout 2 Reactive 1: 141 b01de1c88508a1d3
+1951 layout 2 Reactive 2: 141 b01de1c88508a1d3
+1951 layout 2 Reactive 3: 141 b01de1c88508a1d3
+1951 layout 2 Reactive 4: 141 d92cdb3574ef7111
+1951 layout 2 Reactive save: 282 7a59990411173c28
+1951 layout 2 Ripple 0: 141 20c106f23319195d
+1951 layout 2 Ripple 1: 141 20c106f23319195d
+1951 layout 2 Ripple 2: 141 20c106f23319195d
+1951 layout 2 Ripple 3: 141 20c106f23319195d
+1951 layout 2 Ripple 4: 141 a5fbf80931cd542a
+1951 layout 2 Ripple save: 282 c63da0f5660f61cd
+1951 layout 2 Starry Night 0: 141 4994bde9fe8b1660
+1951 layout 2 Starry Night 1: 141 4994bde9fe8b1660
+1951 layout 2 Starry Night 2: 141 4994bde9fe8b1660
+1951 layout 2 Starry Night 3: 141 4994bde9fe8b1660
+1951 layout 2 Starry Night 4: 141 74afb26e3e283032
+1951 layout 2 Starry Night save: 282 aab380f78fdb8eb5
+1951 layout 2 Quicksand 0: 141 c03de4496d4e6e40
+1951 layout 2 Quicksand 1: 141 081d62662b3f79bc
+1951 layout 2 Quicksand 2: 141 9299321ff6d085d6
+1951 layout 2 Quicksand 3: 141 b0837a6de3840cb2
+1951 layout 2 Quicksand 4: 141 6acfe4a42d2736e5
+1951 layout 2 Quicksand save: 282 4c16823f84c4fc9c
+1951 layout 2 Current 0: 141 6b60f08fcaf25aba
+1951 layout 2 Current 1: 141 6b60f08fcaf25aba
+1951 layout 2 Current 2: 141 6b60f08fcaf25aba
+1951 layout 2 Current 3: 141 6b60f08fcaf25aba
+1951 layout 2 Current 4: 141 c668384cbd500f0c
+1951 layout 2 Current save: 282 f07467fb8e67a973
+1951 layout 2 Rain Drop 0: 141 1de2e9f5f569fc19
+1951 layout 2 Rain Drop 1: 141 1de2e9f5f569fc19
+1951 layout 2 Rain Drop 2: 141 1de2e9f5f569fc19
+1951 layout 2 Rain Drop 3: 141 1de2e9f5f569fc19
+1951 layout 2 Rain Drop 4: 141 bc0361d592b6e0b7
+1951 layout 2 Rain Drop save: 282 334611aa124b453a
+1951 layout 2 close: 0 cbf29ce484222325
+1A05 layout 1 detect 00.00.00 SERIAL 110: 282 41671e3b301fbf82
+1A05 layout 1 LEDs: 1128 442e81d4365b5116
+1A05 layout 1 zone: 1128 442e81d4365b5116
+1A05 layout 1 single: 141 f66bda7706a100f5
+1A05 layout 1 Direct 0: 0 cbf29ce484222325
+1A05 layout 1 Direct 1: 0 cbf29ce484222325
+1A05 layout 1 Direct 2: 0 cbf29ce484222325
+1A05 layout 1 Direct 3: 0 cbf29ce484222325
+1A05 layout 1 Direct save: 141 1eacc21716ea65dc
+1A05 layout 1 Static 0: 141 91d55e9e8fa74429
+1A05 layout 1 Static 1: 141 91d55e9e8fa74429
+1A05 layout 1 Static 2: 141 91d55e9e8fa74429
+1A05 layout 1 Static 3: 141 91d55e9e8fa74429
+1A05 layout 1 Static save: 282 10b94ab1e361bd80
+1A05 layout 1 Breathing 0: 141 26b815c41aa94ec1
+1A05 layout 1 Breathing 1: 141 26b815c41aa94ec1
+1A05 layout 1 Breathing 2: 141 26b815c41aa94ec1
+1A05 layout 1 Breathing 3: 141 26b815c41aa94ec1
+1A05 layout 1 Breathing 4: 141 2f57235a5892a91f
+1A05 layout 1 Breathing save: 282 0df1621ddf3b6e82
+1A05 layout 1 Spectrum Cycle 0: 141 c3f1db1f841b6752
+1A05 layout 1 Spectrum Cycle 1: 141 c3f1db1f841b6752
+1A05 layout 1 Spectrum Cycle 2: 141 c3f1db1f841b6752
+1A05 layout 1 Spectrum Cycle 3: 141 c3f1db1f841b6752
+1A05 layout 1 Spectrum Cycle save: 282 5ba0540ce8409115
+1A05 layout 1 Rainbow Wave 0: 141 7ab35bcd17352036
+1A05 layout 1 Rainbow Wave 1: 141 a322ecca35b5cfea
+1A05 layout 1 Rainbow Wave 2: 141 b003ab4fcc65bbe4
+1A05 layout 1 Rainbow Wave 3: 141 2657b8082b9ddd88
+1A05 layout 1 Rainbow Wave save: 282 b724aa7e77b7298f
+1A05 layout 1 Reactive 0: 141 b01de1c88508a1d3
+1A05 layout 1 Reactive 1: 141 b01de1c88508a1d3
+1A05 layout 1 Reactive 2: 141 b01de1c88508a1d3
+1A05 layout 1 Reactive 3: 141 b01de1c88508a1d3
+1A05 layout 1 Reactive 4: 141 d92cdb3574ef7111
+1A05 layout 1 Reactive save: 282 7a59990411173c28
+1A05 layout 1 Ripple 0: 141 20c106f23319195d
+1A05 layout 1 Ripple 1: 141 20c106f23319195d
+1A05 layout 1 Ripple 2: 141 20c106f23319195d
+1A05 layout 1 Ripple 3: 141 20c106f23319195d
+1A05 layout 1 Ripple 4: 141 a5fbf80931cd542a
+1A05 layout 1 Ripple save: 282 c63da0f5660f61cd
+1A05 layout 1 Starry Night 0: 141 4994bde9fe8b1660
+1A05 layout 1 Starry Night 1: 141 4994bde9fe8b1660
+1A05 layout 1 Starry Night 2: 141 4994bde9fe8b1660
+1A05 layout 1 Starry Night 3: 141 4994bde9fe8b1660
+1A05 layout 1 Starry Night 4: 141 74afb26e3e283032
+1A05 layout 1 Starry Night save: 282 aab380f78fdb8eb5
+1A05 layout 1 Quicksand 0: 141 c03de4496d4e6e40
+1A05 layout 1 Quicksand 1: 141 081d62662b3f79bc
+1A05 layout 1 Quicksand 2: 141 9299321ff6d085d6
+1A05 layout 1 Quicksand 3: 141 b0837a6de3840cb2
+1A05 layout 1 Quicksand 4: 141 6acfe4a42d2736e5
+1A05 layout 1 Quicksand save: 282 4c16823f84c4fc9c
+1A05 layout 1 Current 0: 141 6b60f08fcaf25aba
+1A05 layout 1 Current 1: 141 6b60f08fcaf25aba
+1A05 layout 1 Current 2: 141 6b60f08fcaf25aba
+1A05 layout 1 Current 3: 141 6b60f08fcaf25aba
+1A05 layout 1 Current 4: 141 c668384cbd500f0c
+1A05 layout 1 Current save: 282 f07467fb8e67a973
+1A05 layout 1 Rain Drop 0: 141 1de2e9f5f569fc19
+1A05 layout 1 Rain Drop 1: 141 1de2e9f5f569fc19
+1A05 layout 1 Rain Drop 2: 141 1de2e9f5f569fc19
+1A05 layout 1 Rain Drop 3: 141 1de2e9f5f569fc19
+1A05 layout 1 Rain Drop 4: 141 bc0361d592b6e0b7
+1A05 layout 1 Rain Drop save: 282 334611aa124b453a
+1A05 layout 1 close: 0 cbf29ce484222325
+1A05 layout 2 detect 00.00.00 SERIAL 110: 282 41671e3b301fbf82
+1A05 layout 2 LEDs: 1128 442e81d4365b5116
+1A05 layout 2 zone: 1128 442e81d4365b5116
+1A05 layout 2 single: 141 f66bda7706a100f5
+1A05 layout 2 Direct 0: 0 cbf29ce484222325
+1A05 layout 2 Direct 1: 0 cbf29ce484222325
+1A05 layout 2 Direct 2: 0 cbf29ce484222325
+1A05 layout 2 Direct 3: 0 cbf29ce484222325
+1A05 layout 2 Direct save: 141 1eacc21716ea65dc
+1A05 layout 2 Static 0: 141 91d55e9e8fa74429
+1A05 layout 2 Static 1: 141 91d55e9e8fa74429
+1A05 layout 2 Static 2: 141 91d55e9e8fa74429
+1A05 layout 2 Static 3: 141 91d55e9e8fa74429
+1A05 layout 2 Static save: 282 10b94ab1e361bd80
+1A05 layout 2 Breathing 0: 141 26b815c41aa94ec1
+1A05 layout 2 Breathing 1: 141 26b815c41aa94ec1
+1A05 layout 2 Breathing 2: 141 26b815c41aa94ec1
+1A05 layout 2 Breathing 3: 141 26b815c41aa94ec1
+1A05 layout 2 Breathing 4: 141 2f57235a5892a91f
+1A05 layout 2 Breathing save: 282 0df1621ddf3b6e82
+1A05 layout 2 Spectrum Cycle 0: 141 c3f1db1f841b6752
+1A05 layout 2 Spectrum Cycle 1: 141 c3f1db1f841b6752
+1A05 layout 2 Spectrum Cycle 2: 141 c3f1db1f841b6752
+1A05 layout 2 Spectrum Cycle 3: 141 c3f1db1f841b6752
+1A05 layout 2 Spectrum Cycle save: 282 5ba0540ce8409115
+1A05 layout 2 Rainbow Wave 0: 141 7ab35bcd17352036
+1A05 layout 2 Rainbow Wave 1: 141 a322ecca35b5cfea
+1A05 layout 2 Rainbow Wave 2: 141 b003ab4fcc65bbe4
+1A05 layout 2 Rainbow Wave 3: 141 2657b8082b9ddd88
+1A05 layout 2 Rainbow Wave save: 282 b724aa7e77b7298f
+1A05 layout 2 Reactive 0: 141 b01de1c88508a1d3
+1A05 layout 2 Reactive 1: 141 b01de1c88508a1d3
+1A05 layout 2 Reactive 2: 141 b01de1c88508a1d3
+1A05 layout 2 Reactive 3: 141 b01de1c88508a1d3
+1A05 layout 2 Reactive 4: 141 d92cdb3574ef7111
+1A05 layout 2 Reactive save: 282 7a59990411173c28
+1A05 layout 2 Ripple 0: 141 20c106f23319195d
+1A05 layout 2 Ripple 1: 141 20c106f23319195d
+1A05 layout 2 Ripple 2: 141 20c106f23319195d
+1A05 layout 2 Ripple 3: 141 20c106f23319195d
+1A05 layout 2 Ripple 4: 141 a5fbf80931cd542a
+1A05 layout 2 Ripple save: 282 c63da0f5660f61cd
+1A05 layout 2 Starry Night 0: 141 4994bde9fe8b1660
+1A05 layout 2 Starry Night 1: 141 4994bde9fe8b1660
+1A05 layout 2 Starry Night 2: 141 4994bde9fe8b1660
+1A05 layout 2 Starry Night 3: 141 4994bde9fe8b1660
+1A05 layout 2 Starry Night 4: 141 74afb26e3e283032
+1A05 layout 2 Starry Night save: 282 aab380f78fdb8eb5
+1A05 layout 2 Quicksand 0: 141 c03de4496d4e6e40
+1A05 layout 2 Quicksand 1: 141 081d62662b3f79bc
+1A05 layout 2 Quicksand 2: 141 9299321ff6d085d6
+1A05 layout 2 Quicksand 3: 141 b0837a6de3840cb2
+1A05 layout 2 Quicksand 4: 141 6acfe4a42d2736e5
+1A05 layout 2 Quicksand save: 282 4c16823f84c4fc9c
+1A05 layout 2 Current 0: 141 6b60f08fcaf25aba
+1A05 layout 2 Current 1: 141 6b60f08fcaf25aba
+1A05 layout 2 Current 2: 141 6b60f08fcaf25aba
+1A05 layout 2 Current 3: 141 6b60f08fcaf25aba
+1A05 layout 2 Current 4: 141 c668384cbd500f0c
+1A05 layout 2 Current save: 282 f07467fb8e67a973
+1A05 layout 2 Rain Drop 0: 141 1de2e9f5f569fc19
+1A05 layout 2 Rain Drop 1: 141 1de2e9f5f569fc19
+1A05 layout 2 Rain Drop 2: 141 1de2e9f5f569fc19
+1A05 layout 2 Rain Drop 3: 141 1de2e9f5f569fc19
+1A05 layout 2 Rain Drop 4: 141 bc0361d592b6e0b7
+1A05 layout 2 Rain Drop save: 282 334611aa124b453a
+1A05 layout 2 close: 0 cbf29ce484222325
+1B12 layout 1 detect 00.00.00 SERIAL 106: 282 41671e3b301fbf82
+1B12 layout 1 LEDs: 1128 44e6d88be3730c24
+1B12 layout 1 zone: 1128 44e6d88be3730c24
+1B12 layout 1 single: 141 f66bda7706a100f5
+1B12 layout 1 Direct 0: 0 cbf29ce484222325
+1B12 layout 1 Direct 1: 0 cbf29ce484222325
+1B12 layout 1 Direct 2: 0 cbf29ce484222325
+1B12 layout 1 Direct 3: 0 cbf29ce484222325
+1B12 layout 1 Direct save: 141 1eacc21716ea65dc
+1B12 layout 1 Static 0: 141 91d55e9e8fa74429
+1B12 layout 1 Static 1: 141 91d55e9e8fa74429
+1B12 layout 1 Static 2: 141 91d55e9e8fa74429
+1B12 layout 1 Static 3: 141 91d55e9e8fa74429
+1B12 layout 1 Static save: 282 10b94ab1e361bd80
+1B12 layout 1 Breathing 0: 141 26b815c41aa94ec1
+1B12 layout 1 Breathing 1: 141 26b815c41aa94ec1
+1B12 layout 1 Breathing 2: 141 26b815c41aa94ec1
+1B12 layout 1 Breathing 3: 141 26b815c41aa94ec1
+1B12 layout 1 Breathing 4: 141 2f57235a5892a91f
+1B12 layout 1 Breathing save: 282 0df1621ddf3b6e82
+1B12 layout 1 Spectrum Cycle 0: 141 c3f1db1f841b6752
+1B12 layout 1 Spectrum Cycle 1: 141 c3f1db1f841b6752
+1B12 layout 1 Spectrum Cycle 2: 141 c3f1db1f841b6752
+1B12 layout 1 Spectrum Cycle 3: 141 c3f1db1f841b6752
+1B12 layout 1 Spectrum Cycle save: 282 5ba0540ce8409115
+1B12 layout 1 Rainbow Wave 0: 141 7ab35bcd17352036
+1B12 layout 1 Rainbow Wave 1: 141 a322ecca35b5cfea
+1B12 layout 1 Rainbow Wave 2: 141 b003ab4fcc65bbe4
+1B12 layout 1 Rainbow Wave 3: 141 2657b8082b9ddd88
+1B12 layout 1 Rainbow Wave save: 282 b724aa7e77b7298f
+1B12 layout 1 Reactive 0: 141 b01de1c88508a1d3
+1B12 layout 1 Reactive 1: 141 b01de1c88508a1d3
+1B12 layout 1 Reactive 2: 141 b01de1c88508a1d3
+1B12 layout 1 Reactive 3: 141 b01de1c88508a1d3
+1B12 layout 1 Reactive 4: 141 d92cdb3574ef7111
+1B12 layout 1 Reactive save: 282 7a59990411173c28
+1B12 layout 1 Ripple 0: 141 20c106f23319195d
+1B12 layout 1 Ripple 1: 141 20c106f23319195d
+1B12 layout 1 Ripple 2: 141 20c106f23319195d
+1B12 layout 1 Ripple 3: 141 20c106f23319195d
+1B12 layout 1 Ripple 4: 141 a5fbf80931cd542a
+1B12 layout 1 Ripple save: 282 c63da0f5660f61cd
+1B12 layout 1 Starry Night 0: 141 4994bde9fe8b1660
+1B12 layout 1 Starry Night 1: 141 4994bde9fe8b1660
+1B12 layout 1 Starry Night 2: 141 4994bde9fe8b1660
+1B12 layout 1 Starry Night 3: 141 4994bde9fe8b1660
+1B12 layout 1 Starry Night 4: 141 74afb26e3e283032
+1B12 layout 1 Starry Night save: 282 aab380f78fdb8eb5
+1B12 layout 1 Quicksand 0: 141 c03de4496d4e6e40
+1B12 layout 1 Quicksand 1: 141 081d62662b3f79bc
+1B12 layout 1 Quicksand 2: 141 9299321ff6d085d6
+1B12 layout 1 Quicksand 3: 141 b0837a6de3840cb2
+1B12 layout 1 Quicksand 4: 141 6acfe4a42d2736e5
+1B12 layout 1 Quicksand save: 282 4c16823f84c4fc9c
+1B12 layout 1 Current 0: 141 6b60f08fcaf25aba
+1B12 layout 1 Current 1: 141 6b60f08fcaf25aba
+1B12 layout 1 Current 2: 141 6b60f08fcaf25aba
+1B12 layout 1 Current 3: 141 6b60f08fcaf25aba
+1B12 layout 1 Current 4: 141 c668384cbd500f0c
+1B12 layout 1 Current save: 282 f07467fb8e67a973
+1B12 layout 1 Rain Drop 0: 141 1de2e9f5f569fc19
+1B12 layout 1 Rain Drop 1: 141 1de2e9f5f569fc19
+1B12 layout 1 Rain Drop 2: 141 1de2e9f5f569fc19
+1B12 layout 1 Rain Drop 3: 141 1de2e9f5f569fc19
+1B12 layout 1 Rain Drop 4: 141 bc0361d592b6e0b7
+1B12 layout 1 Rain Drop save: 282 334611aa124b453a
+1B12 layout 1 close: 0 cbf29ce484222325
+1B12 layout 2 detect 00.00.00 SERIAL 107: 282 41671e3b301fbf82
+1B12 layout 2 LEDs: 1128 8e2aa2e4f53a9470
+1B12 layout 2 zone: 1128 8e2aa2e4f53a9470
+1B12 layout 2 single: 141 f66bda7706a100f5
+1B12 layout 2 Direct 0: 0 cbf29ce484222325
+1B12 layout 2 Direct 1: 0 cbf29ce484222325
+1B12 layout 2 Direct 2: 0 cbf29ce484222325
+1B12 layout 2 Direct 3: 0 cbf29ce484222325
+1B12 layout 2 Direct save: 141 1eacc21716ea65dc
+1B12 layout 2 Static 0: 141 91d55e9e8fa74429
+1B12 layout 2 Static 1: 141 91d55e9e8fa74429
+1B12 layout 2 Static 2: 141 91d55e9e8fa74429
+1B12 layout 2 Static 3: 141 91d55e9e8fa74429
+1B12 layout 2 Static save: 282 10b94ab1e361bd80
+1B12 layout 2 Breathing 0: 141 26b815c41aa94ec1
+1B12 layout 2 Breathing 1: 141 26b815c41aa94ec1
+1B12 layout 2 Breathing 2: 141 26b815c41aa94ec1
+1B12 layout 2 Breathing 3: 141 26b815c41aa94ec1
+1B12 layout 2 Breathing 4: 141 2f57235a5892a91f
+1B12 layout 2 Breathing save: 282 0df1621ddf3b6e82
+1B12 layout 2 Spectrum Cycle 0: 141 c3f1db1f841b6752
+1B12 layout 2 Spectrum Cycle 1: 141 c3f1db1f841b6752
+1B12 layout 2 Spectrum Cycle 2: 141 c3f1db1f841b6752
+1B12 layout 2 Spectrum Cycle 3: 141 c3f1db1f841b6752
+1B12 layout 2 Spectrum Cycle save: 282 5ba0540ce8409115
+1B12 layout 2 Rainbow Wave 0: 141 7ab35bcd17352036
+1B12 layout 2 Rainbow Wave 1: 141 a322ecca35b5cfea
+1B12 layout 2 Rainbow Wave 2: 141 b003ab4fcc65bbe4
+1B12 layout 2 Rainbow Wave 3: 141 2657b8082b9ddd88
+1B12 layout 2 Rainbow Wave save: 282 b724aa7e77b7298f
+1B12 layout 2 Reactive 0: 141 b01de1c88508a1d3
+1B12 layout 2 Reactive 1: 141 b01de1c88508a1d3
+1B12 layout 2 Reactive 2: 141 b01de1c88508a1d3
+1B12 layout 2 Reactive 3: 141 b01de1c88508a1d3
+1B12 layout 2 Reactive 4: 141 d92cdb3574ef7111
+1B12 layout 2 Reactive save: 282 7a59990411173c28
+1B12 layout 2 Ripple 0: 141 20c106f23319195d
+1B12 layout 2 Ripple 1: 141 20c106f23319195d
+1B12 layout 2 Ripple 2: 141 20c106f23319195d
+1B12 layout 2 Ripple 3: 141 20c106f23319195d
+1B12 layout 2 Ripple 4: 141 a5fbf80931cd542a
+1B12 layout 2 Ripple save: 282 c63da0f5660f61cd
+1B12 layout 2 Starry Night 0: 141 4994bde9fe8b1660
+1B12 layout 2 Starry Night 1: 141 4994bde9fe8b1660
+1B12 layout 2 Starry Night 2: 141 4994bde9fe8b1660
+1B12 layout 2 Starry Night 3: 141 4994bde9fe8b1660
+1B12 layout 2 Starry Night 4: 141 74afb26e3e283032
+1B12 layout 2 Starry Night save: 282 aab380f78fdb8eb5
+1B12 layout 2 Quicksand 0: 141 c03de4496d4e6e40
+1B12 layout 2 Quicksand 1: 141 081d62662b3f79bc
+1B12 layout 2 Quicksand 2: 141 9299321ff6d085d6
+1B12 layout 2 Quicksand 3: 141 b0837a6de3840cb2
+1B12 layout 2 Quicksand 4: 141 6acfe4a42d2736e5
+1B12 layout 2 Quicksand save: 282 4c16823f84c4fc9c
+1B12 layout 2 Current 0: 141 6b60f08fcaf25aba
+1B12 layout 2 Current 1: 141 6b60f08fcaf25aba
+1B12 layout 2 Current 2: 141 6b60f08fcaf25aba
+1B12 layout 2 Current 3: 141 6b60f08fcaf25aba
+1B12 layout 2 Current 4: 141 c668384cbd500f0c
+1B12 layout 2 Current save: 282 f07467fb8e67a973
+1B12 layout 2 Rain Drop 0: 141 1de2e9f5f569fc19
+1B12 layout 2 Rain Drop 1: 141 1de2e9f5f569fc19
+1B12 layout 2 Rain Drop 2: 141 1de2e9f5f569fc19
+1B12 layout 2 Rain Drop 3: 141 1de2e9f5f569fc19
+1B12 layout 2 Rain Drop 4: 141 bc0361d592b6e0b7
+1B12 layout 2 Rain Drop save: 282 334611aa124b453a
+1B12 layout 2 close: 0 cbf29ce484222325
+19D0 layout 1 detect 00.00.00 SERIAL 110: 282 41671e3b301fbf82
+19D0 layout 1 LEDs: 1128 442e81d4365b5116
+19D0 layout 1 zone: 1128 442e81d4365b5116
+19D0 layout 1 single: 141 f66bda7706a100f5
+19D0 layout 1 Direct 0: 0 cbf29ce484222325
+19D0 layout 1 Direct 1: 0 cbf29ce484222325
+19D0 layout 1 Direct 2: 0 cbf29ce484222325
+19D0 layout 1 Direct 3: 0 cbf29ce484222325
+19D0 layout 1 Direct save: 141 1eacc21716ea65dc
+19D0 layout 1 Static 0: 141 91d55e9e8fa74429
+19D0 layout 1 Static 1: 141 91d55e9e8fa74429
+19D0 layout 1 Static 2: 141 91d55e9e8fa74429
+19D0 layout 1 Static 3: 141 91d55e9e8fa74429
+19D0 layout 1 Static save: 282 10b94ab1e361bd80
+19D0 layout 1 Breathing 0: 141 d3e0151b832cdad7
+19D0 layout 1 Breathing 1: 141 d3e0151b832cdad7
+19D0 layout 1 Breathing 2: 141 d3e0151b832cdad7
+19D0 layout 1 Breathing 3: 141 d3e0151b832cdad7
+19D0 layout 1 Breathing 4: 141 27b254f8017f1605
+19D0 layout 1 Breathing save: 282 4dd00e7d5206d57c
+19D0 layout 1 Spectrum Cycle 0: 141 90cae037837720f4
+19D0 layout 1 Spectrum Cycle 1: 141 90cae037837720f4
+19D0 layout 1 Spectrum Cycle 2: 141 90cae037837720f4
+19D0 layout 1 Spectrum Cycle 3: 141 90cae037837720f4
+19D0 layout 1 Spectrum Cycle save: 282 9fc411cf572a8d1b
+19D0 layout 1 Rainbow Wave 0: 141 3791570a04eb74d8
+19D0 layout 1 Rainbow Wave 1: 141 6cb7684f06ad9af4
+19D0 layout 1 Rainbow Wave 2: 141 cb3454887e4ef87a
+19D0 layout 1 Rainbow Wave 3: 141 8a3e9c35ca7f8386
+19D0 layout 1 Rainbow Wave save: 282 6ef40139f27beab9
+19D0 layout 1 Reactive 0: 141 a2fb2c83ce287cd9
+19D0 layout 1 Reactive 1: 141 a2fb2c83ce287cd9
+19D0 layout 1 Reactive 2: 141 a2fb2c83ce287cd9
+19D0 layout 1 Reactive 3: 141 a2fb2c83ce287cd9
+19D0 layout 1 Reactive 4: 141 411ba4636b756177
+19D0 layout 1 Reactive save: 282 dc09ea409bf951fa
+19D0 layout 1 Ripple 0: 141 5d83e23b360af45b
+19D0 layout 1 Ripple 1: 141 5d83e23b360af45b
+19D0 layout 1 Ripple 2: 141 5d83e23b360af45b
+19D0 layout 1 Ripple 3: 141 5d83e23b360af45b
+19D0 layout 1 Ripple 4: 141 df8e0d6a4f649ce8
+19D0 layout 1 Ripple save: 282 27f688a3adf7462f
+19D0 layout 1 Starry Night 0: 141 43e6d6934e7df21a
+19D0 layout 1 Starry Night 1: 141 43e6d6934e7df21a
+19D0 layout 1 Starry Night 2: 141 43e6d6934e7df21a
+19D0 layout 1 Starry Night 3: 141 43e6d6934e7df21a
+19D0 layout 1 Starry Night 4: 141 409d9cca0623e06c
+19D0 layout 1 Starry Night save: 282 8c0d39730ef95c13
+19D0 layout 1 Quicksand 0: 141 d509b43d47869eea
+19D0 layout 1 Quicksand 1: 141 eb05f41645d1e66e
+19D0 layout 1 Quicksand 2: 141 0f2dfe4cb092bdb4
+19D0 layout 1 Quicksand 3: 141 20303f765f4e3558
+19D0 layout 1 Quicksand 4: 141 d35e8e4daef22c23
+19D0 layout 1 Quicksand save: 282 6cd0a948c1bf9c86
+19D0 layout 1 Current 0: 141 05268b9af0adf88c
+19D0 layout 1 Current 1: 141 05268b9af0adf88c
+19D0 layout 1 Current 2: 141 05268b9af0adf88c
+19D0 layout 1 Current 3: 141 05268b9af0adf88c
+19D0 layout 1 Current 4: 141 8a5519b63415164e
+19D0 layout 1 Current save: 282 6931dea39d5488a1
+19D0 layout 1 Rain Drop 0: 141 349bb2fdee7c4bff
+19D0 layout 1 Rain Drop 1: 141 349bb2fdee7c4bff
+19D0 layout 1 Rain Drop 2: 141 349bb2fdee7c4bff
+19D0 layout 1 Rain Drop 3: 141 349bb2fdee7c4bff
+19D0 layout 1 Rain Drop 4: 141 897ffa3901fa920d
+19D0 layout 1 Rain Drop save: 282 1c8205bd4fffb424
+19D0 layout 1 close: 0 cbf29ce484222325
+19D0 layout 2 detect 00.00.00 SERIAL 110: 282 41671e3b301fbf82
+19D0 layout 2 LEDs: 1128 442e81d4365b5116
+19D0 layout 2 zone: 1128 442e81d4365b5116
+19D0 layout 2 single: 141 f66bda7706a100f5
+19D0 layout 2 Direct 0: 0 cbf29ce484222325
+19D0 layout 2 Direct 1: 0 cbf29ce484222325
+19D0 layout 2 Direct 2: 0 cbf29ce484222325
+19D0 layout 2 Direct 3: 0 cbf29ce484222325
+19D0 layout 2 Direct save: 141 1eacc21716ea65dc
+19D0 layout 2 Static 0: 141 91d55e9e8fa74429
+19D0 layout 2 Static 1: 141 91d55e9e8fa74429
+19D0 layout 2 Static 2: 141 91d55e9e8fa74429
+19D0 layout 2 Static 3: 141 91d55e9e8fa74429
+19D0 layout 2 Static save: 282 10b94ab1e361bd80
+19D0 layout 2 Breathing 0: 141 d3e0151b832cdad7
+19D0 layout 2 Breathing 1: 141 d3e0151b832cdad7
+19D0 layout 2 Breathing 2: 141 d3e0151b832cdad7
+19D0 layout 2 Breathing 3: 141 d3e0151b832cdad7
+19D0 layout 2 Breathing 4: 141 27b254f8017f1605
+19D0 layout 2 Breathing save: 282 4dd00e7d5206d57c
+19D0 layout 2 Spectrum Cycle 0: 141 90cae037837720f4
+19D0 layout 2 Spectrum Cycle 1: 141 90cae037837720f4
+19D0 layout 2 Spectrum Cycle 2: 141 90cae037837720f4
+19D0 layout 2 Spectrum Cycle 3: 141 90cae037837720f4
+19D0 layout 2 Spectrum Cycle save: 282 9fc411cf572a8d1b
+19D0 layout 2 Rainbow Wave 0: 141 3791570a04eb74d8
+19D0 layout 2 Rainbow Wave 1: 141 6cb7684f06ad9af4
+19D0 layout 2 Rainbow Wave 2: 141 cb3454887e4ef87a
+19D0 layout 2 Rainbow Wave 3: 141 8a3e9c35ca7f8386
+19D0 layout 2 Rainbow Wave save: 282 6ef40139f27beab9
+19D0 layout 2 Reactive 0: 141 a2fb2c83ce287cd9
+19D0 layout 2 Reactive 1: 141 a2fb2c83ce287cd9
+19D0 layout 2 Reactive 2: 141 a2fb2c83ce287cd9
+19D0 layout 2 Reactive 3: 141 a2fb2c83ce287cd9
+19D0 layout 2 Reactive 4: 141 411ba4636b756177
+19D0 layout 2 Reactive save: 282 dc09ea409bf951fa
+19D0 layout 2 Ripple 0: 141 5d83e23b360af45b
+19D0 layout 2 Ripple 1: 141 5d83e23b360af45b
+19D0 layout 2 Ripple 2: 141 5d83e23b360af45b
+19D0 layout 2 Ripple 3: 141 5d83e23b360af45b
+19D0 layout 2 Ripple 4: 141 df8e0d6a4f649ce8
+19D0 layout 2 Ripple save: 282 27f688a3adf7462f
+19D0 layout 2 Starry Night 0: 141 43e6d6934e7df21a
+19D0 layout 2 Starry Night 1: 141 43e6d6934e7df21a
+19D0 layout 2 Starry Night 2: 141 43e6d6934e7df21a
+19D0 layout 2 Starry Night 3: 141 43e6d6934e7df21a
+19D0 layout 2 Starry Night 4: 141 409d9cca0623e06c
+19D0 layout 2 Starry Night save: 282 8c0d39730ef95c13
+19D0 layout 2 Quicksand 0: 141 d509b43d47869eea
+19D0 layout 2 Quicksand 1: 141 eb05f41645d1e66e
+19D0 layout 2 Quicksand 2: 141 0f2dfe4cb092bdb4
+19D0 layout 2 Quicksand 3: 141 20303f765f4e3558
+19D0 layout 2 Quicksand 4: 141 d35e8e4daef22c23
+19D0 layout 2 Quicksand save: 282 6cd0a948c1bf9c86
+19D0 layout 2 Current 0: 141 05268b9af0adf88c
+19D0 layout 2 Current 1: 141 05268b9af0adf88c
+19D0 layout 2 Current 2: 141 05268b9af0adf88c
+19D0 layout 2 Current 3: 141 05268b9af0adf88c
+19D0 layout 2 Current 4: 141 8a5519b63415164e
+19D0 layout 2 Current save: 282 6931dea39d5488a1
+19D0 layout 2 Rain Drop 0: 141 349bb2fdee7c4bff
+19D0 layout 2 Rain Drop 1: 141 349bb2fdee7c4bff
+19D0 layout 2 Rain Drop 2: 141 349bb2fdee7c4bff
+19D0 layout 2 Rain Drop 3: 141 349bb2fdee7c4bff
+19D0 layout 2 Rain Drop 4: 141 897ffa3901fa920d
+19D0 layout 2 Rain Drop save: 282 1c8205bd4fffb424
+19D0 layout 2 close: 0 cbf29ce484222325
+19F6 layout 1 detect 00.00.02 SERIAL 106: 282 41671e3b301fbf82
+19F6 layout 1 LEDs: 1128 44e6d88be3730c24
+19F6 layout 1 zone: 1128 44e6d88be3730c24
+19F6 layout 1 single: 141 f66bda7706a100f5
+19F6 layout 1 Direct 0: 0 cbf29ce484222325
+19F6 layout 1 Direct 1: 0 cbf29ce484222325
+19F6 layout 1 Direct 2: 0 cbf29ce484222325
+19F6 layout 1 Direct 3: 0 cbf29ce484222325
+19F6 layout 1 Direct save: 141 1eacc21716ea65dc
+19F6 layout 1 Static 0: 141 91d55e9e8fa74429
+19F6 layout 1 Static 1: 141 91d55e9e8fa74429
+19F6 layout 1 Static 2: 141 91d55e9e8fa74429
+19F6 layout 1 Static 3: 141 91d55e9e8fa74429
+19F6 layout 1 Static save: 282 10b94ab1e361bd80
+19F6 layout 1 Breathing 0: 141 26b815c41aa94ec1
+19F6 layout 1 Breathing 1: 141 26b815c41aa94ec1
+19F6 layout 1 Breathing 2: 141 26b815c41aa94ec1
+19F6 layout 1 Breathing 3: 141 26b815c41aa94ec1
+19F6 layout 1 Breathing 4: 141 2f57235a5892a91f
+19F6 layout 1 Breathing save: 282 0df1621ddf3b6e82
+19F6 layout 1 Spectrum Cycle 0: 141 c3f1db1f841b6752
+19F6 layout 1 Spectrum Cycle 1: 141 c3f1db1f841b6752
+19F6 layout 1 Spectrum Cycle 2: 141 c3f1db1f841b6752
+19F6 layout 1 Spectrum Cycle 3: 141 c3f1db1f841b6752
+19F6 layout 1 Spectrum Cycle save: 282 5ba0540ce8409115
+19F6 layout 1 Rainbow Wave 0: 423 6c8128b29ab5456b
+19F6 layout 1 Rainbow Wave 1: 423 04f0b02e9ac8d2c7
+19F6 layout 1 Rainbow Wave 2: 423 c68b04487fd0fc85
+19F6 layout 1 Rainbow Wave 3: 423 285f8a8de27b2071
+19F6 layout 1 Rainbow Wave save: 564 a2a017b4ff724bc8
+19F6 layout 1 Reactive 0: 141 b01de1c88508a1d3
+19F6 layout 1 Reactive 1: 141 b01de1c88508a1d3
+19F6 layout 1 Reactive 2: 141 b01de1c88508a1d3
+19F6 layout 1 Reactive 3: 141 b01de1c88508a1d3
+19F6 layout 1 Reactive 4: 141 d92cdb3574ef7111
+19F6 layout 1 Reactive save: 282 7a59990411173c28
+19F6 layout 1 Ripple 0: 423 3cc3658bce8f0b42
+19F6 layout 1 Ripple 1: 423 3cc3658bce8f0b42
+19F6 layout 1 Ripple 2: 423 3cc3658bce8f0b42
+19F6 layout 1 Ripple 3: 423 3cc3658bce8f0b42
+19F6 layout 1 Ripple 4: 423 d0e0ca799a7c982d
+19F6 layout 1 Ripple save: 564 9f96c046d8a37c04
+19F6 layout 1 Starry Night 0: 141 4994bde9fe8b1660
+19F6 layout 1 Starry Night 1: 141 4994bde9fe8b1660
+19F6 layout 1 Starry Night 2: 141 4994bde9fe8b1660
+19F6 layout 1 Starry Night 3: 141 4994bde9fe8b1660
+19F6 layout 1 Starry Night 4: 141 74afb26e3e283032
+19F6 layout 1 Starry Night save: 282 aab380f78fdb8eb5
+19F6 layout 1 Quicksand 0: 282 d438333a21eecbff
+19F6 layout 1 Quicksand 1: 282 3037215968802ecb
+19F6 layout 1 Quicksand 2: 282 25c5a6871c3ca625
+19F6 layout 1 Quicksand 3: 282 d0e138cf4bf666f1
+19F6 layout 1 Quicksand 4: 282 d497cd15d378be88
+19F6 layout 1 Quicksand save: 423 c985e825698a8c8f
+19F6 layout 1 Current 0: 141 6b60f08fcaf25aba
+19F6 layout 1 Current 1: 141 6b60f08fcaf25aba
+19F6 layout 1 Current 2: 141 6b60f08fcaf25aba
+19F6 layout 1 Current 3: 141 6b60f08fcaf25aba
+19F6 layout 1 Current 4: 141 c668384cbd500f0c
+19F6 layout 1 Current save: 282 f07467fb8e67a973
+19F6 layout 1 Rain Drop 0: 141 1de2e9f5f569fc19
+19F6 layout 1 Rain Drop 1: 141 1de2e9f5f569fc19
+19F6 layout 1 Rain Drop 2: 141 1de2e9f5f569fc19
+19F6 layout 1 Rain Drop 3: 141 1de2e9f5f569fc19
+19F6 layout 1 Rain Drop 4: 141 bc0361d592b6e0b7
+19F6 layout 1 Rain Drop save: 282 334611aa124b453a
+19F6 layout 1 close: 0 cbf29ce484222325
+19F6 layout 2 detect 00.00.02 SERIAL 107: 282 41671e3b301fbf82
+19F6 layout 2 LEDs: 1128 8e2aa2e4f53a9470
+19F6 layout 2 zone: 1128 8e2aa2e4f53a9470
+19F6 layout 2 single: 141 f66bda7706a100f5
+19F6 layout 2 Direct 0: 0 cbf29ce484222325
+19F6 layout 2 Direct 1: 0 cbf29ce484222325
+19F6 layout 2 Direct 2: 0 cbf29ce484222325
+19F6 layout 2 Direct 3: 0 cbf29ce484222325
+19F6 layout 2 Direct save: 141 1eacc21716ea65dc
+19F6 layout 2 Static 0: 141 91d55e9e8fa74429
+19F6 layout 2 Static 1: 141 91d55e9e8fa74429
+19F6 layout 2 Static 2: 141 91d55e9e8fa74429
+19F6 layout 2 Static 3: 141 91d55e9e8fa74429
+19F6 layout 2 Static save: 282 10b94ab1e361bd80
+19F6 layout 2 Breathing 0: 141 26b815c41aa94ec1
+19F6 layout 2 Breathing 1: 141 26b815c41aa94ec1
+19F6 layout 2 Breathing 2: 141 26b815c41aa94ec1
+19F6 layout 2 Breathing 3: 141 26b815c41aa94ec1
+19F6 layout 2 Breathing 4: 141 2f57235a5892a91f
+19F6 layout 2 Breathing save: 282 0df1621ddf3b6e82
+19F6 layout 2 Spectrum Cycle 0: 141 c3f1db1f841b6752
+19F6 layout 2 Spectrum Cycle 1: 141 c3f1db1f841b6752
+19F6 layout 2 Spectrum Cycle 2: 141 c3f1db1f841b6752
+19F6 layout 2 Spectrum Cycle 3: 141 c3f1db1f841b6752
+19F6 layout 2 Spectrum Cycle save: 282 5ba0540ce8409115
+19F6 layout 2 Rainbow Wave 0: 423 6c8128b29ab5456b
+19F6 layout 2 Rainbow Wave 1: 423 04f0b02e9ac8d2c7
+19F6 layout 2 Rainbow Wave 2: 423 c68b04487fd0fc85
+19F6 layout 2 Rainbow Wave 3: 423 285f8a8de27b2071
+19F6 layout 2 Rainbow Wave save: 564 a2a017b4ff724bc8
+19F6 layout 2 Reactive 0: 141 b01de1c88508a1d3
+19F6 layout 2 Reactive 1: 141 b01de1c88508a1d3
+19F6 layout 2 Reactive 2: 141 b01de1c88508a1d3
+19F6 layout 2 Reactive 3: 141 b01de1c88508a1d3
+19F6 layout 2 Reactive 4: 141 d92cdb3574ef7111
+19F6 layout 2 Reactive save: 282 7a59990411173c28
+19F6 layout 2 Ripple 0: 423 3cc3658bce8f0b42
+19F6 layout 2 Ripple 1: 423 3cc3658bce8f0b42
+19F6 layout 2 Ripple 2: 423 3cc3658bce8f0b42
+19F6 layout 2 Ripple 3: 423 3cc3658bce8f0b42
+19F6 layout 2 Ripple 4: 423 d0e0ca799a7c982d
+19F6 layout 2 Ripple save: 564 9f96c046d8a37c04
+19F6 layout 2 Starry Night 0: 141 4994bde9fe8b1660
+19F6 layout 2 Starry Night 1: 141 4994bde9fe8b1660
+19F6 layout 2 Starry Night 2: 141 4994bde9fe8b1660
+19F6 layout 2 Starry Night 3: 141 4994bde9fe8b1660
+19F6 layout 2 Starry Night 4: 141 74afb26e3e283032
+19F6 layout 2 Starry Night save: 282 aab380f78fdb8eb5
+19F6 layout 2 Quicksand 0: 282 d438333a21eecbff
+19F6 layout 2 Quicksand 1: 282 3037215968802ecb
+19F6 layout 2 Quicksand 2: 282 25c5a6871c3ca625
+19F6 layout 2 Quicksand 3: 282 d0e138cf4bf666f1
+19F6 layout 2 Quicksand 4: 282 d497cd15d378be88
+19F6 layout 2 Quicksand save: 423 c985e825698a8c8f
+19F6 layout 2 Current 0: 141 6b60f08fcaf25aba
+19F6 layout 2 Current 1: 141 6b60f08fcaf25aba
+19F6 layout 2 Current 2: 141 6b60f08fcaf25aba
+19F6 layout 2 Current 3: 141 6b60f08fcaf25aba
+19F6 layout 2 Current 4: 141 c668384cbd500f0c
+19F6 layout 2 Current save: 282 f07467fb8e67a973
+19F6 layout 2 Rain Drop 0: 141 1de2e9f5f569fc19
+19F6 layout 2 Rain Drop 1: 141 1de2e9f5f569fc19
+19F6 layout 2 Rain Drop 2: 141 1de2e9f5f569fc19
+19F6 layout 2 Rain Drop 3: 141 1de2e9f5f569fc19
+19F6 layout 2 Rain Drop 4: 141 bc0361d592b6e0b7
+19F6 layout 2 Rain Drop save: 282 334611aa124b453a
+19F6 layout 2 close: 0 cbf29ce484222325
+19F8 layout 1 detect 00.00.00 SERIAL 106: 282 41671e3b301fbf82
+19F8 layout 1 LEDs: 1128 44e6d88be3730c24
+19F8 layout 1 zone: 1128 44e6d88be3730c24
+19F8 layout 1 single: 141 f66bda7706a100f5
+19F8 layout 1 Direct 0: 0 cbf29ce484222325
+19F8 layout 1 Direct 1: 0 cbf29ce484222325
+19F8 layout 1 Direct 2: 0 cbf29ce484222325
+19F8 layout 1 Direct 3: 0 cbf29ce484222325
+19F8 layout 1 Direct save: 141 1eacc21716ea65dc
+19F8 layout 1 Static 0: 141 91d55e9e8fa74429
+19F8 layout 1 Static 1: 141 91d55e9e8fa74429
+19F8 layout 1 Static 2: 141 91d55e9e8fa74429
+19F8 layout 1 Static 3: 141 91d55e9e8fa74429
+19F8 layout 1 Static save: 282 10b94ab1e361bd80
+19F8 layout 1 Breathing 0: 141 26b815c41aa94ec1
+19F8 layout 1 Breathing 1: 141 26b815c41aa94ec1
+19F8 layout 1 Breathing 2: 141 26b815c41aa94ec1
+19F8 layout 1 Breathing 3: 141 26b815c41aa94ec1
+19F8 layout 1 Breathing 4: 141 2f57235a5892a91f
+19F8 layout 1 Breathing save: 282 0df1621ddf3b6e82
+19F8 layout 1 Spectrum Cycle 0: 141 c3f1db1f841b6752
+19F8 layout 1 Spectrum Cycle 1: 141 c3f1db1f841b6752
+19F8 layout 1 Spectrum Cycle 2: 141 c3f1db1f841b6752
+19F8 layout 1 Spectrum Cycle 3: 141 c3f1db1f841b6752
+19F8 layout 1 Spectrum Cycle save: 282 5ba0540ce8409115
+19F8 layout 1 Rainbow Wave 0: 423 6c8128b29ab5456b
+19F8 layout 1 Rainbow Wave 1: 423 04f0b02e9ac8d2c7
+19F8 layout 1 Rainbow Wave 2: 423 c68b04487fd0fc85
+19F8 layout 1 Rainbow Wave 3: 423 285f8a8de27b2071
+19F8 layout 1 Rainbow Wave save: 564 a2a017b4ff724bc8
+19F8 layout 1 Reactive 0: 141 b01de1c88508a1d3
+19F8 layout 1 Reactive 1: 141 b01de1c88508a1d3
+19F8 layout 1 Reactive 2: 141 b01de1c88508a1d3
+19F8 layout 1 Reactive 3: 141 b01de1c88508a1d3
+19F8 layout 1 Reactive 4: 141 d92cdb3574ef7111
+19F8 layout 1 Reactive save: 282 7a59990411173c28
+19F8 layout 1 Ripple 0: 423 3cc3658bce8f0b42
+19F8 layout 1 Ripple 1: 423 3cc3658bce8f0b42
+19F8 layout 1 Ripple 2: 423 3cc3658bce8f0b42
+19F8 layout 1 Ripple 3: 423 3cc3658bce8f0b42
+19F8 layout 1 Ripple 4: 423 d0e0ca799a7c982d
+19F8 layout 1 Ripple save: 564 9f96c046d8a37c04
+19F8 layout 1 Starry Night 0: 141 4994bde9fe8b1660
+19F8 layout 1 Starry Night 1: 141 4994bde9fe8b1660
+19F8 layout 1 Starry Night 2: 141 4994bde9fe8b1660
+19F8 layout 1 Starry Night 3: 141 4994bde9fe8b1660
+19F8 layout 1 Starry Night 4: 141 74afb26e3e283032
+19F8 layout 1 Starry Night save: 282 aab380f78fdb8eb5
+19F8 layout 1 Quicksand 0: 282 d438333a21eecbff
+19F8 layout 1 Quicksand 1: 282 3037215968802ecb
+19F8 layout 1 Quicksand 2: 282 25c5a6871c3ca625
+19F8 layout 1 Quicksand 3: 282 d0e138cf4bf666f1
+19F8 layout 1 Quicksand 4: 282 d497cd15d378be88
+19F8 layout 1 Quicksand save: 423 c985e825698a8c8f
+19F8 layout 1 Current 0: 141 6b60f08fcaf25aba
+19F8 layout 1 Current 1: 141 6b60f08fcaf25aba
+19F8 layout 1 Current 2: 141 6b60f08fcaf25aba
+19F8 layout 1 Current 3: 141 6b60f08fcaf25aba
+19F8 layout 1 Current 4: 141 c668384cbd500f0c
+19F8 layout 1 Current save: 282 f07467fb8e67a973
+19F8 layout 1 Rain Drop 0: 141 1de2e9f5f569fc19
+19F8 layout 1 Rain Drop 1: 141 1de2e9f5f569fc19
+19F8 layout 1 Rain Drop 2: 141 1de2e9f5f569fc19
+19F8 layout 1 Rain Drop 3: 141 1de2e9f5f569fc19
+19F8 layout 1 Rain Drop 4: 141 bc0361d592b6e0b7
+19F8 layout 1 Rain Drop save: 282 334611aa124b453a
+19F8 layout 1 close: 0 cbf29ce484222325
+19F8 layout 2 detect 00.00.00 SERIAL 107: 282 41671e3b301fbf82
+19F8 layout 2 LEDs: 1128 8e2aa2e4f53a9470
+19F8 layout 2 zone: 1128 8e2aa2e4f53a9470
+19F8 layout 2 single: 141 f66bda7706a100f5
+19F8 layout 2 Direct 0: 0 cbf29ce484222325
+19F8 layout 2 Direct 1: 0 cbf29ce484222325
+19F8 layout 2 Direct 2: 0 cbf29ce484222325
+19F8 layout 2 Direct 3: 0 cbf29ce484222325
+19F8 layout 2 Direct save: 141 1eacc21716ea65dc
+19F8 layout 2 Static 0: 141 91d55e9e8fa74429
+19F8 layout 2 Static 1: 141 91d55e9e8fa74429
+19F8 layout 2 Static 2: 141 91d55e9e8fa74429
+19F8 layout 2 Static 3: 141 91d55e9e8fa74429
+19F8 layout 2 Static save: 282 10b94ab1e361bd80
+19F8 layout 2 Breathing 0: 141 26b815c41aa94ec1
+19F8 layout 2 Breathing 1: 141 26b815c41aa94ec1
+19F8 layout 2 Breathing 2: 141 26b815c41aa94ec1
+19F8 layout 2 Breathing 3: 141 26b815c41aa94ec1
+19F8 layout 2 Breathing 4: 141 2f57235a5892a91f
+19F8 layout 2 Breathing save: 282 0df1621ddf3b6e82
+19F8 layout 2 Spectrum Cycle 0: 141 c3f1db1f841b6752
+19F8 layout 2 Spectrum Cycle 1: 141 c3f1db1f841b6752
+19F8 layout 2 Spectrum Cycle 2: 141 c3f1db1f841b6752
+19F8 layout 2 Spectrum Cycle 3: 141 c3f1db1f841b6752
+19F8 layout 2 Spectrum Cycle save: 282 5ba0540ce8409115
+19F8 layout 2 Rainbow Wave 0: 423 6c8128b29ab5456b
+19F8 layout 2 Rainbow Wave 1: 423 04f0b02e9ac8d2c7
+19F8 layout 2 Rainbow Wave 2: 423 c68b04487fd0fc85
+19F8 layout 2 Rainbow Wave 3: 423 285f8a8de27b2071
+19F8 layout 2 Rainbow Wave save: 564 a2a017b4ff724bc8
+19F8 layout 2 Reactive 0: 141 b01de1c88508a1d3
+19F8 layout 2 Reactive 1: 141 b01de1c88508a1d3
+19F8 layout 2 Reactive 2: 141 b01de1c88508a1d3
+19F8 layout 2 Reactive 3: 141 b01de1c88508a1d3
+19F8 layout 2 Reactive 4: 141 d92cdb3574ef7111
+19F8 layout 2 Reactive save: 282 7a59990411173c28
+19F8 layout 2 Ripple 0: 423 3cc3658bce8f0b42
+19F8 layout 2 Ripple 1: 423 3cc3658bce8f0b42
+19F8 layout 2 Ripple 2: 423 3cc3658bce8f0b42
+19F8 layout 2 Ripple 3: 423 3cc3658bce8f0b42
+19F8 layout 2 Ripple 4: 423 d0e0ca799a7c982d
+19F8 layout 2 Ripple save: 564 9f96c046d8a37c04
+19F8 layout 2 Starry Night 0: 141 4994bde9fe8b1660
+19F8 layout 2 Starry Night 1: 141 4994bde9fe8b1660
+19F8 layout 2 Starry Night 2: 141 4994bde9fe8b1660
+19F8 layout 2 Starry Night 3: 141 4994bde9fe8b1660
+19F8 layout 2 Starry Night 4: 141 74afb26e3e283032
+19F8 layout 2 Starry Night save: 282 aab380f78fdb8eb5
+19F8 layout 2 Quicksand 0: 282 d438333a21eecbff
+19F8 layout 2 Quicksand 1: 282 3037215968802ecb
+19F8 layout 2 Quicksand 2: 282 25c5a6871c3ca625
+19F8 layout 2 Quicksand 3: 282 d0e138cf4bf666f1
+19F8 layout 2 Quicksand 4: 282 d497cd15d378be88
+19F8 layout 2 Quicksand save: 423 c985e825698a8c8f
+19F8 layout 2 Current 0: 141 6b60f08fcaf25aba
+19F8 layout 2 Current 1: 141 6b60f08fcaf25aba
+19F8 layout 2 Current 2: 141 6b60f08fcaf25aba
+19F8 layout 2 Current 3: 141 6b60f08fcaf25aba
+19F8 layout 2 Current 4: 141 c668384cbd500f0c
+19F8 layout 2 Current save: 282 f07467fb8e67a973
+19F8 layout 2 Rain Drop 0: 141 1de2e9f5f569fc19
+19F8 layout 2 Rain Drop 1: 141 1de2e9f5f569fc19
+19F8 layout 2 Rain Drop 2: 141 1de2e9f5f569fc19
+19F8 layout 2 Rain Drop 3: 141 1de2e9f5f569fc19
+19F8 layout 2 Rain Drop 4: 141 bc0361d592b6e0b7
+19F8 layout 2 Rain Drop save: 282 334611aa124b453a
+19F8 layout 2 close: 0 cbf29ce484222325
+1AB3 layout 1 detect 00.00.02 SERIAL 107: 282 41671e3b301fbf82
+1AB3 layout 1 LEDs: 1128 7162fb3b616c605f
+1AB3 layout 1 zone: 1128 7162fb3b616c605f
+1AB3 layout 1 single: 141 f66bda7706a100f5
+1AB3 layout 1 Direct 0: 0 cbf29ce484222325
+1AB3 layout 1 Direct 1: 0 cbf29ce484222325
+1AB3 layout 1 Direct 2: 0 cbf29ce484222325
+1AB3 layout 1 Direct 3: 0 cbf29ce484222325
+1AB3 layout 1 Direct save: 141 1eacc21716ea65dc
+1AB3 layout 1 Static 0: 141 91d55e9e8fa74429
+1AB3 layout 1 Static 1: 141 91d55e9e8fa74429
+1AB3 layout 1 Static 2: 141 91d55e9e8fa74429
+1AB3 layout 1 Static 3: 141 91d55e9e8fa74429
+1AB3 layout 1 Static save: 282 10b94ab1e361bd80
+1AB3 layout 1 Breathing 0: 141 26b815c41aa94ec1
+1AB3 layout 1 Breathing 1: 141 26b815c41aa94ec1
+1AB3 layout 1 Breathing 2: 141 26b815c41aa94ec1
+1AB3 layout 1 Breathing 3: 141 26b815c41aa94ec1
+1AB3 layout 1 Breathing 4: 141 2f57235a5892a91f
+1AB3 layout 1 Breathing save: 282 0df1621ddf3b6e82
+1AB3 layout 1 Spectrum Cycle 0: 141 c3f1db1f841b6752
+1AB3 layout 1 Spectrum Cycle 1: 141 c3f1db1f841b6752
+1AB3 layout 1 Spectrum Cycle 2: 141 c3f1db1f841b6752
+1AB3 layout 1 Spectrum Cycle 3: 141 c3f1db1f841b6752
+1AB3 layout 1 Spectrum Cycle save: 282 5ba0540ce8409115
+1AB3 layout 1 Rainbow Wave 0: 423 6c8128b29ab5456b
+1AB3 layout 1 Rainbow Wave 1: 423 04f0b02e9ac8d2c7
+1AB3 layout 1 Rainbow Wave 2: 423 c68b04487fd0fc85
+1AB3 layout 1 Rainbow Wave 3: 423 285f8a8de27b2071
+1AB3 layout 1 Rainbow Wave save: 564 a2a017b4ff724bc8
+1AB3 layout 1 Reactive 0: 141 b01de1c88508a1d3
+1AB3 layout 1 Reactive 1: 141 b01de1c88508a1d3
+1AB3 layout 1 Reactive 2: 141 b01de1c88508a1d3
+1AB3 layout 1 Reactive 3: 141 b01de1c88508a1d3
+1AB3 layout 1 Reactive 4: 141 d92cdb3574ef7111
+1AB3 layout 1 Reactive save: 282 7a59990411173c28
+1AB3 layout 1 Ripple 0: 423 3cc3658bce8f0b42
+1AB3 layout 1 Ripple 1: 423 3cc3658bce8f0b42
+1AB3 layout 1 Ripple 2: 423 3cc3658bce8f0b42
+1AB3 layout 1 Ripple 3: 423 3cc3658bce8f0b42
+1AB3 layout 1 Ripple 4: 423 d0e0ca799a7c982d
+1AB3 layout 1 Ripple save: 564 9f96c046d8a37c04
+1AB3 layout 1 Starry Night 0: 141 4994bde9fe8b1660
+1AB3 layout 1 Starry Night 1: 141 4994bde9fe8b1660
+1AB3 layout 1 Starry Night 2: 141 4994bde9fe8b1660
+1AB3 layout 1 Starry Night 3: 141 4994bde9fe8b1660
+1AB3 layout 1 Starry Night 4: 141 74afb26e3e283032
+1AB3 layout 1 Starry Night save: 282 aab380f78fdb8eb5
+1AB3 layout 1 Quicksand 0: 282 d438333a21eecbff
+1AB3 layout 1 Quicksand 1: 282 3037215968802ecb
+1AB3 layout 1 Quicksand 2: 282 25c5a6871c3ca625
+1AB3 layout 1 Quicksand 3: 282 d0e138cf4bf666f1
+1AB3 layout 1 Quicksand 4: 282 d497cd15d378be88
+1AB3 layout 1 Quicksand save: 423 c985e825698a8c8f
+1AB3 layout 1 Current 0: 141 6b60f08fcaf25aba
+1AB3 layout 1 Current 1: 141 6b60f08fcaf25aba
+1AB3 layout 1 Current 2: 141 6b60f08fcaf25aba
+1AB3 layout 1 Current 3: 141 6b60f08fcaf25aba
+1AB3 layout 1 Current 4: 141 c668384cbd500f0c
+1AB3 layout 1 Current save: 282 f07467fb8e67a973
+1AB3 layout 1 Rain Drop 0: 141 1de2e9f5f569fc19
+1AB3 layout 1 Rain Drop 1: 141 1de2e9f5f569fc19
+1AB3 layout 1 Rain Drop 2: 141 1de2e9f5f569fc19
+1AB3 layout 1 Rain Drop 3: 141 1de2e9f5f569fc19
+1AB3 layout 1 Rain Drop 4: 141 bc0361d592b6e0b7
+1AB3 layout 1 Rain Drop save: 282 334611aa124b453a
+1AB3 layout 1 close: 0 cbf29ce484222325
+1AB3 layout 2 detect 00.00.02 SERIAL 108: 282 41671e3b301fbf82
+1AB3 layout 2 LEDs: 1128 7e1c0aee70f49821
+1AB3 layout 2 zone: 1128 7e1c0aee70f49821
+1AB3 layout 2 single: 141 f66bda7706a100f5
+1AB3 layout 2 Direct 0: 0 cbf29ce484222325
+1AB3 layout 2 Direct 1: 0 cbf29ce484222325
+1AB3 layout 2 Direct 2: 0 cbf29ce484222325
+1AB3 layout 2 Direct 3: 0 cbf29ce484222325
+1AB3 layout 2 Direct save: 141 1eacc21716ea65dc
+1AB3 layout 2 Static 0: 141 91d55e9e8fa74429
+1AB3 layout 2 Static 1: 141 91d55e9e8fa74429
+1AB3 layout 2 Static 2: 141 91d55e9e8fa74429
+1AB3 layout 2 Static 3: 141 91d55e9e8fa74429
+1AB3 layout 2 Static save: 282 10b94ab1e361bd80
+1AB3 layout 2 Breathing 0: 141 26b815c41aa94ec1
+1AB3 layout 2 Breathing 1: 141 26b815c41aa94ec1
+1AB3 layout 2 Breathing 2: 141 26b815c41aa94ec1
+1AB3 layout 2 Breathing 3: 141 26b815c41aa94ec1
+1AB3 layout 2 Breathing 4: 141 2f57235a5892a91f
+1AB3 layout 2 Breathing save: 282 0df1621ddf3b6e82
+1AB3 layout 2 Spectrum Cycle 0: 141 c3f1db1f841b6752
+1AB3 layout 2 Spectrum Cycle 1: 141 c3f1db1f841b6752
+1AB3 layout 2 Spectrum Cycle 2: 141 c3f1db1f841b6752
+1AB3 layout 2 Spectrum Cycle 3: 141 c3f1db1f841b6752
+1AB3 layout 2 Spectrum Cycle save: 282 5ba0540ce8409115
+1AB3 layout 2 Rainbow Wave 0: 423 6c8128b29ab5456b
+1AB3 layout 2 Rainbow Wave 1: 423 04f0b02e9ac8d2c7
+1AB3 layout 2 Rainbow Wave 2: 423 c68b04487fd0fc85
+1AB3 layout 2 Rainbow Wave 3: 423 285f8a8de27b2071
+1AB3 layout 2 Rainbow Wave save: 564 a2a017b4ff724bc8
+1AB3 layout 2 Reactive 0: 141 b01de1c88508a1d3
+1AB3 layout 2 Reactive 1: 141 b01de1c88508a1d3
+1AB3 layout 2 Reactive 2: 141 b01de1c88508a1d3
+1AB3 layout 2 Reactive 3: 141 b01de1c88508a1d3
+1AB3 layout 2 Reactive 4: 141 d92cdb3574ef7111
+1AB3 layout 2 Reactive save: 282 7a59990411173c28
+1AB3 layout 2 Ripple 0: 423 3cc3658bce8f0b42
+1AB3 layout 2 Ripple 1: 423 3cc3658bce8f0b42
+1AB3 layout 2 Ripple 2: 423 3cc3658bce8f0b42
+1AB3 layout 2 Ripple 3: 423 3cc3658bce8f0b42
+1AB3 layout 2 Ripple 4: 423 d0e0ca799a7c982d
+1AB3 layout 2 Ripple save: 564 9f96c046d8a37c04
+1AB3 layout 2 Starry Night 0: 141 4994bde9fe8b1660
+1AB3 layout 2 Starry Night 1: 141 4994bde9fe8b1660
+1AB3 layout 2 Starry Night 2: 141 4994bde9fe8b1660
+1AB3 layout 2 Starry Night 3: 141 4994bde9fe8b1660
+1AB3 layout 2 Starry Night 4: 141 74afb26e3e283032
+1AB3 layout 2 Starry Night save: 282 aab380f78fdb8eb5
+1AB3 layout 2 Quicksand 0: 282 d438333a21eecbff
+1AB3 layout 2 Quicksand 1: 282 3037215968802ecb
+1AB3 layout 2 Quicksand 2: 282 25c5a6871c3ca625
+1AB3 layout 2 Quicksand 3: 282 d0e138cf4bf666f1
+1AB3 layout 2 Quicksand 4: 282 d497cd15d378be88
+1AB3 layout 2 Quicksand save: 423 c985e825698a8c8f
+1AB3 layout 2 Current 0: 141 6b60f08fcaf25aba
+1AB3 layout 2 Current 1: 141 6b60f08fcaf25aba
+1AB3 layout 2 Current 2: 141 6b60f08fcaf25aba
+1AB3 layout 2 Current 3: 141 6b60f08fcaf25aba
+1AB3 layout 2 Current 4: 141 c668384cbd500f0c
+1AB3 layout 2 Current save: 282 f07467fb8e67a973
+1AB3 layout 2 Rain Drop 0: 141 1de2e9f5f569fc19
+1AB3 layout 2 Rain Drop 1: 141 1de2e9f5f569fc19
+1AB3 layout 2 Rain Drop 2: 141 1de2e9f5f569fc19
+1AB3 layout 2 Rain Drop 3: 141 1de2e9f5f569fc19
+1AB3 layout 2 Rain Drop 4: 141 bc0361d592b6e0b7
+1AB3 layout 2 Rain Drop save: 282 334611aa124b453a
+1AB3 layout 2 close: 0 cbf29ce484222325
+1AB5 layout 1 detect 00.00.02 SERIAL 107: 282 41671e3b301fbf82
+1AB5 layout 1 LEDs: 1128 7162fb3b616c605f
+1AB5 layout 1 zone: 1128 7162fb3b616c605f
+1AB5 layout 1 single: 141 f66bda7706a100f5
+1AB5 layout 1 Direct 0: 0 cbf29ce484222325
+1AB5 layout 1 Direct 1: 0 cbf29ce484222325
+1AB5 layout 1 Direct 2: 0 cbf29ce484222325
+1AB5 layout 1 Direct 3: 0 cbf29ce484222325
+1AB5 layout 1 Direct save: 141 1eacc21716ea65dc
+1AB5 layout 1 Static 0: 141 91d55e9e8fa74429
+1AB5 layout 1 Static 1: 141 91d55e9e8fa74429
+1AB5 layout 1 Static 2: 141 91d55e9e8fa74429
+1AB5 layout 1 Static 3: 141 91d55e9e8fa74429
+1AB5 layout 1 Static save: 282 10b94ab1e361bd80
+1AB5 layout 1 Breathing 0: 141 26b815c41aa94ec1
+1AB5 layout 1 Breathing 1: 141 26b815c41aa94ec1
+1AB5 layout 1 Breathing 2: 141 26b815c41aa94ec1
+1AB5 layout 1 Breathing 3: 141 26b815c41aa94ec1
+1AB5 layout 1 Breathing 4: 141 2f57235a5892a91f
+1AB5 layout 1 Breathing save: 282 0df1621ddf3b6e82
+1AB5 layout 1 Spectrum Cycle 0: 141 c3f1db1f841b6752
+1AB5 layout 1 Spectrum Cycle 1: 141 c3f1db1f841b6752
+1AB5 layout 1 Spectrum Cycle 2: 141 c3f1db1f841b6752
+1AB5 layout 1 Spectrum Cycle 3: 141 c3f1db1f841b6752
+1AB5 layout 1 Spectrum Cycle save: 282 5ba0540ce8409115
+1AB5 layout 1 Rainbow Wave 0: 423 6c8128b29ab5456b
+1AB5 layout 1 Rainbow Wave 1: 423 04f0b02e9ac8d2c7
+1AB5 layout 1 Rainbow Wave 2: 423 c68b04487fd0fc85
+1AB5 layout 1 Rainbow Wave 3: 423 285f8a8de27b2071
+1AB5 layout 1 Rainbow Wave save: 564 a2a017b4ff724bc8
+1AB5 layout 1 Reactive 0: 141 b01de1c88508a1d3
+1AB5 layout 1 Reactive 1: 141 b01de1c88508a1d3
+1AB5 layout 1 Reactive 2: 141 b01de1c88508a1d3
+1AB5 layout 1 Reactive 3: 141 b01de1c88508a1d3
+1AB5 layout 1 Reactive 4: 141 d92cdb3574ef7111
+1AB5 layout 1 Reactive save: 282 7a59990411173c28
+1AB5 layout 1 Ripple 0: 423 3cc3658bce8f0b42
+1AB5 layout 1 Ripple 1: 423 3cc3658bce8f0b42
+1AB5 layout 1 Ripple 2: 423 3cc3658bce8f0b42
+1AB5 layout 1 Ripple 3: 423 3cc3658bce8f0b42
+1AB5 layout 1 Ripple 4: 423 d0e0ca799a7c982d
+1AB5 layout 1 Ripple save: 564 9f96c046d8a37c04
+1AB5 layout 1 Starry Night 0: 141 4994bde9fe8b1660
+1AB5 layout 1 Starry Night 1: 141 4994bde9fe8b1660
+1AB5 layout 1 Starry Night 2: 141 4994bde9fe8b1660
+1AB5 layout 1 Starry Night 3: 141 4994bde9fe8b1660
+1AB5 layout 1 Starry Night 4: 141 74afb26e3e283032
+1AB5 layout 1 Starry Night save: 282 aab380f78fdb8eb5
+1AB5 layout 1 Quicksand 0: 282 d438333a21eecbff
+1AB5 layout 1 Quicksand 1: 282 3037215968802ecb
+1AB5 layout 1 Quicksand 2: 282 25c5a6871c3ca625
+1AB5 layout 1 Quicksand 3: 282 d0e138cf4bf666f1
+1AB5 layout 1 Quicksand 4: 282 d497cd15d378be88
+1AB5 layout 1 Quicksand save: 423 c985e825698a8c8f
+1AB5 layout 1 Current 0: 141 6b60f08fcaf25aba
+1AB5 layout 1 Current 1: 141 6b60f08fcaf25aba
+1AB5 layout 1 Current 2: 141 6b60f08fcaf25aba
+1AB5 layout 1 Current 3: 141 6b60f08fcaf25aba
+1AB5 layout 1 Current 4: 141 c668384cbd500f0c
+1AB5 layout 1 Current save: 282 f07467fb8e67a973
+1AB5 layout 1 Rain Drop 0: 141 1de2e9f5f569fc19
+1AB5 layout 1 Rain Drop 1: 141 1de2e9f5f569fc19
+1AB5 layout 1 Rain Drop 2: 141 1de2e9f5f569fc19
+1AB5 layout 1 Rain Drop 3: 141 1de2e9f5f569fc19
+1AB5 layout 1 Rain Drop 4: 141 bc0361d592b6e0b7
+1AB5 layout 1 Rain Drop save: 282 334611aa124b453a
+1AB5 layout 1 close: 0 cbf29ce484222325
+1AB5 layout 2 detect 00.00.02 SERIAL 108: 282 41671e3b301fbf82
+1AB5 layout 2 LEDs: 1128 7e1c0aee70f49821
+1AB5 layout 2 zone: 1128 7e1c0aee70f49821
+1AB5 layout 2 single: 141 f66bda7706a100f5
+1AB5 layout 2 Direct 0: 0 cbf29ce484222325
+1AB5 layout 2 Direct 1: 0 cbf29ce484222325
+1AB5 layout 2 Direct 2: 0 cbf29ce484222325
+1AB5 layout 2 Direct 3: 0 cbf29ce484222325
+1AB5 layout 2 Direct save: 141 1eacc21716ea65dc
+1AB5 layout 2 Static 0: 141 91d55e9e8fa74429
+1AB5 layout 2 Static 1: 141 91d55e9e8fa74429
+1AB5 layout 2 Static 2: 141 91d55e9e8fa74429
+1AB5 layout 2 Static 3: 141 91d55e9e8fa74429
+1AB5 layout 2 Static save: 282 10b94ab1e361bd80
+1AB5 layout 2 Breathing 0: 141 26b815c41aa94ec1
+1AB5 layout 2 Breathing 1: 141 26b815c41aa94ec1
+1AB5 layout 2 Breathing 2: 141 26b815c41aa94ec1
+1AB5 layout 2 Breathing 3: 141 26b815c41aa94ec1
+1AB5 layout 2 Breathing 4: 141 2f57235a5892a91f
+1AB5 layout 2 Breathing save: 282 0df1621ddf3b6e82
+1AB5 layout 2 Spectrum Cycle 0: 141 c3f1db1f841b6752
+1AB5 layout 2 Spectrum Cycle 1: 141 c3f1db1f841b6752
+1AB5 layout 2 Spectrum Cycle 2: 141 c3f1db1f841b6752
+1AB5 layout 2 Spectrum Cycle 3: 141 c3f1db1f841b6752
+1AB5 layout 2 Spectrum Cycle save: 282 5ba0540ce8409115
+1AB5 layout 2 Rainbow Wave 0: 423 6c8128b29ab5456b
+1AB5 layout 2 Rainbow Wave 1: 423 04f0b02e9ac8d2c7
+1AB5 layout 2 Rainbow Wave 2: 423 c68b04487fd0fc85
+1AB5 layout 2 Rainbow Wave 3: 423 285f8a8de27b2071
+1AB5 layout 2 Rainbow Wave save: 564 a2a017b4ff724bc8
+1AB5 layout 2 Reactive 0: 141 b01de1c88508a1d3
+1AB5 layout 2 Reactive 1: 141 b01de1c88508a1d3
+1AB5 layout 2 Reactive 2: 141 b01de1c88508a1d3
+1AB5 layout 2 Reactive 3: 141 b01de1c88508a1d3
+1AB5 layout 2 Reactive 4: 141 d92cdb3574ef7111
+1AB5 layout 2 Reactive save: 282 7a59990411173c28
+1AB5 layout 2 Ripple 0: 423 3cc3658bce8f0b42
+1AB5 layout 2 Ripple 1: 423 3cc3658bce8f0b42
+1AB5 layout 2 Ripple 2: 423 3cc3658bce8f0b42
+1AB5 layout 2 Ripple 3: 423 3cc3658bce8f0b42
+1AB5 layout 2 Ripple 4: 423 d0e0ca799a7c982d
+1AB5 layout 2 Ripple save: 564 9f96c046d8a37c04
+1AB5 layout 2 Starry Night 0: 141 4994bde9fe8b1660
+1AB5 layout 2 Starry Night 1: 141 4994bde9fe8b1660
+1AB5 layout 2 Starry Night 2: 141 4994bde9fe8b1660
+1AB5 layout 2 Starry Night 3: 141 4994bde9fe8b1660
+1AB5 layout 2 Starry Night 4: 141 74afb26e3e283032
+1AB5 layout 2 Starry Night save: 282 aab380f78fdb8eb5
+1AB5 layout 2 Quicksand 0: 282 d438333a21eecbff
+1AB5 layout 2 Quicksand 1: 282 3037215968802ecb
+1AB5 layout 2 Quicksand 2: 282 25c5a6871c3ca625
+1AB5 layout 2 Quicksand 3: 282 d0e138cf4bf666f1
+1AB5 layout 2 Quicksand 4: 282 d497cd15d378be88
+1AB5 layout 2 Quicksand save: 423 c985e825698a8c8f
+1AB5 layout 2 Current 0: 141 6b60f08fcaf25aba
+1AB5 layout 2 Current 1: 141 6b60f08fcaf25aba
+1AB5 layout 2 Current 2: 141 6b60f08fcaf25aba
+1AB5 layout 2 Current 3: 141 6b60f08fcaf25aba
+1AB5 layout 2 Current 4: 141 c668384cbd500f0c
+1AB5 layout 2 Current save: 282 f07467fb8e67a973
+1AB5 layout 2 Rain Drop 0: 141 1de2e9f5f569fc19
+1AB5 layout 2 Rain Drop 1: 141 1de2e9f5f569fc19
+1AB5 layout 2 Rain Drop 2: 141 1de2e9f5f569fc19
+1AB5 layout 2 Rain Drop 3: 141 1de2e9f5f569fc19
+1AB5 layout 2 Rain Drop 4: 141 bc0361d592b6e0b7
+1AB5 layout 2 Rain Drop save: 282 334611aa124b453a
+1AB5 layout 2 close: 0 cbf29ce484222325
+1AAE layout 1 detect 00.00.02 SERIAL 101: 282 41671e3b301fbf82
+1AAE layout 1 LEDs: 987 7eb1addcafd93316
+1AAE layout 1 zone: 987 7eb1addcafd93316
+1AAE layout 1 single: 141 f66bda7706a100f5
+1AAE layout 1 Direct 0: 0 cbf29ce484222325
+1AAE layout 1 Direct 1: 0 cbf29ce484222325
+1AAE layout 1 Direct 2: 0 cbf29ce484222325
+1AAE layout 1 Direct 3: 0 cbf29ce484222325
+1AAE layout 1 Direct save: 141 1eacc21716ea65dc
+1AAE layout 1 Static 0: 141 91d55e9e8fa74429
+1AAE layout 1 Static 1: 141 91d55e9e8fa74429
+1AAE layout 1 Static 2: 141 91d55e9e8fa74429
+1AAE layout 1 Static 3: 141 91d55e9e8fa74429
+1AAE layout 1 Static save: 282 10b94ab1e361bd80
+1AAE layout 1 Breathing 0: 141 26b815c41aa94ec1
+1AAE layout 1 Breathing 1: 141 26b815c41aa94ec1
+1AAE layout 1 Breathing 2: 141 26b815c41aa94ec1
+1AAE layout 1 Breathing 3: 141 26b815c41aa94ec1
+1AAE layout 1 Breathing 4: 141 2f57235a5892a91f
+1AAE layout 1 Breathing save: 282 0df1621ddf3b6e82
+1AAE layout 1 Spectrum Cycle 0: 141 c3f1db1f841b6752
+1AAE layout 1 Spectrum Cycle 1: 141 c3f1db1f841b6752
+1AAE layout 1 Spectrum Cycle 2: 141 c3f1db1f841b6752
+1AAE layout 1 Spectrum Cycle 3: 141 c3f1db1f841b6752
+1AAE layout 1 Spectrum Cycle save: 282 5ba0540ce8409115
+1AAE layout 1 Rainbow Wave 0: 423 6c8128b29ab5456b
+1AAE layout 1 Rainbow Wave 1: 423 04f0b02e9ac8d2c7
+1AAE layout 1 Rainbow Wave 2: 423 c68b04487fd0fc85
+1AAE layout 1 Rainbow Wave 3: 423 285f8a8de27b2071
+1AAE layout 1 Rainbow Wave save: 564 a2a017b4ff724bc8
+1AAE layout 1 Reactive 0: 141 b01de1c88508a1d3
+1AAE layout 1 Reactive 1: 141 b01de1c88508a1d3
+1AAE layout 1 Reactive 2: 141 b01de1c88508a1d3
+1AAE layout 1 Reactive 3: 141 b01de1c88508a1d3
+1AAE layout 1 Reactive 4: 141 d92cdb3574ef7111
+1AAE layout 1 Reactive save: 282 7a59990411173c28
+1AAE layout 1 Ripple 0: 423 3cc3658bce8f0b42
+1AAE layout 1 Ripple 1: 423 3cc3658bce8f0b42
+1AAE layout 1 Ripple 2: 423 3cc3658bce8f0b42
+1AAE layout 1 Ripple 3: 423 3cc3658bce8f0b42
+1AAE layout 1 Ripple 4: 423 d0e0ca799a7c982d
+1AAE layout 1 Ripple save: 564 9f96c046d8a37c04
+1AAE layout 1 Starry Night 0: 141 4994bde9fe8b1660
+1AAE layout 1 Starry Night 1: 141 4994bde9fe8b1660
+1AAE layout 1 Starry Night 2: 141 4994bde9fe8b1660
+1AAE layout 1 Starry Night 3: 141 4994bde9fe8b1660
+1AAE layout 1 Starry Night 4: 141 74afb26e3e283032
+1AAE layout 1 Starry Night save: 282 aab380f78fdb8eb5
+1AAE layout 1 Quicksand 0: 282 d438333a21eecbff
+1AAE layout 1 Quicksand 1: 282 3037215968802ecb
+1AAE layout 1 Quicksand 2: 282 25c5a6871c3ca625
+1AAE layout 1 Quicksand 3: 282 d0e138cf4bf666f1
+1AAE layout 1 Quicksand 4: 282 d497cd15d378be88
+1AAE layout 1 Quicksand save: 423 c985e825698a8c8f
+1AAE layout 1 Current 0: 141 6b60f08fcaf25aba
+1AAE layout 1 Current 1: 141 6b60f08fcaf25aba
+1AAE layout 1 Current 2: 141 6b60f08fcaf25aba
+1AAE layout 1 Current 3: 141 6b60f08fcaf25aba
+1AAE layout 1 Current 4: 141 c668384cbd500f0c
+1AAE layout 1 Current save: 282 f07467fb8e67a973
+1AAE layout 1 Rain Drop 0: 141 1de2e9f5f569fc19
+1AAE layout 1 Rain Drop 1: 141 1de2e9f5f569fc19
+1AAE layout 1 Rain Drop 2: 141 1de2e9f5f569fc19
+1AAE layout 1 Rain Drop 3: 141 1de2e9f5f569fc19
+1AAE layout 1 Rain Drop 4: 141 bc0361d592b6e0b7
+1AAE layout 1 Rain Drop save: 282 334611aa124b453a
+1AAE layout 1 close: 0 cbf29ce484222325
+1AAE layout 2 detect 00.00.02 SERIAL 102: 282 41671e3b301fbf82
+1AAE layout 2 LEDs: 987 55ca7af78ff2b722
+1AAE layout 2 zone: 987 55ca7af78ff2b722
+1AAE layout 2 single: 141 f66bda7706a100f5
+1AAE layout 2 Direct 0: 0 cbf29ce484222325
+1AAE layout 2 Direct 1: 0 cbf29ce484222325
+1AAE layout 2 Direct 2: 0 cbf29ce484222325
+1AAE layout 2 Direct 3: 0 cbf29ce484222325
+1AAE layout 2 Direct save: 141 1eacc21716ea65dc
+1AAE layout 2 Static 0: 141 91d55e9e8fa74429
+1AAE layout 2 Static 1: 141 91d55e9e8fa74429
+1AAE layout 2 Static 2: 141 91d55e9e8fa74429
+1AAE layout 2 Static 3: 141 91d55e9e8fa74429
+1AAE layout 2 Static save: 282 10b94ab1e361bd80
+1AAE layout 2 Breathing 0: 141 26b815c41aa94ec1
+1AAE layout 2 Breathing 1: 141 26b815c41aa94ec1
+1AAE layout 2 Breathing 2: 141 26b815c41aa94ec1
+1AAE layout 2 Breathing 3: 141 26b815c41aa94ec1
+1AAE layout 2 Breathing 4: 141 2f57235a5892a91f
+1AAE layout 2 Breathing save: 282 0df1621ddf3b6e82
+1AAE layout 2 Spectrum Cycle 0: 141 c3f1db1f841b6752
+1AAE layout 2 Spectrum Cycle 1: 141 c3f1db1f841b6752
+1AAE layout 2 Spectrum Cycle 2: 141 c3f1db1f841b6752
+1AAE layout 2 Spectrum Cycle 3: 141 c3f1db1f841b6752
+1AAE layout 2 Spectrum Cycle save: 282 5ba0540ce8409115
+1AAE layout 2 Rainbow Wave 0: 423 6c8128b29ab5456b
+1AAE layout 2 Rainbow Wave 1: 423 04f0b02e9ac8d2c7
+1AAE layout 2 Rainbow Wave 2: 423 c68b04487fd0fc85
+1AAE layout 2 Rainbow Wave 3: 423 285f8a8de27b2071
+1AAE layout 2 Rainbow Wave save: 564 a2a017b4ff724bc8
+1AAE layout 2 Reactive 0: 141 b01de1c88508a1d3
+1AAE layout 2 Reactive 1: 141 b01de1c88508a1d3
+1AAE layout 2 Reactive 2: 141 b01de1c88508a1d3
+1AAE layout 2 Reactive 3: 141 b01de1c88508a1d3
+1AAE layout 2 Reactive 4: 141 d92cdb3574ef7111
+1AAE layout 2 Reactive save: 282 7a59990411173c28
+1AAE layout 2 Ripple 0: 423 3cc3658bce8f0b42
+1AAE layout 2 Ripple 1: 423 3cc3658bce8f0b42
+1AAE layout 2 Ripple 2: 423 3cc3658bce8f0b42
+1AAE layout 2 Ripple 3: 423 3cc3658bce8f0b42
+1AAE layout 2 Ripple 4: 423 d0e0ca799a7c982d
+1AAE layout 2 Ripple save: 564 9f96c046d8a37c04
+1AAE layout 2 Starry Night 0: 141 4994bde9fe8b1660
+1AAE layout 2 Starry Night 1: 141 4994bde9fe8b1660
+1AAE layout 2 Starry Night 2: 141 4994bde9fe8b1660
+1AAE layout 2 Starry Night 3: 141 4994bde9fe8b1660
+1AAE layout 2 Starry Night 4: 141 74afb26e3e283032
+1AAE layout 2 Starry Night save: 282 aab380f78fdb8eb5
+1AAE layout 2 Quicksand 0: 282 d438333a21eecbff
+1AAE layout 2 Quicksand 1: 282 3037215968802ecb
+1AAE layout 2 Quicksand 2: 282 25c5a6871c3ca625
+1AAE layout 2 Quicksand 3: 282 d0e138cf4bf666f1
+1AAE layout 2 Quicksand 4: 282 d497cd15d378be88
+1AAE layout 2 Quicksand save: 423 c985e825698a8c8f
+1AAE layout 2 Current 0: 141 6b60f08fcaf25aba
+1AAE layout 2 Current 1: 141 6b60f08fcaf25aba
+1AAE layout 2 Current 2: 141 6b60f08fcaf25aba
+1AAE layout 2 Current 3: 141 6b60f08fcaf25aba
+1AAE layout 2 Current 4: 141 c668384cbd500f0c
+1AAE layout 2 Current save: 282 f07467fb8e67a973
+1AAE layout 2 Rain Drop 0: 141 1de2e9f5f569fc19
+1AAE layout 2 Rain Drop 1: 141 1de2e9f5f569fc19
+1AAE layout 2 Rain Drop 2: 141 1de2e9f5f569fc19
+1AAE layout 2 Rain Drop 3: 141 1de2e9f5f569fc19
+1AAE layout 2 Rain Drop 4: 141 bc0361d592b6e0b7
+1AAE layout 2 Rain Drop save: 282 334611aa124b453a
+1AAE layout 2 close: 0 cbf29ce484222325
+1B78 layout 1 detect 00.00.02 SERIAL 0: 282 41671e3b301fbf82
+1B78 layout 1 LEDs: 0 cbf29ce484222325
+1B78 layout 1 zone: 0 cbf29ce484222325
+1B78 layout 1 single: 0 cbf29ce484222325
+1B78 layout 1 Direct 0: 0 cbf29ce484222325
+1B78 layout 1 Direct 1: 0 cbf29ce484222325
+1B78 layout 1 Direct 2: 0 cbf29ce484222325
+1B78 layout 1 Direct 3: 0 cbf29ce484222325
+1B78 layout 1 Direct save: 141 1eacc21716ea65dc
+1B78 layout 1 Static 0: 141 91d55e9e8fa74429
+1B78 layout 1 Static 1: 141 91d55e9e8fa74429
+1B78 layout 1 Static 2: 141 91d55e9e8fa74429
+1B78 layout 1 Static 3: 141 91d55e9e8fa74429
+1B78 layout 1 Static save: 282 10b94ab1e361bd80
+1B78 layout 1 Breathing 0: 141 26b815c41aa94ec1
+1B78 layout 1 Breathing 1: 141 26b815c41aa94ec1
+1B78 layout 1 Breathing 2: 141 26b815c41aa94ec1
+1B78 layout 1 Breathing 3: 141 26b815c41aa94ec1
+1B78 layout 1 Breathing 4: 141 2f57235a5892a91f
+1B78 layout 1 Breathing save: 282 0df1621ddf3b6e82
+1B78 layout 1 Spectrum Cycle 0: 141 c3f1db1f841b6752
+1B78 layout 1 Spectrum Cycle 1: 141 c3f1db1f841b6752
+1B78 layout 1 Spectrum Cycle 2: 141 c3f1db1f841b6752
+1B78 layout 1 Spectrum Cycle 3: 141 c3f1db1f841b6752
+1B78 layout 1 Spectrum Cycle save: 282 5ba0540ce8409115
+1B78 layout 1 Rainbow Wave 0: 423 6c8128b29ab5456b
+1B78 layout 1 Rainbow Wave 1: 423 04f0b02e9ac8d2c7
+1B78 layout 1 Rainbow Wave 2: 423 c68b04487fd0fc85
+1B78 layout 1 Rainbow Wave 3: 423 285f8a8de27b2071
+1B78 layout 1 Rainbow Wave save: 564 a2a017b4ff724bc8
+1B78 layout 1 Reactive 0: 141 b01de1c88508a1d3
+1B78 layout 1 Reactive 1: 141 b01de1c88508a1d3
+1B78 layout 1 Reactive 2: 141 b01de1c88508a1d3
+1B78 layout 1 Reactive 3: 141 b01de1c88508a1d3
+1B78 layout 1 Reactive 4: 141 d92cdb3574ef7111
+1B78 layout 1 Reactive save: 282 7a59990411173c28
+1B78 layout 1 Ripple 0: 423 3cc3658bce8f0b42
+1B78 layout 1 Ripple 1: 423 3cc3658bce8f0b42
+1B78 layout 1 Ripple 2: 423 3cc3658bce8f0b42
+1B78 layout 1 Ripple 3: 423 3cc3658bce8f0b42
+1B78 layout 1 Ripple 4: 423 d0e0ca799a7c982d
+1B78 layout 1 Ripple save: 564 9f96c046d8a37c04
+1B78 layout 1 Starry Night 0: 141 4994bde9fe8b1660
+1B78 layout 1 Starry Night 1: 141 4994bde9fe8b1660
+1B78 layout 1 Starry Night 2: 141 4994bde9fe8b1660
+1B78 layout 1 Starry Night 3: 141 4994bde9fe8b1660
+1B78 layout 1 Starry Night 4: 141 74afb26e3e283032
+1B78 layout 1 Starry Night save: 282 aab380f78fdb8eb5
+1B78 layout 1 Quicksand 0: 282 d438333a21eecbff
+1B78 layout 1 Quicksand 1: 282 3037215968802ecb
+1B78 layout 1 Quicksand 2: 282 25c5a6871c3ca625
+1B78 layout 1 Quicksand 3: 282 d0e138cf4bf666f1
+1B78 layout 1 Quicksand 4: 282 d497cd15d378be88
+1B78 layout 1 Quicksand save: 423 c985e825698a8c8f
+1B78 layout 1 Current 0: 141 6b60f08fcaf25aba
+1B78 layout 1 Current 1: 141 6b60f08fcaf25aba
+1B78 layout 1 Current 2: 141 6b60f08fcaf25aba
+1B78 layout 1 Current 3: 141 6b60f08fcaf25aba
+1B78 layout 1 Current 4: 141 c668384cbd500f0c
+1B78 layout 1 Current save: 282 f07467fb8e67a973
+1B78 layout 1 Rain Drop 0: 141 1de2e9f5f569fc19
+1B78 layout 1 Rain Drop 1: 141 1de2e9f5f569fc19
+1B78 layout 1 Rain Drop 2: 141 1de2e9f5f569fc19
+1B78 layout 1 Rain Drop 3: 141 1de2e9f5f569fc19
+1B78 layout 1 Rain Drop 4: 141 bc0361d592b6e0b7
+1B78 layout 1 Rain Drop save: 282 334611aa124b453a
+1B78 layout 1 close: 0 cbf29ce484222325
+1B78 layout 2 detect 00.00.02 SERIAL 104: 282 41671e3b301fbf82
+1B78 layout 2 LEDs: 987 8b9a4a027141c9b4
+1B78 layout 2 zone: 987 8b9a4a027141c9b4
+1B78 layout 2 single: 141 f66bda7706a100f5
+1B78 layout 2 Direct 0: 0 cbf29ce484222325
+1B78 layout 2 Direct 1: 0 cbf29ce484222325
+1B78 layout 2 Direct 2: 0 cbf29ce484222325
+1B78 layout 2 Direct 3: 0 cbf29ce484222325
+1B78 layout 2 Direct save: 141 1eacc21716ea65dc
+1B78 layout 2 Static 0: 141 91d55e9e8fa74429
+1B78 layout 2 Static 1: 141 91d55e9e8fa74429
+1B78 layout 2 Static 2: 141 91d55e9e8fa74429
+1B78 layout 2 Static 3: 141 91d55e9e8fa74429
+1B78 layout 2 Static save: 282 10b94ab1e361bd80
+1B78 layout 2 Breathing 0: 141 26b815c41aa94ec1
+1B78 layout 2 Breathing 1: 141 26b815c41aa94ec1
+1B78 layout 2 Breathing 2: 141 26b815c41aa94ec1
+1B78 layout 2 Breathing 3: 141 26b815c41aa94ec1
+1B78 layout 2 Breathing 4: 141 2f57235a5892a91f
+1B78 layout 2 Breathing save: 282 0df1621ddf3b6e82
+1B78 layout 2 Spectrum Cycle 0: 141 c3f1db1f841b6752
+1B78 layout 2 Spectrum Cycle 1: 141 c3f1db1f841b6752
+1B78 layout 2 Spectrum Cycle 2: 141 c3f1db1f841b6752
+1B78 layout 2 Spectrum Cycle 3: 141 c3f1db1f841b6752
+1B78 layout 2 Spectrum Cycle save: 282 5ba0540ce8409115
+1B78 layout 2 Rainbow Wave 0: 423 6c8128b29ab5456b
+1B78 layout 2 Rainbow Wave 1: 423 04f0b02e9ac8d2c7
+1B78 layout 2 Rainbow Wave 2: 423 c68b04487fd0fc85
+1B78 layout 2 Rainbow Wave 3: 423 285f8a8de27b2071
+1B78 layout 2 Rainbow Wave save: 564 a2a017b4ff724bc8
+1B78 layout 2 Reactive 0: 141 b01de1c88508a1d3
+1B78 layout 2 Reactive 1: 141 b01de1c88508a1d3
+1B78 layout 2 Reactive 2: 141 b01de1c88508a1d3
+1B78 layout 2 Reactive 3: 141 b01de1c88508a1d3
+1B78 layout 2 Reactive 4: 141 d92cdb3574ef7111
+1B78 layout 2 Reactive save: 282 7a59990411173c28
+1B78 layout 2 Ripple 0: 423 3cc3658bce8f0b42
+1B78 layout 2 Ripple 1: 423 3cc3658bce8f0b42
+1B78 layout 2 Ripple 2: 423 3cc3658bce8f0b42
+1B78 layout 2 Ripple 3: 423 3cc3658bce8f0b42
+1B78 layout 2 Ripple 4: 423 d0e0ca799a7c982d
+1B78 layout 2 Ripple save: 564 9f96c046d8a37c04
+1B78 layout 2 Starry Night 0: 141 4994bde9fe8b1660
+1B78 layout 2 Starry Night 1: 141 4994bde9fe8b1660
+1B78 layout 2 Starry Night 2: 141 4994bde9fe8b1660
+1B78 layout 2 Starry Night 3: 141 4994bde9fe8b1660
+1B78 layout 2 Starry Night 4: 141 74afb26e3e283032
+1B78 layout 2 Starry Night save: 282 aab380f78fdb8eb5
+1B78 layout 2 Quicksand 0: 282 d438333a21eecbff
+1B78 layout 2 Quicksand 1: 282 3037215968802ecb
+1B78 layout 2 Quicksand 2: 282 25c5a6871c3ca625
+1B78 layout 2 Quicksand 3: 282 d0e138cf4bf666f1
+1B78 layout 2 Quicksand 4: 282 d497cd15d378be88
+1B78 layout 2 Quicksand save: 423 c985e825698a8c8f
+1B78 layout 2 Current 0: 141 6b60f08fcaf25aba
+1B78 layout 2 Current 1: 141 6b60f08fcaf25aba
+1B78 layout 2 Current 2: 141 6b60f08fcaf25aba
+1B78 layout 2 Current 3: 141 6b60f08fcaf25aba
+1B78 layout 2 Current 4: 141 c668384cbd500f0c
+1B78 layout 2 Current save: 282 f07467fb8e67a973
+1B78 layout 2 Rain Drop 0: 141 1de2e9f5f569fc19
+1B78 layout 2 Rain Drop 1: 141 1de2e9f5f569fc19
+1B78 layout 2 Rain Drop 2: 141 1de2e9f5f569fc19
+1B78 layout 2 Rain Drop 3: 141 1de2e9f5f569fc19
+1B78 layout 2 Rain Drop 4: 141 bc0361d592b6e0b7
+1B78 layout 2 Rain Drop save: 282 334611aa124b453a
+1B78 layout 2 close: 0 cbf29ce484222325
+1945 layout 1 detect 00.00.00 SERIAL 5: 282 41671e3b301fbf82
+1945 layout 1 LEDs: 141 686566f5df613b35
+1945 layout 1 zone: 141 686566f5df613b35
+1945 layout 1 single: 141 686566f5df613b35
+1945 layout 1 Direct 0: 0 cbf29ce484222325
+1945 layout 1 Direct 1: 0 cbf29ce484222325
+1945 layout 1 Direct 2: 0 cbf29ce484222325
+1945 layout 1 Direct 3: 0 cbf29ce484222325
+1945 layout 1 Direct save: 141 1eacc21716ea65dc
+1945 layout 1 Static 0: 141 f77ff971b1148df3
+1945 layout 1 Static 1: 141 f77ff971b1148df3
+1945 layout 1 Static 2: 141 f77ff971b1148df3
+1945 layout 1 Static 3: 141 f77ff971b1148df3
+1945 layout 1 Static save: 282 b87c2693b467de96
+1945 layout 1 Breathing 0: 141 abb5e063b6b5ff12
+1945 layout 1 Breathing 1: 141 abb5e063b6b5ff12
+1945 layout 1 Breathing 2: 141 abb5e063b6b5ff12
+1945 layout 1 Breathing 3: 141 abb5e063b6b5ff12
+1945 layout 1 Breathing save: 282 f2ccb6b7c2c176d5
+1945 layout 1 Spectrum Cycle 0: 141 29b2925dc77c1e41
+1945 layout 1 Spectrum Cycle 1: 141 29b2925dc77c1e41
+1945 layout 1 Spectrum Cycle 2: 141 29b2925dc77c1e41
+1945 layout 1 Spectrum Cycle 3: 141 29b2925dc77c1e41
+1945 layout 1 Spectrum Cycle save: 282 0a3be2b5e1ebb818
+1945 layout 1 Rainbow Wave 0: 282 44d711598f555fa3
+1945 layout 1 Rainbow Wave 1: 282 a2c68229e7a0408b
+1945 layout 1 Rainbow Wave 2: 282 628729a87af4c0ab
+1945 layout 1 Rainbow Wave 3: 282 5aa50ec1a753c773
+1945 layout 1 Rainbow Wave save: 423 1ff19f22ed47ab16
+1945 layout 1 close: 0 cbf29ce484222325
+1945 layout 2 detect 00.00.00 SERIAL 5: 282 41671e3b301fbf82
+1945 layout 2 LEDs: 141 686566f5df613b35
+1945 layout 2 zone: 141 686566f5df613b35
+1945 layout 2 single: 141 686566f5df613b35
+1945 layout 2 Direct 0: 0 cbf29ce484222325
+1945 layout 2 Direct 1: 0 cbf29ce484222325
+1945 layout 2 Direct 2: 0 cbf29ce484222325
+1945 layout 2 Direct 3: 0 cbf29ce484222325
+1945 layout 2 Direct save: 141 1eacc21716ea65dc
+1945 layout 2 Static 0: 141 f77ff971b1148df3
+1945 layout 2 Static 1: 141 f77ff971b1148df3
+1945 layout 2 Static 2: 141 f77ff971b1148df3
+1945 layout 2 Static 3: 141 f77ff971b1148df3
+1945 layout 2 Static save: 282 b87c2693b467de96
+1945 layout 2 Breathing 0: 141 abb5e063b6b5ff12
+1945 layout 2 Breathing 1: 141 abb5e063b6b5ff12
+1945 layout 2 Breathing 2: 141 abb5e063b6b5ff12
+1945 layout 2 Breathing 3: 141 abb5e063b6b5ff12
+1945 layout 2 Breathing save: 282 f2ccb6b7c2c176d5
+1945 layout 2 Spectrum Cycle 0: 141 29b2925dc77c1e41
+1945 layout 2 Spectrum Cycle 1: 141 29b2925dc77c1e41
+1945 layout 2 Spectrum Cycle 2: 141 29b2925dc77c1e41
+1945 layout 2 Spectrum Cycle 3: 141 29b2925dc77c1e41
+1945 layout 2 Spectrum Cycle save: 282 0a3be2b5e1ebb818
+1945 layout 2 Rainbow Wave 0: 282 44d711598f555fa3
+1945 layout 2 Rainbow Wave 1: 282 a2c68229e7a0408b
+1945 layout 2 Rainbow Wave 2: 282 628729a87af4c0ab
+1945 layout 2 Rainbow Wave 3: 282 5aa50ec1a753c773
+1945 layout 2 Rainbow Wave save: 423 1ff19f22ed47ab16
+1945 layout 2 close: 0 cbf29ce484222325
+194B layout 1 detect 00.00.02 SERIAL 104: 282 41671e3b301fbf82
+194B layout 1 LEDs: 987 2fce782d40b91e2a
+194B layout 1 zone: 987 2fce782d40b91e2a
+194B layout 1 single: 141 f66bda7706a100f5
+194B layout 1 Direct 0: 0 cbf29ce484222325
+194B layout 1 Direct 1: 0 cbf29ce484222325
+194B layout 1 Direct 2: 0 cbf29ce484222325
+194B layout 1 Direct 3: 0 cbf29ce484222325
+194B layout 1 Direct save: 141 1eacc21716ea65dc
+194B layout 1 Static 0: 141 91d55e9e8fa74429
+194B layout 1 Static 1: 141 91d55e9e8fa74429
+194B layout 1 Static 2: 141 91d55e9e8fa74429
+194B layout 1 Static 3: 141 91d55e9e8fa74429
+194B layout 1 Static save: 282 10b94ab1e361bd80
+194B layout 1 Breathing 0: 141 d3e0151b832cdad7
+194B layout 1 Breathing 1: 141 d3e0151b832cdad7
+194B layout 1 Breathing 2: 141 d3e0151b832cdad7
+194B layout 1 Breathing 3: 141 d3e0151b832cdad7
+194B layout 1 Breathing 4: 141 27b254f8017f1605
+194B layout 1 Breathing save: 282 4dd00e7d5206d57c
+194B layout 1 Spectrum Cycle 0: 141 90cae037837720f4
+194B layout 1 Spectrum Cycle 1: 141 90cae037837720f4
+194B layout 1 Spectrum Cycle 2: 141 90cae037837720f4
+194B layout 1 Spectrum Cycle 3: 141 90cae037837720f4
+194B layout 1 Spectrum Cycle save: 282 9fc411cf572a8d1b
+194B layout 1 Rainbow Wave 0: 141 3791570a04eb74d8
+194B layout 1 Rainbow Wave 1: 141 6cb7684f06ad9af4
+194B layout 1 Rainbow Wave 2: 141 cb3454887e4ef87a
+194B layout 1 Rainbow Wave 3: 141 8a3e9c35ca7f8386
+194B layout 1 Rainbow Wave save: 282 6ef40139f27beab9
+194B layout 1 Reactive 0: 141 a2fb2c83ce287cd9
+194B layout 1 Reactive 1: 141 a2fb2c83ce287cd9
+194B layout 1 Reactive 2: 141 a2fb2c83ce287cd9
+194B layout 1 Reactive 3: 141 a2fb2c83ce287cd9
+194B layout 1 Reactive 4: 141 411ba4636b756177
+194B layout 1 Reactive save: 282 dc09ea409bf951fa
+194B layout 1 Ripple 0: 141 5d83e23b360af45b
+194B layout 1 Ripple 1: 141 5d83e23b360af45b
+194B layout 1 Ripple 2: 141 5d83e23b360af45b
+194B layout 1 Ripple 3: 141 5d83e23b360af45b
+194B layout 1 Ripple 4: 141 df8e0d6a4f649ce8
+194B layout 1 Ripple save: 282 27f688a3adf7462f
+194B layout 1 Starry Night 0: 141 43e6d6934e7df21a
+194B layout 1 Starry Night 1: 141 43e6d6934e7df21a
+194B layout 1 Starry Night 2: 141 43e6d6934e7df21a
+194B layout 1 Starry Night 3: 141 43e6d6934e7df21a
+194B layout 1 Starry Night 4: 141 409d9cca0623e06c
+194B layout 1 Starry Night save: 282 8c0d39730ef95c13
+194B layout 1 Quicksand 0: 141 d509b43d47869eea
+194B layout 1 Quicksand 1: 141 eb05f41645d1e66e
+194B layout 1 Quicksand 2: 141 0f2dfe4cb092bdb4
+194B layout 1 Quicksand 3: 141 20303f765f4e3558
+194B layout 1 Quicksand 4: 141 d35e8e4daef22c23
+194B layout 1 Quicksand save: 282 6cd0a948c1bf9c86
+194B layout 1 Current 0: 141 05268b9af0adf88c
+194B layout 1 Current 1: 141 05268b9af0adf88c
+194B layout 1 Current 2: 141 05268b9af0adf88c
+194B layout 1 Current 3: 141 05268b9af0adf88c
+194B layout 1 Current 4: 141 8a5519b63415164e
+194B layout 1 Current save: 282 6931dea39d5488a1
+194B layout 1 Rain Drop 0: 141 349bb2fdee7c4bff
+194B layout 1 Rain Drop 1: 141 349bb2fdee7c4bff
+194B layout 1 Rain Drop 2: 141 349bb2fdee7c4bff
+194B layout 1 Rain Drop 3: 141 349bb2fdee7c4bff
+194B layout 1 Rain Drop 4: 141 897ffa3901fa920d
+194B layout 1 Rain Drop save: 282 1c8205bd4fffb424
+194B layout 1 close: 0 cbf29ce484222325
+194B layout 2 detect 00.00.02 SERIAL 105: 282 41671e3b301fbf82
+194B layout 2 LEDs: 987 c4c3c137af83f2ef
+194B layout 2 zone: 987 c4c3c137af83f2ef
+194B layout 2 single: 141 f66bda7706a100f5
+194B layout 2 Direct 0: 0 cbf29ce484222325
+194B layout 2 Direct 1: 0 cbf29ce484222325
+194B layout 2 Direct 2: 0 cbf29ce484222325
+194B layout 2 Direct 3: 0 cbf29ce484222325
+194B layout 2 Direct save: 141 1eacc21716ea65dc
+194B layout 2 Static 0: 141 91d55e9e8fa74429
+194B layout 2 Static 1: 141 91d55e9e8fa74429
+194B layout 2 Static 2: 141 91d55e9e8fa74429
+194B layout 2 Static 3: 141 91d55e9e8fa74429
+194B layout 2 Static save: 282 10b94ab1e361bd80
+194B layout 2 Breathing 0: 141 d3e0151b832cdad7
+194B layout 2 Breathing 1: 141 d3e0151b832cdad7
+194B layout 2 Breathing 2: 141 d3e0151b832cdad7
+194B layout 2 Breathing 3: 141 d3e0151b832cdad7
+194B layout 2 Breathing 4: 141 27b254f8017f1605
+194B layout 2 Breathing save: 282 4dd00e7d5206d57c
+194B layout 2 Spectrum Cycle 0: 141 90cae037837720f4
+194B layout 2 Spectrum Cycle 1: 141 90cae037837720f4
+194B layout 2 Spectrum Cycle 2: 141 90cae037837720f4
+194B layout 2 Spectrum Cycle 3: 141 90cae037837720f4
+194B layout 2 Spectrum Cycle save: 282 9fc411cf572a8d1b
+194B layout 2 Rainbow Wave 0: 141 3791570a04eb74d8
+194B layout 2 Rainbow Wave 1: 141 6cb7684f06ad9af4
+194B layout 2 Rainbow Wave 2: 141 cb3454887e4ef87a
+194B layout 2 Rainbow Wave 3: 141 8a3e9c35ca7f8386
+194B layout 2 Rainbow Wave save: 282 6ef40139f27beab9
+194B layout 2 Reactive 0: 141 a2fb2c83ce287cd9
+194B layout 2 Reactive 1: 141 a2fb2c83ce287cd9
+194B layout 2 Reactive 2: 141 a2fb2c83ce287cd9
+194B layout 2 Reactive 3: 141 a2fb2c83ce287cd9
+194B layout 2 Reactive 4: 141 411ba4636b756177
+194B layout 2 Reactive save: 282 dc09ea409bf951fa
+194B layout 2 Ripple 0: 141 5d83e23b360af45b
+194B layout 2 Ripple 1: 141 5d83e23b360af45b
+194B layout 2 Ripple 2: 141 5d83e23b360af45b
+194B layout 2 Ripple 3: 141 5d83e23b360af45b
+194B layout 2 Ripple 4: 141 df8e0d6a4f649ce8
+194B layout 2 Ripple save: 282 27f688a3adf7462f
+194B layout 2 Starry Night 0: 141 43e6d6934e7df21a
+194B layout 2 Starry Night 1: 141 43e6d6934e7df21a
+194B layout 2 Starry Night 2: 141 43e6d6934e7df21a
+194B layout 2 Starry Night 3: 141 43e6d6934e7df21a
+194B layout 2 Starry Night 4: 141 409d9cca0623e06c
+194B layout 2 Starry Night save: 282 8c0d39730ef95c13
+194B layout 2 Quicksand 0: 141 d509b43d47869eea
+194B layout 2 Quicksand 1: 141 eb05f41645d1e66e
+194B layout 2 Quicksand 2: 141 0f2dfe4cb092bdb4
+194B layout 2 Quicksand 3: 141 20303f765f4e3558
+194B layout 2 Quicksand 4: 141 d35e8e4daef22c23
+194B layout 2 Quicksand save: 282 6cd0a948c1bf9c86
+194B layout 2 Current 0: 141 05268b9af0adf88c
+194B layout 2 Current 1: 141 05268b9af0adf88c
+194B layout 2 Current 2: 141 05268b9af0adf88c
+194B layout 2 Current 3: 141 05268b9af0adf88c
+194B layout 2 Current 4: 141 8a5519b63415164e
+194B layout 2 Current save: 282 6931dea39d5488a1
+194B layout 2 Rain Drop 0: 141 349bb2fdee7c4bff
+194B layout 2 Rain Drop 1: 141 349bb2fdee7c4bff
+194B layout 2 Rain Drop 2: 141 349bb2fdee7c4bff
+194B layout 2 Rain Drop 3: 141 349bb2fdee7c4bff
+194B layout 2 Rain Drop 4: 141 897ffa3901fa920d
+194B layout 2 Rain Drop save: 282 1c8205bd4fffb424
+194B layout 2 close: 0 cbf29ce484222325
+1B30 layout 1 detect 00.00.02 SERIAL 97: 282 41671e3b301fbf82
+1B30 layout 1 LEDs: 987 76523e029711a0c8
+1B30 layout 1 zone: 987 76523e029711a0c8
+1B30 layout 1 single: 141 f66bda7706a100f5
+1B30 layout 1 Direct 0: 0 cbf29ce484222325
+1B30 layout 1 Direct 1: 0 cbf29ce484222325
+1B30 layout 1 Direct 2: 0 cbf29ce484222325
+1B30 layout 1 Direct 3: 0 cbf29ce484222325
+1B30 layout 1 Direct save: 141 1eacc21716ea65dc
+1B30 layout 1 Static 0: 141 91d55e9e8fa74429
+1B30 layout 1 Static 1: 141 91d55e9e8fa74429
+1B30 layout 1 Static 2: 141 91d55e9e8fa74429
+1B30 layout 1 Static 3: 141 91d55e9e8fa74429
+1B30 layout 1 Static save: 282 10b94ab1e361bd80
+1B30 layout 1 Breathing 0: 141 d3e0151b832cdad7
+1B30 layout 1 Breathing 1: 141 d3e0151b832cdad7
+1B30 layout 1 Breathing 2: 141 d3e0151b832cdad7
+1B30 layout 1 Breathing 3: 141 d3e0151b832cdad7
+1B30 layout 1 Breathing 4: 141 27b254f8017f1605
+1B30 layout 1 Breathing save: 282 4dd00e7d5206d57c
+1B30 layout 1 Spectrum Cycle 0: 141 90cae037837720f4
+1B30 layout 1 Spectrum Cycle 1: 141 90cae037837720f4
+1B30 layout 1 Spectrum Cycle 2: 141 90cae037837720f4
+1B30 layout 1 Spectrum Cycle 3: 141 90cae037837720f4
+1B30 layout 1 Spectrum Cycle save: 282 9fc411cf572a8d1b
+1B30 layout 1 Rainbow Wave 0: 141 3791570a04eb74d8
+1B30 layout 1 Rainbow Wave 1: 141 6cb7684f06ad9af4
+1B30 layout 1 Rainbow Wave 2: 141 cb3454887e4ef87a
+1B30 layout 1 Rainbow Wave 3: 141 8a3e9c35ca7f8386
+1B30 layout 1 Rainbow Wave save: 282 6ef40139f27beab9
+1B30 layout 1 Reactive 0: 141 a2fb2c83ce287cd9
+1B30 layout 1 Reactive 1: 141 a2fb2c83ce287cd9
+1B30 layout 1 Reactive 2: 141 a2fb2c83ce287cd9
+1B30 layout 1 Reactive 3: 141 a2fb2c83ce287cd9
+1B30 layout 1 Reactive 4: 141 411ba4636b756177
+1B30 layout 1 Reactive save: 282 dc09ea409bf951fa
+1B30 layout 1 Ripple 0: 141 5d83e23b360af45b
+1B30 layout 1 Ripple 1: 141 5d83e23b360af45b
+1B30 layout 1 Ripple 2: 141 5d83e23b360af45b
+1B30 layout 1 Ripple 3: 141 5d83e23b360af45b
+1B30 layout 1 Ripple 4: 141 df8e0d6a4f649ce8
+1B30 layout 1 Ripple save: 282 27f688a3adf7462f
+1B30 layout 1 Starry Night 0: 141 43e6d6934e7df21a
+1B30 layout 1 Starry Night 1: 141 43e6d6934e7df21a
+1B30 layout 1 Starry Night 2: 141 43e6d6934e7df21a
+1B30 layout 1 Starry Night 3: 141 43e6d6934e7df21a
+1B30 layout 1 Starry Night 4: 141 409d9cca0623e06c
+1B30 layout 1 Starry Night save: 282 8c0d39730ef95c13
+1B30 layout 1 Quicksand 0: 141 d509b43d47869eea
+1B30 layout 1 Quicksand 1: 141 eb05f41645d1e66e
+1B30 layout 1 Quicksand 2: 141 0f2dfe4cb092bdb4
+1B30 layout 1 Quicksand 3: 141 20303f765f4e3558
+1B30 layout 1 Quicksand 4: 141 d35e8e4daef22c23
+1B30 layout 1 Quicksand save: 282 6cd0a948c1bf9c86
+1B30 layout 1 Current 0: 141 05268b9af0adf88c
+1B30 layout 1 Current 1: 141 05268b9af0adf88c
+1B30 layout 1 Current 2: 141 05268b9af0adf88c
+1B30 layout 1 Current 3: 141 05268b9af0adf88c
+1B30 layout 1 Current 4: 141 8a5519b63415164e
+1B30 layout 1 Current save: 282 6931dea39d5488a1
+1B30 layout 1 Rain Drop 0: 141 349bb2fdee7c4bff
+1B30 layout 1 Rain Drop 1: 141 349bb2fdee7c4bff
+1B30 layout 1 Rain Drop 2: 141 349bb2fdee7c4bff
+1B30 layout 1 Rain Drop 3: 141 349bb2fdee7c4bff
+1B30 layout 1 Rain Drop 4: 141 897ffa3901fa920d
+1B30 layout 1 Rain Drop save: 282 1c8205bd4fffb424
+1B30 layout 1 close: 0 cbf29ce484222325
+1B30 layout 2 detect 00.00.02 SERIAL 0: 282 41671e3b301fbf82
+1B30 layout 2 LEDs: 0 cbf29ce484222325
+1B30 layout 2 zone: 0 cbf29ce484222325
+1B30 layout 2 single: 0 cbf29ce484222325
+1B30 layout 2 Direct 0: 0 cbf29ce484222325
+1B30 layout 2 Direct 1: 0 cbf29ce484222325
+1B30 layout 2 Direct 2: 0 cbf29ce484222325
+1B30 layout 2 Direct 3: 0 cbf29ce484222325
+1B30 layout 2 Direct save: 141 1eacc21716ea65dc
+1B30 layout 2 Static 0: 141 91d55e9e8fa74429
+1B30 layout 2 Static 1: 141 91d55e9e8fa74429
+1B30 layout 2 Static 2: 141 91d55e9e8fa74429
+1B30 layout 2 Static 3: 141 91d55e9e8fa74429
+1B30 layout 2 Static save: 282 10b94ab1e361bd80
+1B30 layout 2 Breathing 0: 141 d3e0151b832cdad7
+1B30 layout 2 Breathing 1: 141 d3e0151b832cdad7
+1B30 layout 2 Breathing 2: 141 d3e0151b832cdad7
+1B30 layout 2 Breathing 3: 141 d3e0151b832cdad7
+1B30 layout 2 Breathing 4: 141 27b254f8017f1605
+1B30 layout 2 Breathing save: 282 4dd00e7d5206d57c
+1B30 layout 2 Spectrum Cycle 0: 141 90cae037837720f4
+1B30 layout 2 Spectrum Cycle 1: 141 90cae037837720f4
+1B30 layout 2 Spectrum Cycle 2: 141 90cae037837720f4
+1B30 layout 2 Spectrum Cycle 3: 141 90cae037837720f4
+1B30 layout 2 Spectrum Cycle save: 282 9fc411cf572a8d1b
+1B30 layout 2 Rainbow Wave 0: 141 3791570a04eb74d8
+1B30 layout 2 Rainbow Wave 1: 141 6cb7684f06ad9af4
+1B30 layout 2 Rainbow Wave 2: 141 cb3454887e4ef87a
+1B30 layout 2 Rainbow Wave 3: 141 8a3e9c35ca7f8386
+1B30 layout 2 Rainbow Wave save: 282 6ef40139f27beab9
+1B30 layout 2 Reactive 0: 141 a2fb2c83ce287cd9
+1B30 layout 2 Reactive 1: 141 a2fb2c83ce287cd9
+1B30 layout 2 Reactive 2: 141 a2fb2c83ce287cd9
+1B30 layout 2 Reactive 3: 141 a2fb2c83ce287cd9
+1B30 layout 2 Reactive 4: 141 411ba4636b756177
+1B30 layout 2 Reactive save: 282 dc09ea409bf951fa
+1B30 layout 2 Ripple 0: 141 5d83e23b360af45b
+1B30 layout 2 Ripple 1: 141 5d83e23b360af45b
+1B30 layout 2 Ripple 2: 141 5d83e23b360af45b
+1B30 layout 2 Ripple 3: 141 5d83e23b360af45b
+1B30 layout 2 Ripple 4: 141 df8e0d6a4f649ce8
+1B30 layout 2 Ripple save: 282 27f688a3adf7462f
+1B30 layout 2 Starry Night 0: 141 43e6d6934e7df21a
+1B30 layout 2 Starry Night 1: 141 43e6d6934e7df21a
+1B30 layout 2 Starry Night 2: 141 43e6d6934e7df21a
+1B30 layout 2 Starry Night 3: 141 43e6d6934e7df21a
+1B30 layout 2 Starry Night 4: 141 409d9cca0623e06c
+1B30 layout 2 Starry Night save: 282 8c0d39730ef95c13
+1B30 layout 2 Quicksand 0: 141 d509b43d47869eea
+1B30 layout 2 Quicksand 1: 141 eb05f41645d1e66e
+1B30 layout 2 Quicksand 2: 141 0f2dfe4cb092bdb4
+1B30 layout 2 Quicksand 3: 141 20303f765f4e3558
+1B30 layout 2 Quicksand 4: 141 d35e8e4daef22c23
+1B30 layout 2 Quicksand save: 282 6cd0a948c1bf9c86
+1B30 layout 2 Current 0: 141 05268b9af0adf88c
+1B30 layout 2 Current 1: 141 05268b9af0adf88c
+1B30 layout 2 Current 2: 141 05268b9af0adf88c
+1B30 layout 2 Current 3: 141 05268b9af0adf88c
+1B30 layout 2 Current 4: 141 8a5519b63415164e
+1B30 layout 2 Current save: 282 6931dea39d5488a1
+1B30 layout 2 Rain Drop 0: 141 349bb2fdee7c4bff
+1B30 layout 2 Rain Drop 1: 141 349bb2fdee7c4bff
+1B30 layout 2 Rain Drop 2: 141 349bb2fdee7c4bff
+1B30 layout 2 Rain Drop 3: 141 349bb2fdee7c4bff
+1B30 layout 2 Rain Drop 4: 141 897ffa3901fa920d
+1B30 layout 2 Rain Drop save: 282 1c8205bd4fffb424
+1B30 layout 2 close: 0 cbf29ce484222325
+1899 layout 1 detect 00.00.00 SERIAL 5: 282 41671e3b301fbf82
+1899 layout 1 LEDs: 141 686566f5df613b35
+1899 layout 1 zone: 141 686566f5df613b35
+1899 layout 1 single: 141 686566f5df613b35
+1899 layout 1 Direct 0: 0 cbf29ce484222325
+1899 layout 1 Direct 1: 0 cbf29ce484222325
+1899 layout 1 Direct 2: 0 cbf29ce484222325
+1899 layout 1 Direct 3: 0 cbf29ce484222325
+1899 layout 1 Direct save: 141 1eacc21716ea65dc
+1899 layout 1 Static 0: 141 f77ff971b1148df3
+1899 layout 1 Static 1: 141 f77ff971b1148df3
+1899 layout 1 Static 2: 141 f77ff971b1148df3
+1899 layout 1 Static 3: 141 f77ff971b1148df3
+1899 layout 1 Static save: 282 b87c2693b467de96
+1899 layout 1 Breathing 0: 141 28070c1729a367cb
+1899 layout 1 Breathing 1: 141 28070c1729a367cb
+1899 layout 1 Breathing 2: 141 28070c1729a367cb
+1899 layout 1 Breathing 3: 141 28070c1729a367cb
+1899 layout 1 Breathing save: 282 cfd2155b176662ae
+1899 layout 1 Spectrum Cycle 0: 141 f3fe48a803840f54
+1899 layout 1 Spectrum Cycle 1: 141 f3fe48a803840f54
+1899 layout 1 Spectrum Cycle 2: 141 f3fe48a803840f54
+1899 layout 1 Spectrum Cycle 3: 141 f3fe48a803840f54
+1899 layout 1 Spectrum Cycle save: 282 821472c2226f853b
+1899 layout 1 Rainbow Wave 0: 141 eda04242b8079171
+1899 layout 1 Rainbow Wave 1: 141 41dec807237cee8d
+1899 layout 1 Rainbow Wave 2: 141 ab741d6623d7e7c3
+1899 layout 1 Rainbow Wave 3: 141 695fc74d2054c88f
+1899 layout 1 Rainbow Wave save: 282 b2ab86b81c53cfb2
+1899 layout 1 close: 0 cbf29ce484222325
+1899 layout 2 detect 00.00.00 SERIAL 5: 282 41671e3b301fbf82
+1899 layout 2 LEDs: 141 686566f5df613b35
+1899 layout 2 zone: 141 686566f5df613b35
+1899 layout 2 single: 141 686566f5df613b35
+1899 layout 2 Direct 0: 0 cbf29ce484222325
+1899 layout 2 Direct 1: 0 cbf29ce484222325
+1899 layout 2 Direct 2: 0 cbf29ce484222325
+1899 layout 2 Direct 3: 0 cbf29ce484222325
+1899 layout 2 Direct save: 141 1eacc21716ea65dc
+1899 layout 2 Static 0: 141 f77ff971b1148df3
+1899 layout 2 Static 1: 141 f77ff971b1148df3
+1899 layout 2 Static 2: 141 f77ff971b1148df3
+1899 layout 2 Static 3: 141 f77ff971b1148df3
+1899 layout 2 Static save: 282 b87c2693b467de96
+1899 layout 2 Breathing 0: 141 28070c1729a367cb
+1899 layout 2 Breathing 1: 141 28070c1729a367cb
+1899 layout 2 Breathing 2: 141 28070c1729a367cb
+1899 layout 2 Breathing 3: 141 28070c1729a367cb
+1899 layout 2 Breathing save: 282 cfd2155b176662ae
+1899 layout 2 Spectrum Cycle 0: 141 f3fe48a803840f54
+1899 layout 2 Spectrum Cycle 1: 141 f3fe48a803840f54
+1899 layout 2 Spectrum Cycle 2: 141 f3fe48a803840f54
+1899 layout 2 Spectrum Cycle 3: 141 f3fe48a803840f54
+1899 layout 2 Spectrum Cycle save: 282 821472c2226f853b
+1899 layout 2 Rainbow Wave 0: 141 eda04242b8079171
+1899 layout 2 Rainbow Wave 1: 141 41dec807237cee8d
+1899 layout 2 Rainbow Wave 2: 141 ab741d6623d7e7c3
+1899 layout 2 Rainbow Wave 3: 141 695fc74d2054c88f
+1899 layout 2 Rainbow Wave save: 282 b2ab86b81c53cfb2
+1899 layout 2 close: 0 cbf29ce484222325
+18AA layout 1 detect 00.00.00 SERIAL 104: 282 41671e3b301fbf82
+18AA layout 1 LEDs: 987 2fce782d40b91e2a
+18AA layout 1 zone: 987 2fce782d40b91e2a
+18AA layout 1 single: 141 f66bda7706a100f5
+18AA layout 1 Direct 0: 0 cbf29ce484222325
+18AA layout 1 Direct 1: 0 cbf29ce484222325
+18AA layout 1 Direct 2: 0 cbf29ce484222325
+18AA layout 1 Direct 3: 0 cbf29ce484222325
+18AA layout 1 Direct save: 141 1eacc21716ea65dc
+18AA layout 1 Static 0: 141 91d55e9e8fa74429
+18AA layout 1 Static 1: 141 91d55e9e8fa74429
+18AA layout 1 Static 2: 141 91d55e9e8fa74429
+18AA layout 1 Static 3: 141 91d55e9e8fa74429
+18AA layout 1 Static save: 282 10b94ab1e361bd80
+18AA layout 1 Breathing 0: 141 d3e0151b832cdad7
+18AA layout 1 Breathing 1: 141 d3e0151b832cdad7
+18AA layout 1 Breathing 2: 141 d3e0151b832cdad7
+18AA layout 1 Breathing 3: 141 d3e0151b832cdad7
+18AA layout 1 Breathing 4: 141 27b254f8017f1605
+18AA layout 1 Breathing save: 282 4dd00e7d5206d57c
+18AA layout 1 Spectrum Cycle 0: 141 90cae037837720f4
+18AA layout 1 Spectrum Cycle 1: 141 90cae037837720f4
+18AA layout 1 Spectrum Cycle 2: 141 90cae037837720f4
+18AA layout 1 Spectrum Cycle 3: 141 90cae037837720f4
+18AA layout 1 Spectrum Cycle save: 282 9fc411cf572a8d1b
+18AA layout 1 Rainbow Wave 0: 141 3791570a04eb74d8
+18AA layout 1 Rainbow Wave 1: 141 6cb7684f06ad9af4
+18AA layout 1 Rainbow Wave 2: 141 cb3454887e4ef87a
+18AA layout 1 Rainbow Wave 3: 141 8a3e9c35ca7f8386
+18AA layout 1 Rainbow Wave save: 282 6ef40139f27beab9
+18AA layout 1 Reactive 0: 141 a2fb2c83ce287cd9
+18AA layout 1 Reactive 1: 141 a2fb2c83ce287cd9
+18AA layout 1 Reactive 2: 141 a2fb2c83ce287cd9
+18AA layout 1 Reactive 3: 141 a2fb2c83ce287cd9
+18AA layout 1 Reactive 4: 141 411ba4636b756177
+18AA layout 1 Reactive save: 282 dc09ea409bf951fa
+18AA layout 1 Ripple 0: 141 5d83e23b360af45b
+18AA layout 1 Ripple 1: 141 5d83e23b360af45b
+18AA layout 1 Ripple 2: 141 5d83e23b360af45b
+18AA layout 1 Ripple 3: 141 5d83e23b360af45b
+18AA layout 1 Ripple 4: 141 df8e0d6a4f649ce8
+18AA layout 1 Ripple save: 282 27f688a3adf7462f
+18AA layout 1 Starry Night 0: 141 43e6d6934e7df21a
+18AA layout 1 Starry Night 1: 141 43e6d6934e7df21a
+18AA layout 1 Starry Night 2: 141 43e6d6934e7df21a
+18AA layout 1 Starry Night 3: 141 43e6d6934e7df21a
+18AA layout 1 Starry Night 4: 141 409d9cca0623e06c
+18AA layout 1 Starry Night save: 282 8c0d39730ef95c13
+18AA layout 1 Quicksand 0: 141 d509b43d47869eea
+18AA layout 1 Quicksand 1: 141 eb05f41645d1e66e
+18AA layout 1 Quicksand 2: 141 0f2dfe4cb092bdb4
+18AA layout 1 Quicksand 3: 141 20303f765f4e3558
+18AA layout 1 Quicksand 4: 141 d35e8e4daef22c23
+18AA layout 1 Quicksand save: 282 6cd0a948c1bf9c86
+18AA layout 1 Current 0: 141 05268b9af0adf88c
+18AA layout 1 Current 1: 141 05268b9af0adf88c
+18AA layout 1 Current 2: 141 05268b9af0adf88c
+18AA layout 1 Current 3: 141 05268b9af0adf88c
+18AA layout 1 Current 4: 141 8a5519b63415164e
+18AA layout 1 Current save: 282 6931dea39d5488a1
+18AA layout 1 Rain Drop 0: 141 349bb2fdee7c4bff
+18AA layout 1 Rain Drop 1: 141 349bb2fdee7c4bff
+18AA layout 1 Rain Drop 2: 141 349bb2fdee7c4bff
+18AA layout 1 Rain Drop 3: 141 349bb2fdee7c4bff
+18AA layout 1 Rain Drop 4: 141 897ffa3901fa920d
+18AA layout 1 Rain Drop save: 282 1c8205bd4fffb424
+18AA layout 1 close: 0 cbf29ce484222325
+18AA layout 2 detect 00.00.00 SERIAL 105: 282 41671e3b301fbf82
+18AA layout 2 LEDs: 987 c4c3c137af83f2ef
+18AA layout 2 zone: 987 c4c3c137af83f2ef
+18AA layout 2 single: 141 f66bda7706a100f5
+18AA layout 2 Direct 0: 0 cbf29ce484222325
+18AA layout 2 Direct 1: 0 cbf29ce484222325
+18AA layout 2 Direct 2: 0 cbf29ce484222325
+18AA layout 2 Direct 3: 0 cbf29ce484222325
+18AA layout 2 Direct save: 141 1eacc21716ea65dc
+18AA layout 2 Static 0: 141 91d55e9e8fa74429
+18AA layout 2 Static 1: 141 91d55e9e8fa74429
+18AA layout 2 Static 2: 141 91d55e9e8fa74429
+18AA layout 2 Static 3: 141 91d55e9e8fa74429
+18AA layout 2 Static save: 282 10b94ab1e361bd80
+18AA layout 2 Breathing 0: 141 d3e0151b832cdad7
+18AA layout 2 Breathing 1: 141 d3e0151b832cdad7
+18AA layout 2 Breathing 2: 141 d3e0151b832cdad7
+18AA layout 2 Breathing 3: 141 d3e0151b832cdad7
+18AA layout 2 Breathing 4: 141 27b254f8017f1605
+18AA layout 2 Breathing save: 282 4dd00e7d5206d57c
+18AA layout 2 Spectrum Cycle 0: 141 90cae037837720f4
+18AA layout 2 Spectrum Cycle 1: 141 90cae037837720f4
+18AA layout 2 Spectrum Cycle 2: 141 90cae037837720f4
+18AA layout 2 Spectrum Cycle 3: 141 90cae037837720f4
+18AA layout 2 Spectrum Cycle save: 282 9fc411cf572a8d1b
+18AA layout 2 Rainbow Wave 0: 141 3791570a04eb74d8
+18AA layout 2 Rainbow Wave 1: 141 6cb7684f06ad9af4
+18AA layout 2 Rainbow Wave 2: 141 cb3454887e4ef87a
+18AA layout 2 Rainbow Wave 3: 141 8a3e9c35ca7f8386
+18AA layout 2 Rainbow Wave save: 282 6ef40139f27beab9
+18AA layout 2 Reactive 0: 141 a2fb2c83ce287cd9
+18AA layout 2 Reactive 1: 141 a2fb2c83ce287cd9
+18AA layout 2 Reactive 2: 141 a2fb2c83ce287cd9
+18AA layout 2 Reactive 3: 141 a2fb2c83ce287cd9
+18AA layout 2 Reactive 4: 141 411ba4636b756177
+18AA layout 2 Reactive save: 282 dc09ea409bf951fa
+18AA layout 2 Ripple 0: 141 5d83e23b360af45b
+18AA layout 2 Ripple 1: 141 5d83e23b360af45b
+18AA layout 2 Ripple 2: 141 5d83e23b360af45b
+18AA layout 2 Ripple 3: 141 5d83e23b360af45b
+18AA layout 2 Ripple 4: 141 df8e0d6a4f649ce8
+18AA layout 2 Ripple save: 282 27f688a3adf7462f
+18AA layout 2 Starry Night 0: 141 43e6d6934e7df21a
+18AA layout 2 Starry Night 1: 141 43e6d6934e7df21a
+18AA layout 2 Starry Night 2: 141 43e6d6934e7df21a
+18AA layout 2 Starry Night 3: 141 43e6d6934e7df21a
+18AA layout 2 Starry Night 4: 141 409d9cca0623e06c
+18AA layout 2 Starry Night save: 282 8c0d39730ef95c13
+18AA layout 2 Quicksand 0: 141 d509b43d47869eea
+18AA layout 2 Quicksand 1: 141 eb05f41645d1e66e
+18AA layout 2 Quicksand 2: 141 0f2dfe4cb092bdb4
+18AA layout 2 Quicksand 3: 141 20303f765f4e3558
+18AA layout 2 Quicksand 4: 141 d35e8e4daef22c23
+18AA layout 2 Quicksand save: 282 6cd0a948c1bf9c86
+18AA layout 2 Current 0: 141 05268b9af0adf88c
+18AA layout 2 Current 1: 141 05268b9af0adf88c
+18AA layout 2 Current 2: 141 05268b9af0adf88c
+18AA layout 2 Current 3: 141 05268b9af0adf88c
+18AA layout 2 Current 4: 141 8a5519b63415164e
+18AA layout 2 Current save: 282 6931dea39d5488a1
+18AA layout 2 Rain Drop 0: 141 349bb2fdee7c4bff
+18AA layout 2 Rain Drop 1: 141 349bb2fdee7c4bff
+18AA layout 2 Rain Drop 2: 141 349bb2fdee7c4bff
+18AA layout 2 Rain Drop 3: 141 349bb2fdee7c4bff
+18AA layout 2 Rain Drop 4: 141 897ffa3901fa920d
+18AA layout 2 Rain Drop save: 282 1c8205bd4fffb424
+18AA layout 2 close: 0 cbf29ce484222325
+1C5E layout 1 detect 00.00.00 SERIAL 97: 282 41671e3b301fbf82
+1C5E layout 1 LEDs: 987 76523e029711a0c8
+1C5E layout 1 zone: 987 76523e029711a0c8
+1C5E layout 1 single: 141 f66bda7706a100f5
+1C5E layout 1 Direct 0: 0 cbf29ce484222325
+1C5E layout 1 Direct 1: 0 cbf29ce484222325
+1C5E layout 1 Direct 2: 0 cbf29ce484222325
+1C5E layout 1 Direct 3: 0 cbf29ce484222325
+1C5E layout 1 Direct save: 141 1eacc21716ea65dc
+1C5E layout 1 Static 0: 141 91d55e9e8fa74429
+1C5E layout 1 Static 1: 141 91d55e9e8fa74429
+1C5E layout 1 Static 2: 141 91d55e9e8fa74429
+1C5E layout 1 Static 3: 141 91d55e9e8fa74429
+1C5E layout 1 Static save: 282 10b94ab1e361bd80
+1C5E layout 1 Breathing 0: 141 d3e0151b832cdad7
+1C5E layout 1 Breathing 1: 141 d3e0151b832cdad7
+1C5E layout 1 Breathing 2: 141 d3e0151b832cdad7
+1C5E layout 1 Breathing 3: 141 d3e0151b832cdad7
+1C5E layout 1 Breathing 4: 141 27b254f8017f1605
+1C5E layout 1 Breathing save: 282 4dd00e7d5206d57c
+1C5E layout 1 Spectrum Cycle 0: 141 90cae037837720f4
+1C5E layout 1 Spectrum Cycle 1: 141 90cae037837720f4
+1C5E layout 1 Spectrum Cycle 2: 141 90cae037837720f4
+1C5E layout 1 Spectrum Cycle 3: 141 90cae037837720f4
+1C5E layout 1 Spectrum Cycle save: 282 9fc411cf572a8d1b
+1C5E layout 1 Rainbow Wave 0: 141 3791570a04eb74d8
+1C5E layout 1 Rainbow Wave 1: 141 6cb7684f06ad9af4
+1C5E layout 1 Rainbow Wave 2: 141 cb3454887e4ef87a
+1C5E layout 1 Rainbow Wave 3: 141 8a3e9c35ca7f8386
+1C5E layout 1 Rainbow Wave save: 282 6ef40139f27beab9
+1C5E layout 1 Reactive 0: 141 a2fb2c83ce287cd9
+1C5E layout 1 Reactive 1: 141 a2fb2c83ce287cd9
+1C5E layout 1 Reactive 2: 141 a2fb2c83ce287cd9
+1C5E layout 1 Reactive 3: 141 a2fb2c83ce287cd9
+1C5E layout 1 Reactive 4: 141 411ba4636b756177
+1C5E layout 1 Reactive save: 282 dc09ea409bf951fa
+1C5E layout 1 Ripple 0: 141 5d83e23b360af45b
+1C5E layout 1 Ripple 1: 141 5d83e23b360af45b
+1C5E layout 1 Ripple 2: 141 5d83e23b360af45b
+1C5E layout 1 Ripple 3: 141 5d83e23b360af45b
+1C5E layout 1 Ripple 4: 141 df8e0d6a4f649ce8
+1C5E layout 1 Ripple save: 282 27f688a3adf7462f
+1C5E layout 1 Starry Night 0: 141 43e6d6934e7df21a
+1C5E layout 1 Starry Night 1: 141 43e6d6934e7df21a
+1C5E layout 1 Starry Night 2: 141 43e6d6934e7df21a
+1C5E layout 1 Starry Night 3: 141 43e6d6934e7df21a
+1C5E layout 1 Starry Night 4: 141 409d9cca0623e06c
+1C5E layout 1 Starry Night save: 282 8c0d39730ef95c13
+1C5E layout 1 Quicksand 0: 141 d509b43d47869eea
+1C5E layout 1 Quicksand 1: 141 eb05f41645d1e66e
+1C5E layout 1 Quicksand 2: 141 0f2dfe4cb092bdb4
+1C5E layout 1 Quicksand 3: 141 20303f765f4e3558
+1C5E layout 1 Quicksand 4: 141 d35e8e4daef22c23
+1C5E layout 1 Quicksand save: 282 6cd0a948c1bf9c86
+1C5E layout 1 Current 0: 141 05268b9af0adf88c
+1C5E layout 1 Current 1: 141 05268b9af0adf88c
+1C5E layout 1 Current 2: 141 05268b9af0adf88c
+1C5E layout 1 Current 3: 141 05268b9af0adf88c
+1C5E layout 1 Current 4: 141 8a5519b63415164e
+1C5E layout 1 Current save: 282 6931dea39d5488a1
+1C5E layout 1 Rain Drop 0: 141 349bb2fdee7c4bff
+1C5E layout 1 Rain Drop 1: 141 349bb2fdee7c4bff
+1C5E layout 1 Rain Drop 2: 141 349bb2fdee7c4bff
+1C5E layout 1 Rain Drop 3: 141 349bb2fdee7c4bff
+1C5E layout 1 Rain Drop 4: 141 897ffa3901fa920d
+1C5E layout 1 Rain Drop save: 282 1c8205bd4fffb424
+1C5E layout 1 close: 0 cbf29ce484222325
+1C5E layout 2 detect 00.00.00 SERIAL 0: 282 41671e3b301fbf82
+1C5E layout 2 LEDs: 0 cbf29ce484222325
+1C5E layout 2 zone: 0 cbf29ce484222325
+1C5E layout 2 single: 0 cbf29ce484222325
+1C5E layout 2 Direct 0: 0 cbf29ce484222325
+1C5E layout 2 Direct 1: 0 cbf29ce484222325
+1C5E layout 2 Direct 2: 0 cbf29ce484222325
+1C5E layout 2 Direct 3: 0 cbf29ce484222325
+1C5E layout 2 Direct save: 141 1eacc21716ea65dc
+1C5E layout 2 Static 0: 141 91d55e9e8fa74429
+1C5E layout 2 Static 1: 141 91d55e9e8fa74429
+1C5E layout 2 Static 2: 141 91d55e9e8fa74429
+1C5E layout 2 Static 3: 141 91d55e9e8fa74429
+1C5E layout 2 Static save: 282 10b94ab1e361bd80
+1C5E layout 2 Breathing 0: 141 d3e0151b832cdad7
+1C5E layout 2 Breathing 1: 141 d3e0151b832cdad7
+1C5E layout 2 Breathing 2: 141 d3e0151b832cdad7
+1C5E layout 2 Breathing 3: 141 d3e0151b832cdad7
+1C5E layout 2 Breathing 4: 141 27b254f8017f1605
+1C5E layout 2 Breathing save: 282 4dd00e7d5206d57c
+1C5E layout 2 Spectrum Cycle 0: 141 90cae037837720f4
+1C5E layout 2 Spectrum Cycle 1: 141 90cae037837720f4
+1C5E layout 2 Spectrum Cycle 2: 141 90cae037837720f4
+1C5E layout 2 Spectrum Cycle 3: 141 90cae037837720f4
+1C5E layout 2 Spectrum Cycle save: 282 9fc411cf572a8d1b
+1C5E layout 2 Rainbow Wave 0: 141 3791570a04eb74d8
+1C5E layout 2 Rainbow Wave 1: 141 6cb7684f06ad9af4
+1C5E layout 2 Rainbow Wave 2: 141 cb3454887e4ef87a
+1C5E layout 2 Rainbow Wave 3: 141 8a3e9c35ca7f8386
+1C5E layout 2 Rainbow Wave save: 282 6ef40139f27beab9
+1C5E layout 2 Reactive 0: 141 a2fb2c83ce287cd9
+1C5E layout 2 Reactive 1: 141 a2fb2c83ce287cd9
+1C5E layout 2 Reactive 2: 141 a2fb2c83ce287cd9
+1C5E layout 2 Reactive 3: 141 a2fb2c83ce287cd9
+1C5E layout 2 Reactive 4: 141 411ba4636b756177
+1C5E layout 2 Reactive save: 282 dc09ea409bf951fa
+1C5E layout 2 Ripple 0: 141 5d83e23b360af45b
+1C5E layout 2 Ripple 1: 141 5d83e23b360af45b
+1C5E layout 2 Ripple 2: 141 5d83e23b360af45b
+1C5E layout 2 Ripple 3: 141 5d83e23b360af45b
+1C5E layout 2 Ripple 4: 141 df8e0d6a4f649ce8
+1C5E layout 2 Ripple save: 282 27f688a3adf7462f
+1C5E layout 2 Starry Night 0: 141 43e6d6934e7df21a
+1C5E layout 2 Starry Night 1: 141 43e6d6934e7df21a
+1C5E layout 2 Starry Night 2: 141 43e6d6934e7df21a
+1C5E layout 2 Starry Night 3: 141 43e6d6934e7df21a
+1C5E layout 2 Starry Night 4: 141 409d9cca0623e06c
+1C5E layout 2 Starry Night save: 282 8c0d39730ef95c13
+1C5E layout 2 Quicksand 0: 141 d509b43d47869eea
+1C5E layout 2 Quicksand 1: 141 eb05f41645d1e66e
+1C5E layout 2 Quicksand 2: 141 0f2dfe4cb092bdb4
+1C5E layout 2 Quicksand 3: 141 20303f765f4e3558
+1C5E layout 2 Quicksand 4: 141 d35e8e4daef22c23
+1C5E layout 2 Quicksand save: 282 6cd0a948c1bf9c86
+1C5E layout 2 Current 0: 141 05268b9af0adf88c
+1C5E layout 2 Current 1: 141 05268b9af0adf88c
+1C5E layout 2 Current 2: 141 05268b9af0adf88c
+1C5E layout 2 Current 3: 141 05268b9af0adf88c
+1C5E layout 2 Current 4: 141 8a5519b63415164e
+1C5E layout 2 Current save: 282 6931dea39d5488a1
+1C5E layout 2 Rain Drop 0: 141 349bb2fdee7c4bff
+1C5E layout 2 Rain Drop 1: 141 349bb2fdee7c4bff
+1C5E layout 2 Rain Drop 2: 141 349bb2fdee7c4bff
+1C5E layout 2 Rain Drop 3: 141 349bb2fdee7c4bff
+1C5E layout 2 Rain Drop 4: 141 897ffa3901fa920d
+1C5E layout 2 Rain Drop save: 282 1c8205bd4fffb424
+1C5E layout 2 close: 0 cbf29ce484222325
