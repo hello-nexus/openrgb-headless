@@ -36,6 +36,7 @@
 #include <fstream>
 #include <functional>
 #include <memory>
+#include <set>
 #include <sstream>
 #include <string>
 #include <vector>
@@ -684,6 +685,9 @@ static bool IsSoftwareControllerPid(uint16_t pid)
     }
 }
 
+/* Highest LED index is the logo key at 129 */
+static const size_t K65_PRO_MINI_LED_COUNT = 130;
+
 struct GoldenDeviceSpec
 {
     uint16_t    detector_pid;
@@ -782,8 +786,9 @@ static GoldenSession CaptureDeviceWireStream(const GoldenDeviceSpec& spec)
         return (int)len;
     };
 
-    /* Use enough LEDs that shorter-report devices also exercise multi-packet BLK_WN writes */
-    constexpr size_t led_count = 24;
+    /* Use enough LEDs that shorter-report devices also exercise multi-packet BLK_WN writes.
+       The K65 PRO MINI sends its full frame, since 24 LEDs fit in one 129 byte packet. */
+    const size_t led_count = (spec.detector_pid == CORSAIR_K65_PRO_MINI_PID) ? K65_PRO_MINI_LED_COUNT : 24;
     std::vector<RGBColor> color_storage(led_count);
     std::vector<RGBColor*> color_ptrs(led_count);
     for(size_t i = 0; i < led_count; i++)
@@ -1176,6 +1181,176 @@ static void TestSetLedsClosesHandle1NotHandle0()
     CHECK(CountWrites(CORSAIR_V2_CMD_STOP_TX, 1, 0) == 0);
 }
 
+static const corsair_v2_device* FindDevice(uint16_t pid)
+{
+    for(unsigned int i = 0; i < CORSAIR_V2_DEVICE_COUNT; i++)
+    {
+        if(corsair_v2_device_list[i]->pid == pid)
+        {
+            return corsair_v2_device_list[i];
+        }
+    }
+    return nullptr;
+}
+
+static void TestK65ProMiniLayout()
+{
+    struct LayoutCase
+    {
+        KEYBOARD_LAYOUT         layout;
+        std::set<unsigned int>  absent;
+    };
+
+    /* Every LED the board has across all regions */
+    const std::set<unsigned int> all_leds =
+    {
+        0, 1, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29,
+        30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 54, 55, 56, 57,
+        75, 76, 78, 79, 80, 81, 82, 100, 105, 106, 107, 108, 110, 111, 122, 129
+    };
+    const LayoutCase cases[] =
+    {
+        { KEYBOARD_LAYOUT_ANSI_QWERTY,  { 50, 100 } },
+        { KEYBOARD_LAYOUT_ISO_QWERTY,   { 49 }      },
+        { KEYBOARD_LAYOUT_JIS,          { }         },
+    };
+    const corsair_v2_device* dev = FindDevice(CORSAIR_K65_PRO_MINI_PID);
+    CHECK(dev != nullptr);
+    if(dev == nullptr)
+    {
+        return;
+    }
+
+    for(const LayoutCase& c : cases)
+    {
+        KeyboardLayoutManager kb(c.layout, dev->layout_new->base_size, dev->layout_new->key_values);
+        kb.ChangeKeys(*dev->layout_new);
+
+        const unsigned int      rows    = dev->zones[0]->rows;
+        const unsigned int      cols    = dev->zones[0]->cols;
+        matrix_map_type         map     = kb.GetKeyMap(KEYBOARD_MAP_FILL_TYPE_COUNT, rows, cols);
+        std::set<unsigned int>  expected;
+        std::set<unsigned int>  leds;
+        std::set<unsigned int>  mapped;
+
+        for(unsigned int led : all_leds)
+        {
+            if(c.absent.count(led) == 0)
+            {
+                expected.insert(led);
+            }
+        }
+
+        for(unsigned int i = 0; i < kb.GetKeyCount(); i++)
+        {
+            CHECK(leds.insert(kb.GetKeyValueAt(i)).second);
+        }
+        CHECK(leds == expected);
+        CHECK(!leds.empty() && *leds.rbegin() + 1 == K65_PRO_MINI_LED_COUNT);
+
+        CHECK(map.map.size() == rows * cols);
+        if(map.map.size() != rows * cols)
+        {
+            continue;
+        }
+        for(unsigned int cell : map.map)
+        {
+            if(cell != 0xFFFFFFFF)
+            {
+                CHECK(mapped.insert(cell).second);
+            }
+        }
+        CHECK(mapped.size() == kb.GetKeyCount());
+
+        auto led_at = [&](unsigned int row, unsigned int col) -> int
+        {
+            unsigned int cell = map.map[(row * cols) + col];
+            return (cell == 0xFFFFFFFF) ? -1 : (int)kb.GetKeyValueAt(cell);
+        };
+        CHECK(led_at(0,  0) == 41);
+        CHECK(led_at(0, 14) == 129);
+        CHECK(led_at(1, 14) == 76);
+        CHECK(led_at(2, 14) == 75);
+        CHECK(led_at(3, 12) == 110);
+        CHECK(led_at(3, 13) == 82);
+        CHECK(led_at(3, 14) == 78);
+        CHECK(led_at(4,  5) == 0);
+        CHECK(led_at(4,  6) == 44);
+        CHECK(led_at(4,  7) == 1);
+        CHECK(led_at(4, 12) == 80);
+        CHECK(led_at(4, 13) == 81);
+        CHECK(led_at(4, 14) == 79);
+    }
+}
+
+static void TestK65ProMiniFullFrame()
+{
+    ResetMock();
+    g_on_write = [](const uint8_t*, size_t len) -> int
+    {
+        /* The board answers with 128 byte reports, plus the report ID on writes */
+        g_reads.push_back({ 128, MakeReply(0, 128) });
+        return (int)len;
+    };
+
+    CorsairPeripheralV2HWController ctrl((hid_device*)1, "mock", "Corsair K65 PRO MINI",
+                                         0x1B1C, CORSAIR_K65_PRO_MINI_PID);
+    CHECK(ctrl.IsDeviceSupported());
+
+    std::vector<RGBColor>   storage(K65_PRO_MINI_LED_COUNT);
+    std::vector<RGBColor*>  colors(K65_PRO_MINI_LED_COUNT);
+    Bytes                   expected = { CORSAIR_V2_MODE_DIRECT & 0xFF, CORSAIR_V2_MODE_DIRECT >> 8 };
+    for(size_t i = 0; i < K65_PRO_MINI_LED_COUNT; i++)
+    {
+        /* Never zero, so padding cannot pass for LED data */
+        uint8_t r = (uint8_t)(i + 1);
+        uint8_t g = (uint8_t)(255 - i);
+        uint8_t b = (uint8_t)((i % 100) + 101);
+        storage[i] = ToRGBColor(r, g, b);
+        colors[i]  = &storage[i];
+        expected.insert(expected.end(), { r, g, b });
+    }
+    CHECK(expected.size() == 392);
+
+    g_writes.clear();
+    ctrl.SetLedsDirect(colors);
+
+    /* Open, first block, three continuations, close */
+    CHECK(g_writes.size() == 6);
+    if(g_writes.size() != 6)
+    {
+        return;
+    }
+
+    Bytes payload;
+    for(size_t i = 0; i < g_writes.size(); i++)
+    {
+        const Bytes& pkt = g_writes[i].data;
+        CHECK(pkt.size() == 129);
+        CHECK(pkt[1] == 0x08);
+
+        if(i == 1)
+        {
+            CHECK(pkt[2] == CORSAIR_V2_CMD_BLK_W1);
+            CHECK(pkt[3] == 1);
+            CHECK(pkt[4] + (pkt[5] << 8) == 392);
+            payload.insert(payload.end(), pkt.begin() + 8, pkt.end());
+        }
+        else if(i >= 2 && i <= 4)
+        {
+            CHECK(pkt[2] == CORSAIR_V2_CMD_BLK_WN);
+            CHECK(pkt[3] == 1);
+            payload.insert(payload.end(), pkt.begin() + 4, pkt.end());
+        }
+    }
+    CHECK(g_writes[0].data[2] == CORSAIR_V2_CMD_START_TX);
+    CHECK(g_writes[5].data[2] == CORSAIR_V2_CMD_STOP_TX);
+
+    CHECK(payload.size() >= expected.size());
+    CHECK(std::equal(expected.begin(), expected.end(), payload.begin()));
+    CHECK(std::all_of(payload.begin() + expected.size(), payload.end(), [](uint8_t v){ return v == 0; }));
+}
+
 int main(int argc, char** argv)
 {
     if(argc == 3 && strcmp(argv[1], "--generate-golden") == 0)
@@ -1204,6 +1379,8 @@ int main(int argc, char** argv)
     TestProbeBothEndpointsRefuseKeepsEndpoint2();
     TestProbeCloseRetryTimeoutKeepsEndpoint2();
     TestSetLedsClosesHandle1NotHandle0();
+    TestK65ProMiniLayout();
+    TestK65ProMiniFullFrame();
     TestGoldenWireByteStreamAllDevices();
 
     if(g_failures)
