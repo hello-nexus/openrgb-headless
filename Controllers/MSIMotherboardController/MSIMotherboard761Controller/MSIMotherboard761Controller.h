@@ -23,6 +23,36 @@
 
 inline constexpr const char * BOARD_UNSUPPORTED_ERROR =  "No Config Found For Board";
 
+/*---------------------------------------------------------*\
+| Min/avg/max of HID write durations over one log window    |
+\*---------------------------------------------------------*/
+struct MSI761WriteStat
+{
+    unsigned int    count   = 0;
+    double          min_ms  = 0.0;
+    double          max_ms  = 0.0;
+    double          sum_ms  = 0.0;
+
+    void Add(double ms)
+    {
+        if((count == 0) || (ms < min_ms))
+        {
+            min_ms = ms;
+        }
+        if(ms > max_ms)
+        {
+            max_ms = ms;
+        }
+        sum_ms += ms;
+        count++;
+    }
+
+    double Avg() const
+    {
+        return((count > 0) ? (sum_ms / count) : 0.0);
+    }
+};
+
 class MSIMotherboard761Controller
 {
 public:
@@ -147,6 +177,9 @@ public:
         ZoneData * zone_data;
     };
 
+    using ClockFn = std::chrono::steady_clock::time_point(*)();
+    void            SetClockForTesting(ClockFn fn);
+
 private:
     std::string                                             name;
     std::vector<MSIMotherboard761Controller::ZoneConfig>    zone_configs;
@@ -168,6 +201,25 @@ private:
     bool                                                    board_dirty;
     std::chrono::steady_clock::time_point                   last_board_sent;
 
+    /*-----------------------------------------------------*\
+    | Per-header write timing diagnostics, bounded after    |
+    | initial startup windows unless an anomaly occurs      |
+    \*-----------------------------------------------------*/
+    std::string                                             board_name;
+    ClockFn                                                 clock_fn;
+    MSI761WriteStat                                         timing_update;
+    MSI761WriteStat                                         timing_header[5];
+    unsigned int                                            timing_keepalives;
+    unsigned int                                            timing_failures;
+    int                                                     timing_last_error;
+    unsigned int                                            timing_windows_logged;
+    unsigned int                                            timing_anomaly_stride;
+    unsigned int                                            timing_anomaly_skipped;
+    std::chrono::steady_clock::time_point                   timing_window_start;
+
+    std::chrono::steady_clock::time_point Now() const;
+    void            LogWriteTiming();
+
     bool            ReadSettings();
     bool            ReadFwVersion();
     void            ReadName();
@@ -185,4 +237,5 @@ private:
     void            SendBoardRows(std::chrono::steady_clock::time_point now);
     void            SelectPerLedProtocol();
     void            MarkAllDirty();
+    bool            IsZoneSupported(MSI_ZONE zone) const;
 };
