@@ -64,8 +64,8 @@ bool DDR5DirectAccessor::isAvailable(i2c_smbus_interface *bus, uint8_t spd_addr)
         else if(retry && page > 0 && page < (SPD_DDR5_EEPROM_LENGTH >> SPD_DDR5_EEPROM_PAGE_SHIFT))
         {
             // This still might be a DDR5 module, just the page is off
-            bus->i2c_smbus_write_byte_data(spd_addr, SPD_DDR5_MREG_VIRTUAL_PAGE, 0);
-            std::this_thread::sleep_for(SPD_IO_DELAY);
+            DDR5DirectAccessor probe(bus, spd_addr);
+            probe.restore_page0();
             retry = false;
         }
         else
@@ -178,4 +178,5 @@ void DDR5DirectAccessor::restore_page0()
         }
     }
     current_page = 0xFF;
+    LOG_WARNING("[DDR5DirectAccessor] SPD page 0 restore failed on address 0x%02x", address);
 }

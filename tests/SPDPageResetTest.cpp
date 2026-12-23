@@ -86,6 +86,7 @@ public:
     bool    mr11_write_fails        = false;
     bool    mr11_write_switches     = true;
     bool    mr11_readable           = true;
+    bool    hub_hidden_off_page0    = false;    // hub magic reads 0 while MR11 is non-zero
 
     FakeDdr5Bus()
     {
@@ -138,7 +139,7 @@ public:
             }
             if(command < 0x80)
             {
-                data->byte = hub[command];
+                data->byte = (hub_hidden_off_page0 && current_page != 0) ? 0 : hub[command];
                 return 0;
             }
             data->byte = eeprom[(current_page << 7) | (command & 0x7F)];
@@ -253,6 +254,17 @@ static void test_ddr5_retries_transient_page0_reset_failure()
     CHECK(acc.at(0x200) == 0x02);
     CHECK(bus.current_page == 0);
     CHECK(bus.fail_page0_writes_left == 0);
+}
+
+static void test_ddr5_probe_retries_page0_reset()
+{
+    FakeDdr5Bus bus;
+    bus.hub_hidden_off_page0   = true;
+    bus.current_page           = 3;
+    bus.fail_page0_writes_left = 1;
+
+    CHECK(DDR5DirectAccessor::isAvailable(&bus, 0x50));
+    CHECK(bus.current_page == 0);
 }
 
 static void test_ddr4_restores_page0_and_retries_spa0()
@@ -552,6 +564,7 @@ int main()
     test_ddr5_restores_page0_and_rereads_mr11();
     test_ddr5_retries_transient_page0_reset_failure();
     test_ddr5_failed_page_write();
+    test_ddr5_probe_retries_page0_reset();
     test_ddr4_restores_page0_and_retries_spa0();
     test_ddr4_normal_write();
     test_ddr4_switches_without_ack();

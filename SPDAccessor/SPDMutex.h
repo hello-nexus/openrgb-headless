@@ -23,12 +23,17 @@
 
 /*---------------------------------------------------------*\
 | Take ScopedTransferLock first: a PawnIO transfer locks    |
-| the bus and then this mutex, the reverse order deadlocks  |
+| the bus and then this mutex, the reverse order deadlocks. |
+| The wait is bounded: on timeout the caller skips the SPD  |
+| access and writes nothing, so a holder that never lets go |
+| cannot hang detection                                     |
 \*---------------------------------------------------------*/
+#define SPD_SMBUS_MUTEX_TIMEOUT_MS 1500
+
 class ScopedSmbusMutex
 {
 public:
-    explicit ScopedSmbusMutex(DWORD timeout_ms = INFINITE, const char* mutex_name = SPD_SMBUS_MUTEX_NAME)
+    explicit ScopedSmbusMutex(DWORD timeout_ms = SPD_SMBUS_MUTEX_TIMEOUT_MS, const char* mutex_name = SPD_SMBUS_MUTEX_NAME)
     {
         if(!shared_smbus_access_enabled())
         {
@@ -52,6 +57,10 @@ public:
         DWORD status = WaitForSingleObject(handle, timeout_ms);
         owns_mutex = (status == WAIT_OBJECT_0 || status == WAIT_ABANDONED);
         acquired = owns_mutex;
+        if(!acquired)
+        {
+            LOG_WARNING("[SPDMutex] Global SMBus mutex busy for %lu ms; skipping SPD access", (unsigned long)timeout_ms);
+        }
     }
 
     ~ScopedSmbusMutex()
