@@ -3,7 +3,7 @@
 |                                                           |
 |   Byte-level HID feature report tests for                 |
 |   MSIMotherboard761Controller across MS-7E56 (no JAF)     |
-|   and every non-MS-7E56 MSI 761 board row.                |
+|   MS-7E42 (two JARGB), and every other 761 board row.     |
 |                                                           |
 |   Build and run, no OpenRGB build needed:                 |
 |     c++ -std=c++17 -Wall -Wextra \                        |
@@ -579,8 +579,49 @@ static void TestAllNonMs7E56BoardsKeepJafAndUnsizedKeepalive()
     }
 }
 
+static void TestMs7E42TwoHeaders()
+{
+    const char* board_name = "MSI PRO B860M-VC WIFI6E III (MS-7E42)";
+    hid_device_ dev;
+    captured_logs.clear();
+
+    MSIMotherboard761Controller ctrl(&dev, "/dev/mock", board_name);
+    ctrl.SetClockForTesting(&FakeClock);
+
+    CHECK(HasWarningContaining(std::string("[MSI761] init: board=") + board_name + " zones(2)=[JARGB1,JARGB2]"));
+
+    CHECK(dev.sent_reports.size() == 1);
+    const std::vector<unsigned char> setup = dev.sent_reports[0];
+    CHECK(setup.size() == 290);
+    CHECK(setup[0 * 16 + 1] == 0x09);
+    CHECK(setup[1 * 16 + 1] == 0x09);
+    for(int col = 1; col <= 16; col++)
+    {
+        CHECK(setup[2 * 16 + col] == 0x00);
+        CHECK(setup[3 * 16 + col] == 0x00);
+    }
+
+    /* Writes to the missing headers are ignored */
+    dev.sent_reports.clear();
+    ctrl.SetLedColor(MSI_ZONE_JARGB_3, 0, 0x44, 0x55, 0x66);
+    ctrl.SetLedColor(MSI_ZONE_JAF, 0, 0x44, 0x55, 0x66);
+    ctrl.SetLedColor(MSI_ZONE_JARGB_1, 0, 0x11, 0x22, 0x33);
+    ctrl.SetLedColor(MSI_ZONE_JARGB_2, 5, 0xAA, 0xBB, 0xCC);
+    CHECK(ctrl.Update(false));
+    CHECK(dev.sent_reports.size() == 2);
+    for(std::size_t i = 0; i < dev.sent_reports.size(); i++)
+    {
+        CHECK(dev.sent_reports[i][0] == 0x51);
+        CHECK(dev.sent_reports[i][2] == 0x04);
+        CHECK(dev.sent_reports[i][3] == (unsigned char)i);
+    }
+    CHECK(dev.sent_reports.size() == 2 && dev.sent_reports[0][7] == 0x11);
+    CHECK(dev.sent_reports.size() == 2 && dev.sent_reports[1][7 + 5 * 3] == 0xAA);
+}
+
 int main()
 {
+    TestMs7E42TwoHeaders();
     TestMs7E56NoJaf("MSI PRO B850-P WIFI (MS-7E56)");
     TestMs7E56NoJaf("MSI B850 GAMING PLUS WIFI (MS-7E56)");
     TestMs7E56NoJaf("MSI PRO B850-VC EVO WIFI6E (MS-7E56)");

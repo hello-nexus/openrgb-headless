@@ -140,6 +140,15 @@ static const std::vector<MSI_ZONE> zone_set_no_jaf =
     MSI_ZONE_JARGB_3,
 };
 
+/*---------------------------------------------------------*\
+| MS-7E42 has two JARGB headers and no JAF or JARGB3        |
+\*---------------------------------------------------------*/
+static const std::vector<MSI_ZONE> zone_set_two_jargb =
+{
+    MSI_ZONE_JARGB_1,
+    MSI_ZONE_JARGB_2,
+};
+
 static const std::string board_names[] =
 {
     "MSI MAG X870 TOMAHAWK WIFI (MS-7E51)",
@@ -188,7 +197,8 @@ static const std::string board_names[] =
     "MSI B850 GAMING PRO WIFI6E (MS-7E89)",
     "MSI PRO B860-P WIFI (MS-7E41)",
     "MSI MAG X870E TOMAHAWK MAX WIFI (MS-7E59)",
-    "MSI MAG B550 TOMAHAWK WIFI (MS-7C91)"
+    "MSI MAG B550 TOMAHAWK WIFI (MS-7C91)",
+    "MSI PRO B860M-VC WIFI6E III (MS-7E42)"
 };
 
 static const mystic_light_761_config board_configs[] =
@@ -240,6 +250,7 @@ static const mystic_light_761_config board_configs[] =
     { &(board_names[44]), 0,  0,  0, 1, &zone_set1,  MSIMotherboard761Controller::DIRECT_MODE_ZONE_BASED },     // MSI PRO B860-P WIFI (MS-7E41)
     { &(board_names[45]), 0,  0,  0, 1, &zone_set1,  MSIMotherboard761Controller::DIRECT_MODE_ZONE_BASED },     // MSI MAG X870E TOMAHAWK MAX WIFI (MS-7E59)
     { &(board_names[46]), 0,  0,  0, 1, &zone_set1,  MSIMotherboard761Controller::DIRECT_MODE_ZONE_BASED },     // MSI MAG B550 TOMAHAWK WIFI (MS-7C91)
+    { &(board_names[47]), 0,  0,  0, 1, &zone_set_two_jargb, MSIMotherboard761Controller::DIRECT_MODE_ZONE_BASED }, // MSI PRO B860M-VC WIFI6E III (MS-7E42)
 };
 
 enum MSI_ZONE setup_map [] =
@@ -497,6 +508,14 @@ MSIMotherboard761Controller::MSIMotherboard761Controller(hid_device* handle, con
             for(int col = 1; col <= 16; col++)
             {
                 conf_arr[ARRAY_ROW(MSI_ZONE_JAF, col)] = 0x00;
+            }
+        }
+
+        if(!IsZoneSupported(MSI_ZONE_JARGB_3))
+        {
+            for(int col = 1; col <= 16; col++)
+            {
+                conf_arr[ARRAY_ROW(MSI_ZONE_JARGB_3, col)] = 0x00;
             }
         }
 
