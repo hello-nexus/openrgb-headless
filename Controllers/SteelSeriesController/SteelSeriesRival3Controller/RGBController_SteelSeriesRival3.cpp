@@ -142,6 +142,12 @@ void RGBController_SteelSeriesRival3::SetupZones()
 
 void RGBController_SteelSeriesRival3::DeviceUpdateLEDs()
 {
+    if(controller->GetMouseType() == RIVAL_3_GEN2)
+    {
+        static_cast<SteelSeriesAerox3Controller*>(controller)->SetAllColors(colors, modes[active_mode].brightness);
+        return;
+    }
+
     for(unsigned int i = 0; i < zones.size(); i++)
     {
         DeviceUpdateZoneLEDs(i);
