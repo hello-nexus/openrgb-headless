@@ -36,6 +36,7 @@
 #include <fstream>
 #include <functional>
 #include <memory>
+#include <set>
 #include <sstream>
 #include <string>
 #include <vector>
@@ -1176,6 +1177,162 @@ static void TestSetLedsClosesHandle1NotHandle0()
     CHECK(CountWrites(CORSAIR_V2_CMD_STOP_TX, 1, 0) == 0);
 }
 
+static void TestK70CoreSeRgbProbesEndpoint()
+{
+    /* A refused primary endpoint falls back, so the PID is probed rather than pinned */
+    for(bool refuse_primary : { false, true })
+    {
+        ResetMock();
+        g_on_write = [refuse_primary](const uint8_t* data, size_t len) -> int
+        {
+            bool primary = (data[2] == CORSAIR_V2_CMD_START_TX && data[4] == CORSAIR_V2_LIGHT_CTRL2);
+            g_reads.push_back({ 64, MakeReply((primary && refuse_primary) ? 3 : 0, 64) });
+            return (int)len;
+        };
+
+        CorsairPeripheralV2HWController ctrl((hid_device*)1, "mock", "Corsair K70 Core SE RGB",
+                                             0x1B1C, CORSAIR_K70_CORE_SE_RGB_PID);
+        CHECK(ctrl.IsDeviceSupported());
+
+        g_writes.clear();
+        RGBColor c = ToRGBColor(0xAA, 0xBB, 0xCC);
+        std::vector<RGBColor*> colors = { &c };
+        ctrl.SetLedsDirect(colors);
+        CHECK(CountWrites(CORSAIR_V2_CMD_START_TX, 1, refuse_primary ? CORSAIR_V2_LIGHT_CTRL1 : CORSAIR_V2_LIGHT_CTRL2) == 1);
+    }
+}
+
+static void TestK70CoreSeRgbLayout()
+{
+    const corsair_v2_device* dev = nullptr;
+    for(unsigned int i = 0; i < CORSAIR_V2_DEVICE_COUNT; i++)
+    {
+        if(corsair_v2_device_list[i]->pid == CORSAIR_K70_CORE_SE_RGB_PID)
+        {
+            dev = corsair_v2_device_list[i];
+        }
+    }
+    CHECK(dev != nullptr);
+    if(dev == nullptr)
+    {
+        return;
+    }
+
+    for(bool iso : { false, true })
+    {
+        /* Every key LED: letters through F-row, navigation, numpad, then modifiers */
+        std::set<unsigned int> expected;
+        for(unsigned int led = 4; led <= 99; led++)
+        {
+            expected.insert(led);
+        }
+        expected.insert({ 101, 105, 106, 107, 108, 109, 110, 111, 122 });
+        if(iso)
+        {
+            expected.erase(49);
+            expected.insert(100);
+        }
+        else
+        {
+            expected.erase(50);
+        }
+
+        KeyboardLayoutManager kb(iso ? KEYBOARD_LAYOUT_ISO_QWERTY : KEYBOARD_LAYOUT_ANSI_QWERTY,
+                                 dev->layout_new->base_size, dev->layout_new->key_values);
+        kb.ChangeKeys(*dev->layout_new);
+
+        const unsigned int      rows = dev->zones[0]->rows;
+        const unsigned int      cols = dev->zones[0]->cols;
+        matrix_map_type         map  = kb.GetKeyMap(KEYBOARD_MAP_FILL_TYPE_COUNT, rows, cols);
+        std::set<unsigned int>  leds;
+        std::set<unsigned int>  mapped;
+
+        for(unsigned int i = 0; i < kb.GetKeyCount(); i++)
+        {
+            CHECK(leds.insert(kb.GetKeyValueAt(i)).second);
+        }
+        CHECK(leds == expected);
+
+        CHECK(map.map.size() == rows * cols);
+        if(map.map.size() != rows * cols)
+        {
+            continue;
+        }
+        for(unsigned int cell : map.map)
+        {
+            if(cell != 0xFFFFFFFF)
+            {
+                CHECK(mapped.insert(cell).second);
+            }
+        }
+        CHECK(mapped.size() == kb.GetKeyCount());
+
+        auto led_at = [&](unsigned int row, unsigned int col) -> int
+        {
+            unsigned int cell = map.map[(row * cols) + col];
+            return (cell == 0xFFFFFFFF) ? -1 : (int)kb.GetKeyValueAt(cell);
+        };
+        CHECK(led_at(0,  0) == 41);
+        CHECK(led_at(1,  0) == 53);
+        CHECK(led_at(3, 12) == (iso ? 50 : -1));
+        CHECK(led_at(4,  1) == (iso ? 100 : -1));
+        CHECK(led_at(5, 11) == 122);
+        CHECK(led_at(1, 20) == 86);
+    }
+}
+
+static void TestK70CoreSeRgbFullFrame()
+{
+    ResetMock();
+    g_on_write = [](const uint8_t*, size_t len) -> int
+    {
+        g_reads.push_back({ 64, MakeReply(0, 64) });
+        return (int)len;
+    };
+
+    CorsairPeripheralV2HWController ctrl((hid_device*)1, "mock", "Corsair K70 Core SE RGB",
+                                         0x1B1C, CORSAIR_K70_CORE_SE_RGB_PID);
+
+    /* Highest LED index is the Fn key */
+    const size_t            led_count = 123;
+    std::vector<RGBColor>   storage(led_count);
+    std::vector<RGBColor*>  colors(led_count);
+    Bytes                   expected = { CORSAIR_V2_MODE_DIRECT & 0xFF, CORSAIR_V2_MODE_DIRECT >> 8 };
+    for(size_t i = 0; i < led_count; i++)
+    {
+        /* Never zero, so padding cannot pass for LED data */
+        uint8_t r = (uint8_t)(i + 1);
+        uint8_t g = (uint8_t)(255 - i);
+        uint8_t b = (uint8_t)((i % 100) + 101);
+        storage[i] = ToRGBColor(r, g, b);
+        colors[i]  = &storage[i];
+        expected.insert(expected.end(), { r, g, b });
+    }
+
+    g_writes.clear();
+    ctrl.SetLedsDirect(colors);
+
+    Bytes payload;
+    for(const auto& write : g_writes)
+    {
+        const Bytes& pkt = write.data;
+        CHECK(pkt.size() == 65);
+        if(pkt[2] == CORSAIR_V2_CMD_BLK_W1)
+        {
+            CHECK(payload.empty());
+            CHECK((size_t)(pkt[4] + (pkt[5] << 8)) == expected.size());
+            payload.insert(payload.end(), pkt.begin() + 8, pkt.end());
+        }
+        else if(pkt[2] == CORSAIR_V2_CMD_BLK_WN)
+        {
+            payload.insert(payload.end(), pkt.begin() + 4, pkt.end());
+        }
+    }
+
+    CHECK(payload.size() >= expected.size());
+    CHECK(payload.size() >= expected.size() && std::equal(expected.begin(), expected.end(), payload.begin()));
+}
+
 int main(int argc, char** argv)
 {
     if(argc == 3 && strcmp(argv[1], "--generate-golden") == 0)
@@ -1204,6 +1361,9 @@ int main(int argc, char** argv)
     TestProbeBothEndpointsRefuseKeepsEndpoint2();
     TestProbeCloseRetryTimeoutKeepsEndpoint2();
     TestSetLedsClosesHandle1NotHandle0();
+    TestK70CoreSeRgbProbesEndpoint();
+    TestK70CoreSeRgbLayout();
+    TestK70CoreSeRgbFullFrame();
     TestGoldenWireByteStreamAllDevices();
 
     if(g_failures)
