@@ -9,6 +9,7 @@
 
 #include <chrono>
 #include "DDR4DirectAccessor.h"
+#include "LogManager.h"
 #include "SPDMutex.h"
 
 using namespace std::chrono_literals;
@@ -140,7 +141,7 @@ bool DDR4DirectAccessor::set_page(uint8_t page)
         }
 
         /*-------------------------------------------------*\
-        | 0x36 is shared by the whole bus, so page 1 is     |
+        | SPA0 is shared by the whole bus, so page 1 is     |
         | refused only if this module's byte 0 agrees       |
         \*-------------------------------------------------*/
         s32 value = bus->i2c_smbus_read_byte_data(address, 0x00);
@@ -174,4 +175,5 @@ void DDR4DirectAccessor::restore_page0()
         }
     }
     current_page = 0xFF;
+    LOG_WARNING("[DDR4DirectAccessor] SPD page 0 restore (SPA0) failed");
 }
