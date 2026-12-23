@@ -10,6 +10,7 @@
 #include <hidapi.h>
 #include "DetectionManager.h"
 #include "AsusAuraKeyboardController.h"
+#include "LogManager.h"
 #include "RGBController_AsusAuraKeyboard.h"
 
 /*---------------------------------------------------------*\
@@ -22,6 +23,7 @@
 \*---------------------------------------------------------*/
 #define AURA_ROG_AZOTH_USB_PID                              0x1A83
 #define AURA_ROG_AZOTH_2_4_PID                              0x1A85
+#define ASUS_ROG_OMNI_RECEIVER_PID                          0x1ACE
 #define AURA_ROG_CLAYMORE_PID                               0x184D
 #define AURA_ROG_FALCHION_WIRED_PID                         0x193C
 #define AURA_ROG_FALCHION_WIRELESS_PID                      0x193E
@@ -69,6 +71,42 @@ DetectedControllers DetectAsusAuraUSBKeyboard(hid_device_info* info, const std::
 }
 
 /*---------------------------------------------------------*\
+| Matches the receiver channel (FF02). The keyboard channel |
+| is opened only after the receiver has listed an Azoth.    |
+\*---------------------------------------------------------*/
+DetectedControllers DetectAsusOmniReceiverAzoth(hid_device_info* info, const std::string& name)
+{
+    DetectedControllers detected_controllers;
+
+    if(AsusOmniIdentifyAzoth(info->path) == 0)
+    {
+        return(detected_controllers);
+    }
+
+    std::string keyboard_path = AsusOmniKeyboardPath(info);
+
+    if(keyboard_path.empty())
+    {
+        return(detected_controllers);
+    }
+
+    hid_device* dev = hid_open_path(keyboard_path.c_str());
+
+    if(!dev)
+    {
+        LOG_WARNING("[%s] Could not open the keyboard channel, not registering", name.c_str());
+        return(detected_controllers);
+    }
+
+    AuraKeyboardController*     controller           = new AuraKeyboardController(dev, keyboard_path.c_str(), AURA_ROG_AZOTH_2_4_PID, info->release_number, name, true);
+    RGBController_AuraKeyboard* rgb_controller       = new RGBController_AuraKeyboard(controller);
+
+    detected_controllers.push_back(rgb_controller);
+
+    return(detected_controllers);
+}
+
+/*---------------------------------------------------------*\
 | Keyboard Detectors                                        |
 \*---------------------------------------------------------*/
 REGISTER_HID_DETECTOR_IP("ASUS ROG Strix Scope TKL",                        DetectAsusAuraUSBKeyboard,   AURA_USB_VID, AURA_ROG_STRIX_SCOPE_TKL_PID,                     1,  0xFF00);
@@ -77,6 +115,7 @@ REGISTER_HID_DETECTOR_IP("ASUS ROG Strix Scope RX TKL Wireless Deluxe",     Dete
 REGISTER_HID_DETECTOR_IP("ASUS ROG Strix Scope NX TKL Moonlight White",     DetectAsusAuraUSBKeyboard,   AURA_USB_VID, AURA_ROG_STRIX_SCOPE_NX_TKL_MOONLIGHT_WHITE_PID,  1,  0xFF00);
 REGISTER_HID_DETECTOR_IP("ASUS ROG Azoth USB",                              DetectAsusAuraUSBKeyboard,   AURA_USB_VID, AURA_ROG_AZOTH_USB_PID,                           1,  0xFF00);
 REGISTER_HID_DETECTOR_IP("ASUS ROG Azoth 2.4GHz",                           DetectAsusAuraUSBKeyboard,   AURA_USB_VID, AURA_ROG_AZOTH_2_4_PID,                           1,  0xFF00);
+REGISTER_HID_DETECTOR_IP("ASUS ROG Azoth (Omni Receiver)",                  DetectAsusOmniReceiverAzoth, AURA_USB_VID, ASUS_ROG_OMNI_RECEIVER_PID,                       2,  0xFF02);
 REGISTER_HID_DETECTOR_IP("ASUS ROG Claymore",                               DetectAsusAuraUSBKeyboard,   AURA_USB_VID, AURA_ROG_CLAYMORE_PID,                            1,  0xFF00);
 REGISTER_HID_DETECTOR_IP("ASUS ROG Falchion (Wired)",                       DetectAsusAuraUSBKeyboard,   AURA_USB_VID, AURA_ROG_FALCHION_WIRED_PID,                      1,  0xFF00);
 REGISTER_HID_DETECTOR_IP("ASUS ROG Falchion (Wireless)",                    DetectAsusAuraUSBKeyboard,   AURA_USB_VID, AURA_ROG_FALCHION_WIRELESS_PID,                   1,  0xFF00);

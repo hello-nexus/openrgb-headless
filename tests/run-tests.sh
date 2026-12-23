@@ -206,6 +206,13 @@ run_test SPDPageResetTest \
     "$REPO_ROOT/i2c_smbus/i2c_smbus.cpp" \
     $SPD_LINUX_SRCS
 
+# 14. AsusAuraKeyboardOmniTest (headless build objects minus main, hid_* stubbed in the test)
+# shellcheck disable=SC2086
+run_test AsusAuraKeyboardOmniTest \
+    "$CXX" -std=c++17 -pthread $INCPATH \
+    "$REPO_ROOT/tests/AsusAuraKeyboardOmniTest.cpp" \
+    $HEADLESS_OBJS $LIBS
+
 # Ensure every tests/*.cpp file is either run above or explicitly listed in EXCLUDED_TESTS.
 for test_src in "$REPO_ROOT"/tests/*.cpp; do
     [ -f "$test_src" ] || continue
