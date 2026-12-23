@@ -345,7 +345,8 @@ static bool preserve_unexposed_rows
     unsigned char *                 conf_arr,
     const std::vector<MSI_ZONE> *   supported_zones,
     int                             pipe1_leds,
-    const std::string &             name
+    const std::string &             name,
+    const std::vector<unsigned char> &  checked_setup
     )
 {
     /*-----------------------------------------------------*\
@@ -356,7 +357,17 @@ static bool preserve_unexposed_rows
     memset(current, 0, sizeof(current));
     current[0] = initial_setup_array[0];
 
-    int res = hid_get_feature_report(dev, current, sizeof(current));
+    int res;
+
+    if(checked_setup.empty())
+    {
+        res = hid_get_feature_report(dev, current, sizeof(current));
+    }
+    else
+    {
+        res = (int)checked_setup.size();
+        memcpy(current, checked_setup.data(), checked_setup.size());
+    }
 
     if((res < SETUP_ARRAY_SIZE) || (current[0] != initial_setup_array[0]))
     {
@@ -419,6 +430,76 @@ static bool preserve_unexposed_rows
     return true;
 }
 
+/*---------------------------------------------------------*\
+| MS-7E42 has not been tested on hardware, so its setup     |
+| report must look like the one read from MS-7E56 before    |
+| anything is written. The row bytes checked are mode,      |
+| color count and LED count; JARGB 1, JARGB 2 and           |
+| select-all must be in use, and the last byte is the save  |
+| flag. Returns the report, or nothing on a mismatch.       |
+\*---------------------------------------------------------*/
+static std::vector<unsigned char> read_checked_setup(hid_device * dev, const std::string & board)
+{
+    unsigned char current[1024];
+    memset(current, 0, sizeof(current));
+    current[0] = initial_setup_array[0];
+
+    int         res     = hid_get_feature_report(dev, current, sizeof(current));
+    std::string reason;
+    char        text[64];
+
+    if(res != SETUP_ARRAY_SIZE)
+    {
+        reason = "length";
+    }
+    else if(current[0] != initial_setup_array[0])
+    {
+        reason = "report id";
+    }
+    else if(current[SETUP_ARRAY_SIZE - 1] != 0x00)
+    {
+        reason = "last byte";
+    }
+    else
+    {
+        for(int i = 0; (i < 18) && reason.empty(); i++)
+        {
+            const unsigned char * row  = &current[ARRAY_ROW_RAW(i, 1)];
+            bool                  used = std::any_of(row, row + 16, [](unsigned char value) { return(value != 0x00); });
+
+            if((row[0] > 0x09) || (row[13] > 0x03) || (row[15] > 240)
+            || (!used && ((i == 0) || (i == 1) || (i == 17))))
+            {
+                snprintf(text, sizeof(text), "row %i", i);
+                reason = text;
+            }
+        }
+    }
+
+    LOG_WARNING("[MSI761] layout check: board=%s result=%i id=%02X %s%s", board.c_str(), res, current[0],
+                reason.empty() ? "matches" : "does not match, nothing is sent: ", reason.c_str());
+
+    for(int offset = 1; offset < res; offset += 16)
+    {
+        std::string bytes;
+
+        for(int i = offset; (i < offset + 16) && (i < res); i++)
+        {
+            snprintf(text, sizeof(text), " %02X", current[i]);
+            bytes.append(text);
+        }
+
+        LOG_WARNING("[MSI761] setup report row %i:%s", (offset - 1) / 16, bytes.c_str());
+    }
+
+    if(!reason.empty())
+    {
+        return(std::vector<unsigned char>());
+    }
+
+    return(std::vector<unsigned char>(current, current + res));
+}
+
 void init_packet(FeaturePacket_Zone_761 * packet)
 {
     packet->dirty         = true;
@@ -462,6 +543,19 @@ MSIMotherboard761Controller::MSIMotherboard761Controller(hid_device* handle, con
         {
             board_config = &board_configs[i];
             break;
+        }
+    }
+
+    std::vector<unsigned char> checked_setup;
+
+    if(dev && (board_config != nullptr) && (board_config->name == &(board_names[47])))
+    {
+        checked_setup = read_checked_setup(dev, name);
+
+        if(checked_setup.empty())
+        {
+            hid_close(dev);
+            throw std::runtime_error(BOARD_UNSUPPORTED_ERROR);
         }
     }
 
@@ -568,7 +662,7 @@ MSIMotherboard761Controller::MSIMotherboard761Controller(hid_device* handle, con
             | Do not switch off areas this driver does not  |
             | expose, such as the onboard LEDs              |
             \*---------------------------------------------*/
-            preserve_unexposed_rows(dev, conf_arr, supported_zones, numof_pipe1_leds, name);
+            preserve_unexposed_rows(dev, conf_arr, supported_zones, numof_pipe1_leds, name, checked_setup);
 
             /*---------------------------------------------*\
             | Push config so setting colors works           |

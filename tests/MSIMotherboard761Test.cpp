@@ -19,11 +19,13 @@
 |   SPDX-License-Identifier: GPL-2.0-or-later               |
 \*---------------------------------------------------------*/
 
+#include <algorithm>
 #include <chrono>
 #include <cstdarg>
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
+#include <stdexcept>
 #include <string>
 #include <vector>
 #include <hidapi.h>
@@ -123,6 +125,8 @@ struct hid_device_
     std::wstring                            serial       = L"7E5600000001";
     bool                                    fail_writes  = false;
     bool                                    closed       = false;
+    bool                                    fail_setup_read = false;
+    unsigned int                            setup_reads  = 0;
 };
 
 extern "C"
@@ -147,6 +151,16 @@ int hid_get_feature_report(hid_device* dev, unsigned char* data, size_t length)
     if(!dev || !data || length == 0)
     {
         return -1;
+    }
+
+    if(data[0] == 0x50)
+    {
+        dev->setup_reads++;
+
+        if(dev->fail_setup_read)
+        {
+            return -1;
+        }
     }
 
     if((data[0] == 0x50) && !dev->setup_readback.empty())
@@ -579,10 +593,136 @@ static void TestAllNonMs7E56BoardsKeepJafAndUnsizedKeepalive()
     }
 }
 
+/*---------------------------------------------------------*\
+| Row bytes read from an MS-7E56 board, without its JARGB3  |
+\*---------------------------------------------------------*/
+static std::vector<unsigned char> MakeMs7E42Readback()
+{
+    std::vector<unsigned char> buf(290, 0x00);
+    buf[0] = 0x50;
+    for(int r : { 0, 1, 9, 17 })
+    {
+        buf[r * 16 + 1]  = 0x02;
+        buf[r * 16 + 15] = 0xB5;
+        buf[r * 16 + 16] = (r < 2) ? 0x1E : 0x00;
+    }
+    return buf;
+}
+
+static void CheckMs7E42Refused(const std::vector<unsigned char>& readback, const std::string& reason, bool fail_read = false)
+{
+    hid_device_ dev;
+    dev.setup_readback  = readback;
+    dev.fail_setup_read = fail_read;
+    captured_logs.clear();
+
+    bool refused = false;
+    try
+    {
+        MSIMotherboard761Controller ctrl(&dev, "/dev/mock", "MSI PRO B860M-VC WIFI6E III (MS-7E42)");
+    }
+    catch(const std::runtime_error& e)
+    {
+        refused = (strcmp(e.what(), BOARD_UNSUPPORTED_ERROR) == 0);
+    }
+
+    CHECK(refused);
+    CHECK(dev.closed);
+    CHECK(dev.sent_reports.empty());
+    CHECK(HasWarningContaining("does not match, nothing is sent: " + reason));
+    CHECK(CountWarningsContaining("[MSI761] setup report row ") == (fail_read ? 0 : (readback.size() + 14) / 16));
+}
+
+static void TestMs7E42RefusesUnknownLayout()
+{
+    const std::vector<unsigned char> good = MakeMs7E42Readback();
+
+    CheckMs7E42Refused(good, "length", true);
+
+    std::vector<unsigned char> bad(good.begin(), good.begin() + 185);
+    CheckMs7E42Refused(bad, "length");
+
+    bad = good;
+    bad.push_back(0x00);
+    CheckMs7E42Refused(bad, "length");
+
+    bad = good;
+    bad[0] = 0x52;
+    CheckMs7E42Refused(bad, "report id");
+
+    bad = good;
+    bad[289] = 0x01;
+    CheckMs7E42Refused(bad, "last byte");
+
+    bad = good;
+    bad[5 * 16 + 1] = 0x0A;
+    CheckMs7E42Refused(bad, "row 5");
+
+    bad = good;
+    bad[1 * 16 + 14] = 0x04;
+    CheckMs7E42Refused(bad, "row 1");
+
+    bad = good;
+    bad[0 * 16 + 16] = 241;
+    CheckMs7E42Refused(bad, "row 0");
+
+    bad = good;
+    bad[17 * 16 + 1] = 0x0A;
+    CheckMs7E42Refused(bad, "row 17");
+
+    for(int r : { 0, 1, 17 })
+    {
+        bad = good;
+        std::fill(bad.begin() + r * 16 + 1, bad.begin() + r * 16 + 17, 0x00);
+        CheckMs7E42Refused(bad, "row " + std::to_string(r));
+    }
+
+    /* An all-zero report, and one shifted by a byte */
+    bad.assign(290, 0x00);
+    bad[0] = 0x50;
+    CheckMs7E42Refused(bad, "row 0");
+
+    bad = good;
+    bad.insert(bad.begin() + 1, 0x00);
+    bad.pop_back();
+    CheckMs7E42Refused(bad, "row 1");
+}
+
+/*---------------------------------------------------------*\
+| A daemon restart reads back what this driver last sent    |
+\*---------------------------------------------------------*/
+static void TestMs7E42AcceptsItsOwnSetup()
+{
+    hid_device_ dev;
+    dev.setup_readback = MakeMs7E42Readback();
+    {
+        MSIMotherboard761Controller ctrl(&dev, "/dev/mock", "MSI PRO B860M-VC WIFI6E III (MS-7E42)");
+        ctrl.SetZoneLEDCount(MSI_ZONE_JARGB_1, 0);
+        ctrl.SetZoneLEDCount(MSI_ZONE_JARGB_2, 240);
+        CHECK(ctrl.Update(false));
+    }
+
+    for(const std::vector<unsigned char>& report : std::vector<std::vector<unsigned char>>(dev.sent_reports))
+    {
+        if(report[0] != 0x50)
+        {
+            continue;
+        }
+
+        CHECK(report[289] == 0x00);
+
+        hid_device_ next;
+        next.setup_readback = report;
+        MSIMotherboard761Controller ctrl(&next, "/dev/mock", "MSI PRO B860M-VC WIFI6E III (MS-7E42)");
+        CHECK(next.sent_reports.size() == 1);
+    }
+}
+
 static void TestMs7E42TwoHeaders()
 {
     const char* board_name = "MSI PRO B860M-VC WIFI6E III (MS-7E42)";
     hid_device_ dev;
+    dev.setup_readback = MakeMs7E42Readback();
     captured_logs.clear();
 
     MSIMotherboard761Controller ctrl(&dev, "/dev/mock", board_name);
@@ -590,11 +730,16 @@ static void TestMs7E42TwoHeaders()
 
     CHECK(HasWarningContaining(std::string("[MSI761] init: board=") + board_name + " zones(2)=[JARGB1,JARGB2]"));
 
+    /* The checked report is the one the setup is built from */
+    CHECK(dev.setup_reads == 1);
+
     CHECK(dev.sent_reports.size() == 1);
     const std::vector<unsigned char> setup = dev.sent_reports[0];
     CHECK(setup.size() == 290);
     CHECK(setup[0 * 16 + 1] == 0x09);
     CHECK(setup[1 * 16 + 1] == 0x09);
+    CHECK(setup[9 * 16 + 1] == 0x02);
+    CHECK(setup[289] == 0x00);
     for(int col = 1; col <= 16; col++)
     {
         CHECK(setup[2 * 16 + col] == 0x00);
@@ -622,6 +767,8 @@ static void TestMs7E42TwoHeaders()
 int main()
 {
     TestMs7E42TwoHeaders();
+    TestMs7E42RefusesUnknownLayout();
+    TestMs7E42AcceptsItsOwnSetup();
     TestMs7E56NoJaf("MSI PRO B850-P WIFI (MS-7E56)");
     TestMs7E56NoJaf("MSI B850 GAMING PLUS WIFI (MS-7E56)");
     TestMs7E56NoJaf("MSI PRO B850-VC EVO WIFI6E (MS-7E56)");
