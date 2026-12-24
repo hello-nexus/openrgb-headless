@@ -113,6 +113,7 @@ public:
     std::string                     GetSerialString();
     const corsair_v2_device*        GetDeviceData();
     bool                            IsDeviceSupported();
+    bool                            ReleaseOnDrainExit();
     unsigned int                    GetKeyboardLayout();
 
     void                            SetRenderMode(corsair_v2_device_mode mode);

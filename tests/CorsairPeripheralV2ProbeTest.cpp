@@ -1333,6 +1333,31 @@ static void TestK70CoreSeRgbFullFrame()
     CHECK(payload.size() >= expected.size() && std::equal(expected.begin(), expected.end(), payload.begin()));
 }
 
+static void TestReleaseOnDrainExitIsMiceAndK70CoreSeOnly()
+{
+    unsigned int held_keyboards = 0;
+
+    for(uint16_t i = 0; i < CORSAIR_V2_DEVICE_COUNT; i++)
+    {
+        const corsair_v2_device* device = corsair_v2_device_list[i];
+
+        ResetMock();
+        CorsairPeripheralV2HWController ctrl((hid_device*)1, "mock", "Corsair", 0x1B1C, device->pid);
+
+        /* A receiver PID resolves its device over the air, which the mock does not answer */
+        if(ctrl.GetDeviceData() != device)
+        {
+            continue;
+        }
+
+        bool expected = (device->type == DEVICE_TYPE_MOUSE || device->pid == 0x2B09);
+        CHECK(ctrl.ReleaseOnDrainExit() == expected);
+        held_keyboards += (ctrl.ReleaseOnDrainExit() && device->type == DEVICE_TYPE_KEYBOARD) ? 1 : 0;
+    }
+
+    CHECK(held_keyboards == 1);
+}
+
 int main(int argc, char** argv)
 {
     if(argc == 3 && strcmp(argv[1], "--generate-golden") == 0)
@@ -1364,6 +1389,7 @@ int main(int argc, char** argv)
     TestK70CoreSeRgbProbesEndpoint();
     TestK70CoreSeRgbLayout();
     TestK70CoreSeRgbFullFrame();
+    TestReleaseOnDrainExitIsMiceAndK70CoreSeOnly();
     TestGoldenWireByteStreamAllDevices();
 
     if(g_failures)

@@ -293,6 +293,18 @@ bool CorsairPeripheralV2Controller::IsDeviceSupported()
     return device_index < CORSAIR_V2_DEVICE_COUNT;
 }
 
+/*---------------------------------------------------------*\
+| Devices whose own inputs stay dead in software mode after |
+|   the daemon exits: mouse buttons and DPI, and the volume |
+|   dial of the K70 Core SE RGB                             |
+\*---------------------------------------------------------*/
+bool CorsairPeripheralV2Controller::ReleaseOnDrainExit()
+{
+    const corsair_v2_device* data = GetDeviceData();
+
+    return(data != nullptr && (data->type == DEVICE_TYPE_MOUSE || data->pid == CORSAIR_K70_CORE_SE_RGB_PID));
+}
+
 std::string CorsairPeripheralV2Controller::GetDeviceLocation()
 {
     return("HID: " + location);
