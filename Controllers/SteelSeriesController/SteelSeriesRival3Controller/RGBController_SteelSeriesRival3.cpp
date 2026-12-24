@@ -162,6 +162,12 @@ void RGBController_SteelSeriesRival3::DeviceUpdateZoneLEDs(int zone)
 
 void RGBController_SteelSeriesRival3::DeviceUpdateSingleLED(int led)
 {
+    if(controller->GetMouseType() == RIVAL_3_GEN2)
+    {
+        DeviceUpdateLEDs();
+        return;
+    }
+
     unsigned char red = RGBGetRValue(colors[led]);
     unsigned char grn = RGBGetGValue(colors[led]);
     unsigned char blu = RGBGetBValue(colors[led]);
