@@ -293,6 +293,19 @@ in favor of theirs.
 
 **Upstream PR candidate:** Yes, once confirmed on hardware.
 
+### Controllers/EVisionKeyboardController/IroncladV3KeyboardController - fork-only controller
+
+**What we added:** a driver of its own for the Designed By GG Ironclad V3
+(320F:511E). It sends live colors only (commands 03, 12 and 13) and never
+writes the keyboard's settings or stored colors, which the EVision V2 driver
+does.
+
+**Conflict resolution:** none expected; the folder is picked up by the
+`Controllers/*` globs. If upstream adds 320F:511E to its EVision detectors,
+keep only one registration, or both drivers open the same interface.
+
+**Upstream PR candidate:** Yes.
+
 ### NetworkServer.cpp - no LED echo to the writing client
 
 **What we changed:** `ProcessRequest_RGBController_UpdateLEDs`,

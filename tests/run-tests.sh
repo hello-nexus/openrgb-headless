@@ -193,6 +193,21 @@ run_test AsusAuraKeyboardOmniTest \
     "$REPO_ROOT/tests/AsusAuraKeyboardOmniTest.cpp" \
     $HEADLESS_OBJS $LIBS
 
+# 14. IroncladV3KeyboardTest (standalone with fake hidapi and log manager)
+# shellcheck disable=SC2086
+run_test IroncladV3KeyboardTest \
+    "$CXX" -std=c++17 -pthread \
+    -I "$REPO_ROOT/tests" \
+    -I "$REPO_ROOT/Controllers/EVisionKeyboardController/IroncladV3KeyboardController" \
+    $INCPATH \
+    "$REPO_ROOT/tests/IroncladV3KeyboardTest.cpp" \
+    "$REPO_ROOT/Controllers/EVisionKeyboardController/IroncladV3KeyboardController/IroncladV3KeyboardController.cpp" \
+    "$REPO_ROOT/Controllers/EVisionKeyboardController/IroncladV3KeyboardController/IroncladV3KeyboardControllerDetect.cpp" \
+    "$REPO_ROOT/Controllers/EVisionKeyboardController/IroncladV3KeyboardController/RGBController_IroncladV3Keyboard.cpp" \
+    "$REPO_ROOT/RGBController/RGBController.cpp" \
+    "$REPO_ROOT/RGBController/RGBControllerKeyNames.cpp" \
+    "$REPO_ROOT/StringUtils.cpp"
+
 # Ensure every tests/*.cpp file is either run above or explicitly listed in EXCLUDED_TESTS.
 for test_src in "$REPO_ROOT"/tests/*.cpp; do
     [ -f "$test_src" ] || continue
