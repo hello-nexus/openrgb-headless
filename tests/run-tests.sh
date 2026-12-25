@@ -193,6 +193,13 @@ run_test AsusAuraKeyboardOmniTest \
     "$REPO_ROOT/tests/AsusAuraKeyboardOmniTest.cpp" \
     $HEADLESS_OBJS $LIBS
 
+# 14. CorsairPeripheralV2HandBackTest (headless build objects minus main, hid_* stubbed in the test)
+# shellcheck disable=SC2086
+run_test CorsairPeripheralV2HandBackTest \
+    "$CXX" -std=c++17 -pthread $INCPATH \
+    "$REPO_ROOT/tests/CorsairPeripheralV2HandBackTest.cpp" \
+    $HEADLESS_OBJS $LIBS
+
 # Ensure every tests/*.cpp file is either run above or explicitly listed in EXCLUDED_TESTS.
 for test_src in "$REPO_ROOT"/tests/*.cpp; do
     [ -f "$test_src" ] || continue

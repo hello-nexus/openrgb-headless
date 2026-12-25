@@ -754,6 +754,17 @@ static std::vector<GoldenDeviceSpec> BuildGoldenDeviceSpecs()
     return specs;
 }
 
+/* A busy PC must not cut the checked hand-back short of its packet count */
+class UnhurriedHWController : public CorsairPeripheralV2HWController
+{
+public:
+    UnhurriedHWController(hid_device* dev_handle, const char* path, std::string name, uint16_t vid, uint16_t pid)
+        : CorsairPeripheralV2HWController(dev_handle, path, name, vid, pid)
+    {
+        hand_back_limit = 60000;
+    }
+};
+
 static GoldenSession CaptureDeviceWireStream(const GoldenDeviceSpec& spec)
 {
     ResetMock();
@@ -779,7 +790,14 @@ static GoldenSession CaptureDeviceWireStream(const GoldenDeviceSpec& spec)
             }
             return (int)len;
         }
-        g_reads.push_back({ (int)reply_len, MakeReply(0, reply_len) });
+        Bytes r = MakeReply(0, reply_len);
+        if(spec.detector_pid == CORSAIR_K70_CORE_SE_RGB_PID && data[3] == CORSAIR_V2_VALUE_MODE)
+        {
+            /* The checked hand-back needs the command echo and the mode it reads back */
+            r[1] = cmd;
+            r[3] = (cmd == CORSAIR_V2_CMD_GET) ? CORSAIR_V2_MODE_HW : 0;
+        }
+        g_reads.push_back({ (int)reply_len, r });
         return (int)len;
     };
 
@@ -804,8 +822,8 @@ static GoldenSession CaptureDeviceWireStream(const GoldenDeviceSpec& spec)
         }
         else
         {
-            ctrl.reset(new CorsairPeripheralV2HWController((hid_device*)1, "mock", "Golden Device",
-                                                           0x1B1C, spec.detector_pid));
+            ctrl.reset(new UnhurriedHWController((hid_device*)1, "mock", "Golden Device",
+                                                 0x1B1C, spec.detector_pid));
         }
 
         CHECK(ctrl->IsDeviceSupported());
