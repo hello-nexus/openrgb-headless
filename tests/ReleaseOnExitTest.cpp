@@ -394,7 +394,7 @@ static void TestReleasedDevices()
 static void TestDrainExitSelectiveRelease()
 {
     /*-----------------------------------------------------*\
-    | Drain-only exit with a Corsair V2 mouse reserves half |
+    | Drain-only exit with a hand-back device reserves half |
     | the budget for its hand-back, while one without any   |
     | drain-exit controller keeps the full budget for drain |
     \*-----------------------------------------------------*/
@@ -405,8 +405,8 @@ static void TestDrainExitSelectiveRelease()
     CHECK(NexusGracefulExitReleaseReserveMs(request, true) == 875);
 
     /*-----------------------------------------------------*\
-    | Exit release entry decision: a PC with no Corsair V2  |
-    | mouse on a drain-only exit never enters release       |
+    | Exit release entry decision: a PC with no hand-back   |
+    | device on a drain-only exit never enters release      |
     \*-----------------------------------------------------*/
     CHECK(!NexusNeedsExitRelease(false, false));
     CHECK(NexusNeedsExitRelease(false, true));
@@ -415,7 +415,7 @@ static void TestDrainExitSelectiveRelease()
 
     /*-----------------------------------------------------*\
     | Selective drain exit releases only controllers whose  |
-    | ReleaseOnDrainExit() is true (Corsair V2 mice); full  |
+    | ReleaseOnDrainExit() is true; full                    |
     | release still releases every controller               |
     \*-----------------------------------------------------*/
     CHECK(NexusShouldReleaseControllerOnExit(false, true));
@@ -425,8 +425,8 @@ static void TestDrainExitSelectiveRelease()
 
     /*-----------------------------------------------------*\
     | Late controller registration during exit release:     |
-    | selective release drops only late Corsair V2 mice and |
-    | leaves late non-mouse devices untouched               |
+    | selective release drops late hand-back devices and    |
+    | leaves other late devices untouched                   |
     \*-----------------------------------------------------*/
     CHECK(!NexusShouldReleaseLateController(false, false, false));
     CHECK(!NexusShouldReleaseLateController(false, false, true));
@@ -501,7 +501,7 @@ static void TestDrainExitSelectiveRelease()
     CHECK(kept_paths.empty());
 
     /*-----------------------------------------------------*\
-    | Drain-only exit with no Corsair V2 mice releases      |
+    | Drain-only exit with no hand-back device releases     |
     | nothing and keeps every controller and non-empty path |
     \*-----------------------------------------------------*/
     std::vector<FakeController> no_mice = {

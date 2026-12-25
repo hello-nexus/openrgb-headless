@@ -1276,6 +1276,30 @@ static const corsair_v2_device k70_core_rgb_device =
 };
 
 /*-------------------------------------------------------------*\
+|  Corsair K70 Core SE RGB 1B1C:2B09                            |
+|                                                               |
+|  Same key matrix as the K70 Core RGB                          |
+\*-------------------------------------------------------------*/
+static const corsair_v2_device k70_core_se_rgb_device =
+{
+    CORSAIR_K70_CORE_SE_RGB_PID,
+    DEVICE_TYPE_KEYBOARD,
+    6,
+    21,
+    {
+        &k70_core_rgb_zone,
+        nullptr,
+        nullptr,
+        nullptr,
+        nullptr,
+        nullptr
+    },
+    &corsair_k70_layout,
+    0x5F,
+    65
+};
+
+/*-------------------------------------------------------------*\
 |  Corsair K70 RGB TKL 1B1C:1B73                                |
 |                                                               |
 |  Zone "Keyboard"                                              |
@@ -2070,6 +2094,7 @@ const corsair_v2_device* corsair_v2_device_list_data[] =
     &k60_rgb_pro_tkl_device_w,
     &k65_mini_device,
     &k70_core_rgb_device,
+    &k70_core_se_rgb_device,
     &k70_core_rgb_tkl_device,
     &k70_pro_mini_wireless_black_device,
     &k70_pro_mini_wireless_white_device,

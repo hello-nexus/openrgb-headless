@@ -3452,7 +3452,7 @@ NetPacketStatus NetworkServer::ProcessRequest_NexusGracefulExit(NetworkClientInf
 
     /*-----------------------------------------------------*\
     | With a full release or a controller that requires     |
-    | hand-back on drain exit (Corsair V2 mice), keep half  |
+    | hand-back on drain exit, keep half                    |
     | the budget for the release. Without either, drain has |
     | the full budget and the exit path is unchanged.       |
     \*-----------------------------------------------------*/
@@ -3571,9 +3571,9 @@ NetPacketStatus NetworkServer::ProcessRequest_NexusGracefulExit(NetworkClientInf
     int exit_code = drained ? 0 : 3;
 
     /*-----------------------------------------------------*\
-    | Re-check after the drain so a Corsair V2 mouse        |
+    | Re-check after the drain so a drain-exit controller   |
     | registered during the drain is still released, while  |
-    | a PC with no Corsair V2 mouse never enters            |
+    | a PC with no such controller never enters             |
     | ReleaseControllersBeforeExit and keeps the exact      |
     | pre-branch drain-only exit path.                      |
     \*-----------------------------------------------------*/
