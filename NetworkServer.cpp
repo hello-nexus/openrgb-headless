@@ -3555,7 +3555,7 @@ NetPacketStatus NetworkServer::ProcessRequest_NexusGracefulExit(NetworkClientInf
     {
         if(!controllers[controller_idx]->WaitForDeviceCallEnd(NEXUS_GRACEFUL_EXIT_IN_FLIGHT_CAP_MS))
         {
-            LOG_WARNING("[%s] Graceful exit: %s still writing after %d ms, exiting anyway", NETWORKSERVER, controllers[controller_idx]->name.c_str(), NEXUS_GRACEFUL_EXIT_IN_FLIGHT_CAP_MS);
+            LOG_WARNING("[%s] Graceful exit: %s still writing after %d ms, no longer waiting for its updates", NETWORKSERVER, controllers[controller_idx]->name.c_str(), NEXUS_GRACEFUL_EXIT_IN_FLIGHT_CAP_MS);
         }
     }
 
