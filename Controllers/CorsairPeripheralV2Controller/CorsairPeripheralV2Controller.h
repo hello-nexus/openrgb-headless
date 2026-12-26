@@ -12,6 +12,7 @@
 #pragma once
 
 #include <atomic>
+#include <chrono>
 #include <mutex>
 #include <string>
 #include <thread>
@@ -56,6 +57,18 @@
 |   Never index the device list with it.                    |
 \*---------------------------------------------------------*/
 #define CORSAIR_V2_DEVICE_NOT_FOUND     0xFFFF
+
+/*---------------------------------------------------------*\
+| Checked hand-back to hardware mode: tries, pause between  |
+|   them, the time limit for all of them together, well     |
+|   below the release share of a normal graceful exit, and  |
+|   the longest one write may block on Windows (hidapi's    |
+|   default is a second)                                    |
+\*---------------------------------------------------------*/
+#define CORSAIR_V2_HAND_BACK_TRIES      5
+#define CORSAIR_V2_HAND_BACK_PAUSE      40
+#define CORSAIR_V2_HAND_BACK_LIMIT      500
+#define CORSAIR_V2_HAND_BACK_WRITE      100
 
 /*---------------------------------------------------------*\
 | Host DPI: button report read timeout, so the reader       |
@@ -113,6 +126,7 @@ public:
     std::string                     GetSerialString();
     const corsair_v2_device*        GetDeviceData();
     bool                            IsDeviceSupported();
+    bool                            ReleaseOnDrainExit();
     unsigned int                    GetKeyboardLayout();
 
     void                            SetRenderMode(corsair_v2_device_mode mode);
@@ -139,6 +153,7 @@ protected:
     uint8_t                         light_ctrl          = CORSAIR_V2_LIGHT_CTRL2;
     uint8_t                         light_ctrl_reg      = 0x5F;
     uint16_t                        pkt_size            = CORSAIR_V2_WRITE_SIZE;
+    unsigned int                    hand_back_limit     = CORSAIR_V2_HAND_BACK_LIMIT;
 
 private:
     void                            ClearPacketBuffer();
@@ -147,6 +162,9 @@ private:
     bool                            SetAddress(uint8_t address, unsigned int value);
     int                             StartTransaction(uint8_t opt1);
     void                            StopTransaction(uint8_t opt1);
+    int                             HandBackExchange(uint8_t cmd, uint8_t value, uint8_t* answer,
+                                                     std::chrono::steady_clock::time_point deadline);
+    void                            HandBackChecked();
 
     unsigned int                    ReadDpiProperty(uint8_t prop, bool* mismatch);
     void                            ReadDpiTable(corsair_v2_dpi_table* table);

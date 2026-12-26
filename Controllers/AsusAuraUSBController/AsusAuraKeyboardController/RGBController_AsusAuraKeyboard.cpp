@@ -20,7 +20,7 @@
     @save :white_check_mark:
     @direct :white_check_mark:
     @effects :white_check_mark:
-    @detectors DetectAsusAuraUSBKeyboard
+    @detectors DetectAsusAuraUSBKeyboard,DetectAsusOmniReceiverAzoth
     @comment
 \*-------------------------------------------------------------------*/
 
@@ -664,6 +664,14 @@ void RGBController_AuraKeyboard::DeviceUpdateMode()
 
 void RGBController_AuraKeyboard::DeviceSaveMode()
 {
+    /*----------------------------------------------------------*\
+    | Direct is host driven, a save would only wear the flash    |
+    \*----------------------------------------------------------*/
+    if(controller->is_omni_receiver && modes[active_mode].value == AURA_KEYBOARD_MODE_DIRECT)
+    {
+        return;
+    }
+
     /*----------------------------------------------------------*\
     | not available for Claymore                                 |
     \*----------------------------------------------------------*/
