@@ -9,6 +9,7 @@
 |   SPDX-License-Identifier: GPL-2.0-only                   |
 \*---------------------------------------------------------*/
 
+#include <chrono>
 #include <cstring>
 #include <set>
 #include "RGBController_HIDLampArray.h"
@@ -96,6 +97,8 @@ RGBController_HIDLampArray::RGBController_HIDLampArray(HIDLampArrayController* c
 RGBController_HIDLampArray::~RGBController_HIDLampArray()
 {
     Shutdown();
+
+    DeviceHandBack();
 
     delete controller;
 }
@@ -341,6 +344,8 @@ static const char *HIDUsageIDsToKeyNames[HID_KEYBOARD_USAGE_IDS_COUNT] =
     KEY_EN_RIGHT_WINDOWS,       // Keyboard Right GUI
 };
 
+#define HID_LAMPARRAY_MAX_MATRIX_CELLS 16000
+
 void RGBController_HIDLampArray::SetupZones()
 {
     zone new_zone;
@@ -359,20 +364,36 @@ void RGBController_HIDLampArray::SetupZones()
         columns.insert(controller->GetLamps()[lamp_idx].PositionXInMicrometers);
     }
 
-    new_zone.matrix_map.height  = (unsigned int)rows.size();
-    new_zone.matrix_map.width   = (unsigned int)columns.size();
-    new_zone.matrix_map.map.resize(rows.size() * columns.size());
+    /*-----------------------------------------------------*\
+    | The SDK sends the matrix size in 16 bits, and lamps   |
+    | with no shared rows or columns can pass that          |
+    \*-----------------------------------------------------*/
+    bool use_matrix             = (rows.size() * columns.size()) <= HID_LAMPARRAY_MAX_MATRIX_CELLS;
 
-    memset(new_zone.matrix_map.map.data(), 0xFF, (new_zone.matrix_map.map.size() * sizeof(unsigned int)));
-
-    for(std::size_t lamp_idx = 0; lamp_idx < controller->GetLamps().size(); lamp_idx++)
+    if(use_matrix)
     {
-        //FIXME this assumes that matrix_size is big enough which is only guaranteed when no key possition is doubled
-        size_t idx      = std::distance(columns.begin(), columns.find(controller->GetLamps()[lamp_idx].PositionXInMicrometers));
-        size_t idy      = std::distance(rows.begin(), rows.find(controller->GetLamps()[lamp_idx].PositionYInMicrometers));
+        new_zone.matrix_map.height  = (unsigned int)rows.size();
+        new_zone.matrix_map.width   = (unsigned int)columns.size();
+        new_zone.matrix_map.map.resize(rows.size() * columns.size());
 
-        new_zone.matrix_map.map[idx + idy * new_zone.matrix_map.width] = (unsigned int)lamp_idx;
+        memset(new_zone.matrix_map.map.data(), 0xFF, (new_zone.matrix_map.map.size() * sizeof(unsigned int)));
+
+        for(std::size_t lamp_idx = 0; lamp_idx < controller->GetLamps().size(); lamp_idx++)
+        {
+            //FIXME this assumes that matrix_size is big enough which is only guaranteed when no key possition is doubled
+            size_t idx      = std::distance(columns.begin(), columns.find(controller->GetLamps()[lamp_idx].PositionXInMicrometers));
+            size_t idy      = std::distance(rows.begin(), rows.find(controller->GetLamps()[lamp_idx].PositionYInMicrometers));
+
+            new_zone.matrix_map.map[idx + idy * new_zone.matrix_map.width] = (unsigned int)lamp_idx;
+        }
     }
+    else
+    {
+        new_zone.type           = ZONE_TYPE_LINEAR;
+    }
+
+    HID_LAMPARRAY_LOG("%s: zone \"%s\" with %u LEDs, %s, %u columns x %u rows", name.c_str(), new_zone.name.c_str(), new_zone.leds_count,
+                      use_matrix ? "matrix" : "linear", (unsigned int)columns.size(), (unsigned int)rows.size());
 
     zones.push_back(new_zone);
 
@@ -400,6 +421,10 @@ void RGBController_HIDLampArray::SetupZones()
 void RGBController_HIDLampArray::DeviceUpdateLEDs()
 {
     unsigned int leds_to_go = (unsigned int)leds.size();
+    unsigned int reports    = 0;
+    unsigned int failed     = 0;
+    bool         lit        = false;
+    std::chrono::steady_clock::time_point start = std::chrono::steady_clock::now();
 
     while(leds_to_go > 0)
     {
@@ -421,6 +446,7 @@ void RGBController_HIDLampArray::DeviceUpdateLEDs()
             UpdateColors[led_frame_idx].GreenChannel = RGBGetGValue(colors[led_idx]);
             UpdateColors[led_frame_idx].BlueChannel = RGBGetBValue(colors[led_idx]);
             UpdateColors[led_frame_idx].IntensityChannel = 255;
+            lit = lit || ((colors[led_idx] & 0x00FFFFFF) != 0);
         }
 
         leds_to_go -= leds_this_frame;
@@ -430,7 +456,26 @@ void RGBController_HIDLampArray::DeviceUpdateLEDs()
             LampUpdateFlags = LAMP_UPDATE_FLAG_UPDATE_COMPLETE;
         }
 
-        controller->SetLampMultiUpdateReport(leds_this_frame, LampUpdateFlags, LampIds, UpdateColors);
+        reports++;
+
+        if(!controller->SetLampMultiUpdateReport(leds_this_frame, LampUpdateFlags, LampIds, UpdateColors))
+        {
+            failed++;
+        }
+    }
+
+    frames++;
+
+    /*-----------------------------------------------------*\
+    | The first frames and the first one that is not black  |
+    \*-----------------------------------------------------*/
+    if(frames <= 3 || (lit && !lit_logged))
+    {
+        lit_logged = lit_logged || lit;
+
+        HID_LAMPARRAY_LOG("color write %u: %u of %u reports ok in %d ms, %s", frames, reports - failed, reports,
+                          (int)std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - start).count(),
+                          lit ? "lit" : "all black");
     }
 }
 
@@ -446,12 +491,19 @@ void RGBController_HIDLampArray::DeviceUpdateSingleLED(int /*led*/)
 
 void RGBController_HIDLampArray::DeviceUpdateMode()
 {
-    if(modes[active_mode].value == 0)
-    {
-        controller->SetLampArrayControlReport(false);
-    }
-    else
-    {
-        controller->SetLampArrayControlReport(true);
-    }
+    bool autonomous = (modes[active_mode].value != 0);
+    bool success    = controller->SetLampArrayControlReport(autonomous);
+
+    HID_LAMPARRAY_LOG("autonomous mode %s: %s", autonomous ? "on" : "off", success ? "ok" : "failed");
+}
+
+/*---------------------------------------------------------*\
+| Autonomous mode is the LampArray state in which the       |
+| device runs its own lighting. Nothing is saved to it.     |
+\*---------------------------------------------------------*/
+void RGBController_HIDLampArray::DeviceHandBack()
+{
+    bool success = controller->SetLampArrayControlReport(true);
+
+    HID_LAMPARRAY_LOG("%s: handed back after %u color writes, autonomous mode on: %s", name.c_str(), frames, success ? "ok" : "failed");
 }

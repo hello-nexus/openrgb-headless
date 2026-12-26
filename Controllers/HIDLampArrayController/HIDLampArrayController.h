@@ -14,6 +14,7 @@
 #include <string>
 #include <hidapi.h>
 
+#include "LogManager.h"
 #include "RGBController.h"
 
 /*---------------------------------------------------------*\
@@ -109,6 +110,18 @@ enum
     HID_LAMPARRAY_KIND_SPEAKER          = 0x0D,     /* LampArrayKindSpeaker         */
 };
 
+/*---------------------------------------------------------*\
+| Logged as warnings: Nexus starts the daemon with          |
+| --loglevel warning, so nothing below reaches a bundle     |
+\*---------------------------------------------------------*/
+#define HID_LAMPARRAY_LOG(fmt, ...)     LOG_WARNING("[HID LampArray] " fmt, ##__VA_ARGS__)
+
+/*---------------------------------------------------------*\
+| Windows wants a feature read buffer of at least the       |
+| collection's longest feature report, not just this one    |
+\*---------------------------------------------------------*/
+#define HID_LAMPARRAY_READ_SIZE         65
+
 class HIDLampArrayController
 {
 public:
@@ -124,12 +137,13 @@ public:
     unsigned int GetLampCount();
     std::vector<LampAttributes> GetLamps();
 
-    void SetLampArrayControlReport(unsigned char AutonomousMode);
-    void SetLampMultiUpdateReport(unsigned char LampCount, unsigned char LampUpdateFlags, unsigned short * LampIds, LampArrayColor * UpdateColors);
+    bool SetLampArrayControlReport(unsigned char AutonomousMode);
+    bool SetLampMultiUpdateReport(unsigned char LampCount, unsigned char LampUpdateFlags, unsigned short * LampIds, LampArrayColor * UpdateColors);
 
 private:
     hid_device *                dev;
-    HIDLampArrayReportIDs       ids;
+    HIDLampArrayReportIDs       ids             = {};
+    unsigned int                write_failures  = 0;
     std::string                 location;
 
     /*-----------------------------------------------------*\
@@ -140,9 +154,11 @@ private:
     /*-----------------------------------------------------*\
     | Parameters from LampArrayAttributesReport             |
     \*-----------------------------------------------------*/
-    LampArrayAttributes         LampArray;
+    LampArrayAttributes         LampArray       = {};
 
     void GetLampArrayAttributesReport();
-    void GetLampAttributesResponseReport();
-    void SetLampAttributesRequestReport(unsigned short LampId);
+    bool GetLampAttributesResponseReport();
+    bool SetLampAttributesRequestReport(unsigned short LampId);
+    bool SendFeatureReport(const char* report_name, int first_lamp, const unsigned char* data, size_t size);
+    void LogLamps();
 };

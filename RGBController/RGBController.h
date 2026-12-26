@@ -201,6 +201,13 @@ public:
     void                    HoldDeviceCalls();
     bool                    WaitForDeviceCallEnd(unsigned int timeout_ms);
 
+    /*-----------------------------------------------------*\
+    | Called once on a graceful exit that does not release  |
+    | the controllers, after the drain. For a device that   |
+    | must not stay under host control with no host.        |
+    \*-----------------------------------------------------*/
+    virtual void            DeviceHandBack();
+
     void                    UpdateLEDs();
     void                    UpdateZoneLEDs(int zone);
     void                    UpdateSingleLED(int led);

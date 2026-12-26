@@ -48,3 +48,34 @@ DetectedControllers DetectHIDLampArrayControllers(hid_device_info* info, const s
 }
 
 REGISTER_HID_DETECTOR_PU_ONLY("HID LampArray Device", DetectHIDLampArrayControllers, 0x59, 0x01);
+
+/*---------------------------------------------------------*\
+| Nexus holds the generic detector above off, since a board |
+| with a driver of its own would show up twice. This board  |
+| has none, so its LampArray collection gets a detector of  |
+| its own name.                                             |
+\*---------------------------------------------------------*/
+REGISTER_HID_DETECTOR_PU("Colorful MBoard LampArray", DetectHIDLampArrayControllers, 0x2F4C, 0x1013, 0x59, 0x01);
+
+/*---------------------------------------------------------*\
+| Runs only for a device a killed daemon left held          |
+\*---------------------------------------------------------*/
+static void ReleaseHIDLampArray(hid_device_info* info, const std::string& name)
+{
+    hid_device* dev = hid_open_path(info->path);
+
+    if(!dev)
+    {
+        LOG_WARNING("[%s] Cannot open the device to hand it back", name.c_str());
+        return;
+    }
+
+    HIDLampArrayController controller(dev, info->path);
+
+    if(controller.GetLampCount() > 0)
+    {
+        controller.SetLampArrayControlReport(true);
+    }
+}
+
+REGISTER_HID_RELEASER(DetectHIDLampArrayControllers, ReleaseHIDLampArray);

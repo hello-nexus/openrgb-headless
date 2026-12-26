@@ -2108,6 +2108,10 @@ void RGBController::LogSlowDeviceUpdate(const char* call, std::chrono::steady_cl
     slow_update_suppressed  = 0;
 }
 
+void RGBController::DeviceHandBack()
+{
+}
+
 void RGBController::HoldDeviceCalls()
 {
     /*-----------------------------------------------------*\

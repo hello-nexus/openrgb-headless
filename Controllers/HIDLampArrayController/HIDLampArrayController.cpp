@@ -46,6 +46,7 @@ HIDLampArrayController::HIDLampArrayController(hid_device *dev_handle, const cha
     \*-----------------------------------------------------*/
     if(size < 0)
     {
+        HID_LAMPARRAY_LOG("report descriptor read failed: %ls", hid_error(dev));
         LampArray.LampCount     = 0;
         LampArray.LampArrayKind = HID_LAMPARRAY_KIND_UNDEFINED;
         return;
@@ -147,6 +148,10 @@ HIDLampArrayController::HIDLampArrayController(hid_device *dev_handle, const cha
                                        || (ids.LampRangeUpdateReportID == 0)
                                        || (ids.LampArrayControlReportID == 0);
 
+    HID_LAMPARRAY_LOG("report ids attributes=%u request=%u response=%u multi=%u range=%u control=%u, descriptor %d bytes",
+                      ids.LampArrayAttributesReportID, ids.LampAttributesRequestReportID, ids.LampAttributesResponseReportID,
+                      ids.LampMultiUpdateReportID, ids.LampRangeUpdateReportID, ids.LampArrayControlReportID, size);
+
     if(report_missing)
     {
         LampArray.LampCount = 0;
@@ -160,17 +165,26 @@ HIDLampArrayController::HIDLampArrayController(hid_device *dev_handle, const cha
     GetLampArrayAttributesReport();
 
     /*-----------------------------------------------------*\
-    | Set LampAttributesRequestReport for LampId 0          |
-    \*-----------------------------------------------------*/
-    SetLampAttributesRequestReport(0);
-
-    /*-----------------------------------------------------*\
     | Get LampAttributesResponseReport for each LampId      |
     \*-----------------------------------------------------*/
+    unsigned int read_failures          = 0;
+
     for(unsigned int LampId = 0; LampId < LampArray.LampCount; LampId++)
     {
-        GetLampAttributesResponseReport();
+        if(!SetLampAttributesRequestReport(LampId) || !GetLampAttributesResponseReport())
+        {
+            read_failures++;
+        }
     }
+
+    HID_LAMPARRAY_LOG("%u lamps read, %u failed", (unsigned int)Lamps.size(), read_failures);
+
+    /*-----------------------------------------------------*\
+    | Lamps and LampCount size the same zone                |
+    \*-----------------------------------------------------*/
+    Lamps.resize(LampArray.LampCount);
+
+    LogLamps();
 }
 
 HIDLampArrayController::~HIDLampArrayController()
@@ -239,7 +253,7 @@ std::vector<LampAttributes> HIDLampArrayController::GetLamps()
 
 void HIDLampArrayController::GetLampArrayAttributesReport()
 {
-    unsigned char   usb_buf[sizeof(LampArrayAttributes) + 1];
+    unsigned char   usb_buf[HID_LAMPARRAY_READ_SIZE];
 
     memset(usb_buf, 0, sizeof(usb_buf));
 
@@ -251,15 +265,29 @@ void HIDLampArrayController::GetLampArrayAttributesReport()
     /*-----------------------------------------------------*\
     | Get the report                                        |
     \*-----------------------------------------------------*/
-    hid_get_feature_report(dev, usb_buf, sizeof(usb_buf));
+    int ret = hid_get_feature_report(dev, usb_buf, sizeof(usb_buf));
+
+    if(ret < 0)
+    {
+        HID_LAMPARRAY_LOG("attributes read failed: %ls", hid_error(dev));
+        return;
+    }
 
     memcpy(&LampArray, &usb_buf[1], sizeof(LampArray));
+
+    /*-----------------------------------------------------*\
+    | The HID usage tables define the interval in           |
+    | microseconds, whatever the field is called here       |
+    \*-----------------------------------------------------*/
+    HID_LAMPARRAY_LOG("lamps=%u box=%ux%ux%u um kind=%u min_update_interval=%u us", LampArray.LampCount,
+                      LampArray.BoundingBoxWidthInMicrometers, LampArray.BoundingBoxHeightInMicrometers, LampArray.BoundingBoxDepthInMicrometers,
+                      LampArray.LampArrayKind, LampArray.MinUpdateIntervalInMilliseconds);
 }
 
-void HIDLampArrayController::GetLampAttributesResponseReport()
+bool HIDLampArrayController::GetLampAttributesResponseReport()
 {
-    unsigned char   usb_buf[sizeof(LampAttributes) + 1];
-    LampAttributes  attributes;
+    unsigned char   usb_buf[HID_LAMPARRAY_READ_SIZE];
+    LampAttributes  attributes = {};
 
     memset(usb_buf, 0, sizeof(usb_buf));
 
@@ -271,17 +299,22 @@ void HIDLampArrayController::GetLampAttributesResponseReport()
     /*-----------------------------------------------------*\
     | Get the report                                        |
     \*-----------------------------------------------------*/
-    hid_get_feature_report(dev, usb_buf, sizeof(usb_buf));
+    bool success    = hid_get_feature_report(dev, usb_buf, sizeof(usb_buf)) >= 0;
 
-    memcpy(&attributes, &usb_buf[1], sizeof(attributes));
+    if(success)
+    {
+        memcpy(&attributes, &usb_buf[1], sizeof(attributes));
+    }
 
     /*-----------------------------------------------------*\
     | Store the attributes                                  |
     \*-----------------------------------------------------*/
     Lamps.push_back(attributes);
+
+    return(success);
 }
 
-void HIDLampArrayController::SetLampArrayControlReport(unsigned char AutonomousMode)
+bool HIDLampArrayController::SetLampArrayControlReport(unsigned char AutonomousMode)
 {
     unsigned char   usb_buf[sizeof(LampArrayControl) + 1];
 
@@ -300,10 +333,10 @@ void HIDLampArrayController::SetLampArrayControlReport(unsigned char AutonomousM
     /*-----------------------------------------------------*\
     | Send the report                                       |
     \*-----------------------------------------------------*/
-    hid_send_feature_report(dev, usb_buf, sizeof(usb_buf));
+    return(SendFeatureReport("control", -1, usb_buf, sizeof(usb_buf)));
 }
 
-void HIDLampArrayController::SetLampAttributesRequestReport(unsigned short LampId)
+bool HIDLampArrayController::SetLampAttributesRequestReport(unsigned short LampId)
 {
     unsigned char   usb_buf[sizeof(LampAttributesRequest) + 1];
 
@@ -322,10 +355,10 @@ void HIDLampArrayController::SetLampAttributesRequestReport(unsigned short LampI
     /*-----------------------------------------------------*\
     | Send the report                                       |
     \*-----------------------------------------------------*/
-    hid_send_feature_report(dev, usb_buf, sizeof(usb_buf));
+    return(SendFeatureReport("lamp request", LampId, usb_buf, sizeof(usb_buf)));
 }
 
-void HIDLampArrayController::SetLampMultiUpdateReport(unsigned char LampCount, unsigned char LampUpdateFlags, unsigned short * LampIds, LampArrayColor * UpdateColors)
+bool HIDLampArrayController::SetLampMultiUpdateReport(unsigned char LampCount, unsigned char LampUpdateFlags, unsigned short * LampIds, LampArrayColor * UpdateColors)
 {
     unsigned char   usb_buf[sizeof(LampMultiUpdate) + 1];
 
@@ -351,5 +384,49 @@ void HIDLampArrayController::SetLampMultiUpdateReport(unsigned char LampCount, u
     /*-----------------------------------------------------*\
     | Send the report                                       |
     \*-----------------------------------------------------*/
-    hid_send_feature_report(dev, usb_buf, sizeof(usb_buf));
+    return(SendFeatureReport("color update", LampIds[0], usb_buf, sizeof(usb_buf)));
+}
+
+bool HIDLampArrayController::SendFeatureReport(const char* report_name, int first_lamp, const unsigned char* data, size_t size)
+{
+    if(hid_send_feature_report(dev, data, size) >= 0)
+    {
+        return(true);
+    }
+
+    write_failures++;
+
+    /*-----------------------------------------------------*\
+    | A dead device fails on every frame, so past the first |
+    | ones only every thousandth is logged                  |
+    \*-----------------------------------------------------*/
+    if(write_failures <= 50 || (write_failures % 1000) == 0)
+    {
+        HID_LAMPARRAY_LOG("write failed #%u: %s, first lamp %d: %ls", write_failures, report_name, first_lamp, hid_error(dev));
+    }
+
+    return(false);
+}
+
+void HIDLampArrayController::LogLamps()
+{
+    std::string line;
+
+    for(std::size_t lamp_idx = 0; lamp_idx < Lamps.size(); lamp_idx++)
+    {
+        const LampAttributes& lamp = Lamps[lamp_idx];
+        char                  text[128];
+
+        snprintf(text, sizeof(text), " %u:(%d,%d,%d) p%X k%u L%u/%u/%u/%u%s;", lamp.LampId,
+                 (int)lamp.PositionXInMicrometers, (int)lamp.PositionYInMicrometers, (int)lamp.PositionZInMicrometers,
+                 lamp.LampPurposes, lamp.LampKey, lamp.RedLevelCount, lamp.GreenLevelCount, lamp.BlueLevelCount, lamp.IntensityLevelCount,
+                 lamp.IsProgrammable ? "" : " fixed");
+        line += text;
+
+        if((lamp_idx % 4) == 3 || (lamp_idx + 1) == Lamps.size())
+        {
+            HID_LAMPARRAY_LOG("lamp id:(x,y,z um) purposes key levels r/g/b/i:%s", line.c_str());
+            line.clear();
+        }
+    }
 }

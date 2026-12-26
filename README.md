@@ -133,9 +133,9 @@ Everything that's not GUI-bound:
   starts again, sends an ACK and exits the process. The ACK is OK and the exit
   code 0 when everything drained, generic-error and exit code 3 when the budget
   ran out first. The exit is `std::_Exit`: no controller destructor, static
-  destructor, `atexit` handler or exit profile runs, so nothing writes to a
-  device after the drain, which is also what a forced kill does; the
-  difference is that no queued write is lost.
+  destructor, `atexit` handler or exit profile runs. The only write after the
+  drain is `RGBController::DeviceHandBack`, a no-op except for HID LampArray
+  devices, which get autonomous mode back.
 
   With the release flag the drain keeps only half the budget, and after the
   ACK the server stops processing client packets and announcing device list
@@ -177,6 +177,7 @@ Everything that's not GUI-bound:
   thirty days are dropped, and the list holds at most 64. A releaser may write
   only the hand-back, never lighting. Corsair V2 peripherals have one: it reads
   the render mode and sets hardware mode unless it already reads hardware.
+  HID LampArray devices have one that turns autonomous mode back on.
   `tests/ReleaseOnExitTest.cpp` checks the request, the release groups, the
   list and the Corsair V2 packets.
 - **Release of single devices**: the `Detectors` settings object takes a

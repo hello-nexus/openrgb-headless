@@ -27,7 +27,10 @@ public:
     void        DeviceUpdateSingleLED(int led);
 
     void        DeviceUpdateMode();
+    void        DeviceHandBack();
 
 private:
     HIDLampArrayController* controller;
+    unsigned int            frames          = 0;
+    bool                    lit_logged      = false;
 };

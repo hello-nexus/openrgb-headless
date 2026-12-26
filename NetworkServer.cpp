@@ -3405,12 +3405,21 @@ NetPacketStatus NetworkServer::ProcessRequest_NexusGracefulExit(NetworkClientInf
     {
         exit_code = ReleaseControllersBeforeExit(exit_deadline, exit_code);
     }
+    else
+    {
+        std::shared_lock<std::shared_mutex> ids_lock(controller_ids_mutex);
+
+        for(std::size_t controller_idx = 0; controller_idx < controllers.size(); controller_idx++)
+        {
+            controllers[controller_idx]->DeviceHandBack();
+        }
+    }
 
     /*-----------------------------------------------------*\
     | _Exit, not exit: no static destructors, atexit        |
     | handlers or exit profile run. Only a requested        |
-    | controller release writes to a device after the       |
-    | drain. Exit code 0 means every write finished (and,   |
+    | controller release or a DeviceHandBack writes to a    |
+    | device after the drain. Exit code 0 means every write finished (and,   |
     | when requested, every controller was released).       |
     \*-----------------------------------------------------*/
     fflush(NULL);
