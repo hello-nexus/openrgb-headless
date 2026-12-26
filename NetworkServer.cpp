@@ -3591,6 +3591,11 @@ NetPacketStatus NetworkServer::ProcessRequest_NexusGracefulExit(NetworkClientInf
     | when requested, every controller was released).       |
     \*-----------------------------------------------------*/
 #ifdef _WIN32
+    /*-----------------------------------------------------*\
+    | Lets an SMBus transfer in progress finish. One that   |
+    | never returns holds the exit until the client's       |
+    | deadline kills the process.                           |
+    \*-----------------------------------------------------*/
     SMBusCloseForExit();
 #endif
     fflush(NULL);
@@ -3607,7 +3612,8 @@ int NetworkServer::ReleaseControllersBeforeExit(std::chrono::steady_clock::time_
     | Queued updates are dropped, so the only writes are    |
     | the destructors' own. The deletes run on workers and  |
     | are waited for only up to the budget: a wedged device |
-    | cannot hold the exit past it. A release still running |
+    | cannot hold the exit past it, an SMBus transfer that  |
+    | never returns excepted. A release still running       |
     | then may be cut mid-transaction, which its own exit   |
     | code reports so the client can reclaim a bus mutex    |
     | the way it does after a kill. None starts past the    |

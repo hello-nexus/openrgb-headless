@@ -24,11 +24,18 @@
 #define HOLD_MS     300
 #define STUCK_MS    1500
 
+static void Crash()
+{
+    RaiseException(EXCEPTION_ACCESS_VIOLATION, EXCEPTION_NONCONTINUABLE, 0, NULL);
+}
+
 static int Child(const std::string& path, const std::string& name, bool gated)
 {
     HANDLE  mutex   = CreateMutexA(NULL, FALSE, name.c_str());
     HANDLE  owned   = CreateEventA(NULL, TRUE, FALSE, NULL);
     bool    stuck   = (path == "stuck");
+
+    SetErrorMode(SEM_FAILCRITICALERRORS | SEM_NOGPFAULTERRORBOX);
 
     if(gated)
     {
@@ -40,6 +47,12 @@ static int Child(const std::string& path, const std::string& name, bool gated)
         while(gated ? SMBusMutexLock(mutex) : (WaitForSingleObject(mutex, INFINITE) == WAIT_OBJECT_0))
         {
             SetEvent(owned);
+
+            if(path == "own")
+            {
+                Crash();
+            }
+
             Sleep(stuck ? INFINITE : HOLD_MS);
 
             if(gated)
@@ -53,8 +66,23 @@ static int Child(const std::string& path, const std::string& name, bool gated)
         }
     }).detach();
 
-    WaitForSingleObject(owned, INFINITE);
+    if(path == "wait")
+    {
+        Sleep(HOLD_MS);
+    }
+    else
+    {
+        WaitForSingleObject(owned, INFINITE);
+    }
 
+    if(path == "crash")
+    {
+        std::thread(Crash).join();
+    }
+    if(path == "own")
+    {
+        Sleep(INFINITE);
+    }
     if(path == "return")
     {
         return(0);
@@ -89,6 +117,8 @@ static int Child(const std::string& path, const std::string& name, bool gated)
 | Runs one child. True when it ended as expected: mutex     |
 | free after a gated exit, abandoned otherwise, and a stuck |
 | transfer keeps a gated child alive until it is killed.    |
+| "own" crashes the owning thread itself; in "wait" the     |
+| child's thread is still waiting for this process.         |
 \*---------------------------------------------------------*/
 static bool Run(const char* self, const char* path, bool gated)
 {
@@ -98,7 +128,15 @@ static bool Run(const char* self, const char* path, bool gated)
     STARTUPINFOA        startup = {};
     PROCESS_INFORMATION process = {};
 
+    bool                stuck   = !strcmp(path, "stuck");
+    bool                waiting = !strcmp(path, "wait");
+
     startup.cb = sizeof(startup);
+
+    if(waiting)
+    {
+        WaitForSingleObject(mutex, INFINITE);
+    }
 
     if(!CreateProcessA(NULL, &command[0], NULL, NULL, FALSE, CREATE_NEW_PROCESS_GROUP, NULL, NULL, &startup, &process))
     {
@@ -106,7 +144,6 @@ static bool Run(const char* self, const char* path, bool gated)
         return(false);
     }
 
-    bool stuck  = !strcmp(path, "stuck");
     bool ended  = WaitForSingleObject(process.hProcess, stuck ? STUCK_MS : 10000) == WAIT_OBJECT_0;
 
     if(!ended)
@@ -117,7 +154,7 @@ static bool Run(const char* self, const char* path, bool gated)
 
     DWORD   wait_status = WaitForSingleObject(mutex, 0);
     bool    abandoned   = wait_status == WAIT_ABANDONED;
-    bool    pass        = (ended == !(stuck && gated)) && (abandoned == (stuck || !gated)) && (abandoned || wait_status == WAIT_OBJECT_0);
+    bool    pass        = (ended == !(stuck && gated)) && (abandoned == (!waiting && (stuck || !gated))) && (abandoned || wait_status == WAIT_OBJECT_0);
 
     printf("%s %-6s %-5s ended=%d abandoned=%d\n", pass ? "PASS" : "FAIL", path, gated ? "gate" : "plain", ended, abandoned);
 
@@ -139,7 +176,7 @@ int main(int argc, char* argv[])
 
     int failures = 0;
 
-    for(const char* path : { "_Exit", "return", "exit", "abort", "throw", "break", "stuck" })
+    for(const char* path : { "_Exit", "return", "exit", "abort", "throw", "crash", "own", "break", "wait", "stuck" })
     {
         failures += !Run(self, path, false);
         failures += !Run(self, path, true);

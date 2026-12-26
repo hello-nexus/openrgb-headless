@@ -2,8 +2,9 @@
 | SMBusExitGate.h                                           |
 |                                                           |
 |   Global SMBus mutex access that never outlives the       |
-|   process: no exit path the process controls ends a       |
-|   thread that owns the mutex                              |
+|   process. A kill from outside, a fast fail (heap         |
+|   corruption, stack check) and a power loss are out of    |
+|   its reach.                                              |
 |                                                           |
 |   This file is part of the OpenRGB project                |
 |   SPDX-License-Identifier: GPL-2.0-or-later               |
@@ -29,7 +30,8 @@ void SMBusMutexUnlock(HANDLE mutex);
 void SMBusCloseForExit();
 
 /*---------------------------------------------------------*\
-| Closes the gate on exit(), a return from main, abort()    |
-| and console close or Ctrl-C. _Exit needs its own call.    |
+| Closes the gate on exit(), a return from main, abort(),   |
+| an unhandled exception and console close or Ctrl-C. _Exit |
+| needs its own call.                                       |
 \*---------------------------------------------------------*/
 void SMBusInstallExitHooks();
