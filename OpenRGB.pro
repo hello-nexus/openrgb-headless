@@ -316,6 +316,7 @@ win32:SOURCES +=                                                                
     dependencies/NVFC/nvapi.cpp                                                                 \
     i2c_smbus/Windows/i2c_smbus_amdadl.cpp                                                      \
     i2c_smbus/Windows/i2c_smbus_nvapi.cpp                                                       \
+    i2c_smbus/Windows/SMBusExitGate.cpp                                                         \
     scsiapi/scsiapi_windows.c                                                                   \
     serial_port/find_usb_serial_port_win.cpp                                                    \
     wmi/wmi.cpp                                                                                 \
@@ -333,6 +334,7 @@ win32:HEADERS +=                                                                
     i2c_smbus/Windows/i2c_smbus_amdadl.h                                                        \
     i2c_smbus/Windows/i2c_smbus_nvapi.h                                                         \
     i2c_smbus/Windows/i2c_smbus_pawnio.h                                                        \
+    i2c_smbus/Windows/SMBusExitGate.h                                                           \
     wmi/wmi.h                                                                                   \
     AutoStart/AutoStart-Windows.h                                                               \
 

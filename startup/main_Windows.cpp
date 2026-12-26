@@ -23,6 +23,7 @@
 #include "NetworkServer.h"
 #include "DetectionManager.h"
 #include "ResourceManager.h"
+#include "SMBusExitGate.h"
 #include "StringUtils.h"
 
 using namespace std::chrono_literals;
@@ -542,6 +543,8 @@ static void WaitWhileServerOnline(NetworkServer* srv)
 static int common_main(int argc, char* argv[])
 {
     unsigned int ret_flags;
+
+    SMBusInstallExitHooks();
 
     if(started_as_service)
     {

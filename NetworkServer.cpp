@@ -37,6 +37,7 @@
 
 #ifdef _WIN32
 #include <Windows.h>
+#include "SMBusExitGate.h"
 #define MSG_NOSIGNAL 0
 #else
 #include <unistd.h>
@@ -3589,6 +3590,9 @@ NetPacketStatus NetworkServer::ProcessRequest_NexusGracefulExit(NetworkClientInf
     | drain. Exit code 0 means every write finished (and,   |
     | when requested, every controller was released).       |
     \*-----------------------------------------------------*/
+#ifdef _WIN32
+    SMBusCloseForExit();
+#endif
     fflush(NULL);
     std::_Exit(exit_code);
 }

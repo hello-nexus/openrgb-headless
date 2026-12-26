@@ -35,7 +35,8 @@ PASS_COUNT=0
 FAIL_COUNT=0
 RAN_TESTS=""
 # Space-separated basenames of tests/*.cpp intentionally left out (add a one-line reason per entry).
-EXCLUDED_TESTS=""
+# SMBusExitGateTest.cpp: Windows only, build line in the file.
+EXCLUDED_TESTS="SMBusExitGateTest.cpp"
 
 # Collect all headless build object files except the one holding main().
 HEADLESS_OBJS=""
