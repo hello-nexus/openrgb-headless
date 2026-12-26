@@ -10,6 +10,7 @@
 \*---------------------------------------------------------*/
 
 #include <algorithm>
+#include <set>
 #include <cstdlib>
 #include <cstring>
 #include <queue>
@@ -3381,11 +3382,14 @@ NetPacketStatus NetworkServer::ProcessRequest_NexusGracefulExit(NetworkClientInf
         controllers[controller_idx]->HoldDeviceCalls();
     }
 
+    std::set<RGBController*> still_writing;
+
     for(std::size_t controller_idx = 0; controller_idx < controllers.size(); controller_idx++)
     {
         if(!controllers[controller_idx]->WaitForDeviceCallEnd(NEXUS_GRACEFUL_EXIT_IN_FLIGHT_CAP_MS))
         {
             LOG_WARNING("[%s] Graceful exit: %s still writing after %d ms, exiting anyway", NETWORKSERVER, controllers[controller_idx]->name.c_str(), NEXUS_GRACEFUL_EXIT_IN_FLIGHT_CAP_MS);
+            still_writing.insert(controllers[controller_idx]);
         }
     }
 
@@ -3411,7 +3415,14 @@ NetPacketStatus NetworkServer::ProcessRequest_NexusGracefulExit(NetworkClientInf
 
         for(std::size_t controller_idx = 0; controller_idx < controllers.size(); controller_idx++)
         {
-            controllers[controller_idx]->DeviceHandBack();
+            /*---------------------------------------------*\
+            | The HID handle is not safe to share with a    |
+            | write that is still running                   |
+            \*---------------------------------------------*/
+            if(still_writing.count(controllers[controller_idx]) == 0)
+            {
+                controllers[controller_idx]->DeviceHandBack();
+            }
         }
     }
 
@@ -3419,8 +3430,9 @@ NetPacketStatus NetworkServer::ProcessRequest_NexusGracefulExit(NetworkClientInf
     | _Exit, not exit: no static destructors, atexit        |
     | handlers or exit profile run. Only a requested        |
     | controller release or a DeviceHandBack writes to a    |
-    | device after the drain. Exit code 0 means every write finished (and,   |
-    | when requested, every controller was released).       |
+    | device after the drain. Exit code 0 means every write |
+    | finished (and, when requested, every controller was   |
+    | released).                                            |
     \*-----------------------------------------------------*/
     fflush(NULL);
     std::_Exit(exit_code);

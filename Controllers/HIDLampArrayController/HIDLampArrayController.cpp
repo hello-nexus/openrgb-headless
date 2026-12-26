@@ -46,7 +46,7 @@ HIDLampArrayController::HIDLampArrayController(hid_device *dev_handle, const cha
     \*-----------------------------------------------------*/
     if(size < 0)
     {
-        HID_LAMPARRAY_LOG("report descriptor read failed: %ls", hid_error(dev));
+        HID_LAMPARRAY_LOG("report descriptor read failed: %s", GetError().c_str());
         LampArray.LampCount     = 0;
         LampArray.LampArrayKind = HID_LAMPARRAY_KIND_UNDEFINED;
         return;
@@ -269,7 +269,7 @@ void HIDLampArrayController::GetLampArrayAttributesReport()
 
     if(ret < 0)
     {
-        HID_LAMPARRAY_LOG("attributes read failed: %ls", hid_error(dev));
+        HID_LAMPARRAY_LOG("attributes read failed: %s", GetError().c_str());
         return;
     }
 
@@ -402,7 +402,7 @@ bool HIDLampArrayController::SendFeatureReport(const char* report_name, int firs
     \*-----------------------------------------------------*/
     if(write_failures <= 50 || (write_failures % 1000) == 0)
     {
-        HID_LAMPARRAY_LOG("write failed #%u: %s, first lamp %d: %ls", write_failures, report_name, first_lamp, hid_error(dev));
+        HID_LAMPARRAY_LOG("write failed #%u: %s, first lamp %d: %s", write_failures, report_name, first_lamp, GetError().c_str());
     }
 
     return(false);
@@ -429,4 +429,15 @@ void HIDLampArrayController::LogLamps()
             line.clear();
         }
     }
+}
+
+/*---------------------------------------------------------*\
+| The error text is in the Windows display language, which  |
+| the C locale cannot print through %ls                     |
+\*---------------------------------------------------------*/
+std::string HIDLampArrayController::GetError()
+{
+    const wchar_t* error = hid_error(dev);
+
+    return((error != nullptr) ? StringUtils::wstring_to_string(error) : "");
 }

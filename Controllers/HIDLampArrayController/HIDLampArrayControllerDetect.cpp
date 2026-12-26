@@ -58,7 +58,8 @@ REGISTER_HID_DETECTOR_PU_ONLY("HID LampArray Device", DetectHIDLampArrayControll
 REGISTER_HID_DETECTOR_PU("Colorful MBoard LampArray", DetectHIDLampArrayControllers, 0x2F4C, 0x1013, 0x59, 0x01);
 
 /*---------------------------------------------------------*\
-| Runs only for a device a killed daemon left held          |
+| Runs once, with the detector disabled, for a device an    |
+| earlier daemon exited without deleting                    |
 \*---------------------------------------------------------*/
 static void ReleaseHIDLampArray(hid_device_info* info, const std::string& name)
 {

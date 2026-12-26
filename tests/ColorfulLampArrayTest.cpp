@@ -173,7 +173,7 @@ extern "C"
 {
 hid_device* HID_API_CALL hid_open_path(const char* /*path*/)                                        { return(&board); }
 void HID_API_CALL hid_close(hid_device* /*dev*/)                                                    { closed = true; }
-const wchar_t* HID_API_CALL hid_error(hid_device* /*dev*/)                                          { return(L"simulated"); }
+const wchar_t* HID_API_CALL hid_error(hid_device* /*dev*/)                                          { return(L"simulated \x8BBE"); }
 int HID_API_CALL hid_get_product_string(hid_device* /*dev*/, wchar_t* text, size_t /*len*/)         { wcscpy(text, L"Colorful MBoard"); return(0); }
 int HID_API_CALL hid_get_manufacturer_string(hid_device* /*dev*/, wchar_t* text, size_t /*len*/)    { wcscpy(text, L"COLORFUL"); return(0); }
 int HID_API_CALL hid_get_serial_number_string(hid_device* /*dev*/, wchar_t* /*text*/, size_t /*len*/) { return(-1); }
@@ -348,8 +348,8 @@ static void TestDriver()
     fail_writes = true;
     controller->UpdateLEDs();
     controller->WaitForDeviceUpdate();
-    CHECK(Logged("write failed #1: color update, first lamp 0: simulated"));
-    CHECK(Logged("write failed #40: color update, first lamp 312: simulated"));
+    CHECK(Logged("write failed #1: color update, first lamp 0: simulated \xE8\xAE\xBE"));
+    CHECK(Logged("write failed #40: color update, first lamp 312: simulated \xE8\xAE\xBE"));
     fail_writes = false;
 
     /*-----------------------------------------------------*\

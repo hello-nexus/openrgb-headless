@@ -160,5 +160,6 @@ private:
     bool GetLampAttributesResponseReport();
     bool SetLampAttributesRequestReport(unsigned short LampId);
     bool SendFeatureReport(const char* report_name, int first_lamp, const unsigned char* data, size_t size);
+    std::string GetError();
     void LogLamps();
 };
