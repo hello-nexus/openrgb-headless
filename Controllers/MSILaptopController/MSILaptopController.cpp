@@ -121,6 +121,12 @@ void MSILaptopController::SetLEDs(std::vector<led> leds, std::vector<RGBColor> c
         buf[0x01] = MSI_LAPTOP_COMMAND;
         buf[0x03] = (type == MSI_LAPTOP_KLC) ? MSI_LAPTOP_KLC_PACKET_ID : MSI_LAPTOP_ALC_PACKET_ID;
 
+        // This byte is the entry count, and the GE66 lightbar has 35 zones
+        if((type == MSI_LAPTOP_ALC) && (led_count > MSI_LAPTOP_ALC_PACKET_ID))
+        {
+            buf[0x03] = (unsigned char)led_count;
+        }
+
         // Fill unused LED IDs with 0xFF so they are ignored by the controller
         for(int i = 0; i < (MSI_LAPTOP_PACKET_SIZE - MSI_LAPTOP_PAYLOAD_OFFSET) / 4; i++)
         {
