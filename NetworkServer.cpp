@@ -37,6 +37,7 @@
 
 #ifdef _WIN32
 #include <Windows.h>
+#include "SMBusExitGate.h"
 #define MSG_NOSIGNAL 0
 #else
 #include <unistd.h>
@@ -3452,7 +3453,7 @@ NetPacketStatus NetworkServer::ProcessRequest_NexusGracefulExit(NetworkClientInf
 
     /*-----------------------------------------------------*\
     | With a full release or a controller that requires     |
-    | hand-back on drain exit (Corsair V2 mice), keep half  |
+    | hand-back on drain exit, keep half                    |
     | the budget for the release. Without either, drain has |
     | the full budget and the exit path is unchanged.       |
     \*-----------------------------------------------------*/
@@ -3554,7 +3555,7 @@ NetPacketStatus NetworkServer::ProcessRequest_NexusGracefulExit(NetworkClientInf
     {
         if(!controllers[controller_idx]->WaitForDeviceCallEnd(NEXUS_GRACEFUL_EXIT_IN_FLIGHT_CAP_MS))
         {
-            LOG_WARNING("[%s] Graceful exit: %s still writing after %d ms, exiting anyway", NETWORKSERVER, controllers[controller_idx]->name.c_str(), NEXUS_GRACEFUL_EXIT_IN_FLIGHT_CAP_MS);
+            LOG_WARNING("[%s] Graceful exit: %s still writing after %d ms, no longer waiting for its updates", NETWORKSERVER, controllers[controller_idx]->name.c_str(), NEXUS_GRACEFUL_EXIT_IN_FLIGHT_CAP_MS);
         }
     }
 
@@ -3571,9 +3572,9 @@ NetPacketStatus NetworkServer::ProcessRequest_NexusGracefulExit(NetworkClientInf
     int exit_code = drained ? 0 : 3;
 
     /*-----------------------------------------------------*\
-    | Re-check after the drain so a Corsair V2 mouse        |
+    | Re-check after the drain so a drain-exit controller   |
     | registered during the drain is still released, while  |
-    | a PC with no Corsair V2 mouse never enters            |
+    | a PC with no such controller never enters             |
     | ReleaseControllersBeforeExit and keeps the exact      |
     | pre-branch drain-only exit path.                      |
     \*-----------------------------------------------------*/
@@ -3589,6 +3590,14 @@ NetPacketStatus NetworkServer::ProcessRequest_NexusGracefulExit(NetworkClientInf
     | drain. Exit code 0 means every write finished (and,   |
     | when requested, every controller was released).       |
     \*-----------------------------------------------------*/
+#ifdef _WIN32
+    /*-----------------------------------------------------*\
+    | Lets an SMBus transfer in progress finish. One that   |
+    | never returns holds the exit until the client's       |
+    | deadline kills the process.                           |
+    \*-----------------------------------------------------*/
+    SMBusCloseForExit();
+#endif
     fflush(NULL);
     std::_Exit(exit_code);
 }
@@ -3603,7 +3612,8 @@ int NetworkServer::ReleaseControllersBeforeExit(std::chrono::steady_clock::time_
     | Queued updates are dropped, so the only writes are    |
     | the destructors' own. The deletes run on workers and  |
     | are waited for only up to the budget: a wedged device |
-    | cannot hold the exit past it. A release still running |
+    | cannot hold the exit past it, an SMBus transfer that  |
+    | never returns excepted. A release still running       |
     | then may be cut mid-transaction, which its own exit   |
     | code reports so the client can reclaim a bus mutex    |
     | the way it does after a kill. None starts past the    |

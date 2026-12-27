@@ -35,7 +35,8 @@ PASS_COUNT=0
 FAIL_COUNT=0
 RAN_TESTS=""
 # Space-separated basenames of tests/*.cpp intentionally left out (add a one-line reason per entry).
-EXCLUDED_TESTS=""
+# SMBusExitGateTest.cpp: Windows only, build line in the file.
+EXCLUDED_TESTS="SMBusExitGateTest.cpp"
 
 # Collect all headless build object files except the one holding main().
 HEADLESS_OBJS=""
@@ -193,7 +194,14 @@ run_test AsusAuraKeyboardOmniTest \
     "$REPO_ROOT/tests/AsusAuraKeyboardOmniTest.cpp" \
     $HEADLESS_OBJS $LIBS
 
-# 14. IroncladV3KeyboardTest (standalone with fake hidapi and log manager)
+# 14. CorsairPeripheralV2HandBackTest (headless build objects minus main, hid_* stubbed in the test)
+# shellcheck disable=SC2086
+run_test CorsairPeripheralV2HandBackTest \
+    "$CXX" -std=c++17 -pthread $INCPATH \
+    "$REPO_ROOT/tests/CorsairPeripheralV2HandBackTest.cpp" \
+    $HEADLESS_OBJS $LIBS
+
+# 15. IroncladV3KeyboardTest (standalone with fake hidapi and log manager)
 # shellcheck disable=SC2086
 run_test IroncladV3KeyboardTest \
     "$CXX" -std=c++17 -pthread \

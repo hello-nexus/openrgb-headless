@@ -14,6 +14,10 @@
 #include <cstdio>
 #include <thread>
 
+#ifdef _WIN32
+#include <hidapi_winapi.h>
+#endif
+
 #include "CorsairPeripheralV2Controller.h"
 #include "StringUtils.h"
 
@@ -273,9 +277,133 @@ CorsairPeripheralV2Controller::~CorsairPeripheralV2Controller()
     |   persists until the next USB enumeration if it is never  |
     |   reverted.                                               |
     \*---------------------------------------------------------*/
-    SetRenderMode(CORSAIR_V2_MODE_HW);
+    const corsair_v2_device* data = GetDeviceData();
+
+    if(data != nullptr && data->pid == CORSAIR_K70_CORE_SE_RGB_PID)
+    {
+        HandBackChecked();
+    }
+    else
+    {
+        SetRenderMode(CORSAIR_V2_MODE_HW);
+    }
 
     hid_close(dev);
+}
+
+/*---------------------------------------------------------*\
+| GET or SET of the render mode for HandBackChecked().      |
+|   Replies left from earlier commands are dropped first,   |
+|   and only a reply that echoes this command counts.       |
+|   Returns the reply code, -1 without a reply, or -2 when  |
+|   the write failed.                                       |
+\*---------------------------------------------------------*/
+int CorsairPeripheralV2Controller::HandBackExchange(uint8_t cmd, uint8_t value, uint8_t* answer, std::chrono::steady_clock::time_point deadline)
+{
+    uint8_t buffer[CORSAIR_V2_PACKET_SIZE];
+
+    for(int i = 0; i < CORSAIR_V2_DPI_DRAIN_MAX; i++)
+    {
+        if(hid_read_timeout(dev, buffer, pkt_size, 0) <= 0)
+        {
+            break;
+        }
+    }
+
+    memset(buffer, 0, CORSAIR_V2_PACKET_SIZE);
+
+    buffer[1]   = write_cmd;
+    buffer[2]   = cmd;
+    buffer[3]   = CORSAIR_V2_VALUE_MODE;
+    buffer[5]   = value;
+
+    if(hid_write(dev, buffer, pkt_size) < 0)
+    {
+        return -2;
+    }
+
+    std::chrono::steady_clock::time_point read_end = std::min(deadline, std::chrono::steady_clock::now() + std::chrono::milliseconds(CORSAIR_V2_TIMEOUT));
+
+    while(true)
+    {
+        int wait_ms = (int)std::chrono::duration_cast<std::chrono::milliseconds>(read_end - std::chrono::steady_clock::now()).count();
+
+        if(wait_ms <= 0)
+        {
+            return -1;
+        }
+
+        memset(buffer, 0, CORSAIR_V2_PACKET_SIZE);
+
+        int length = hid_read_timeout(dev, buffer, pkt_size, wait_ms);
+
+        if(length < 0)
+        {
+            return -1;
+        }
+
+        if(length >= 4 && buffer[0] == 0 && buffer[1] == cmd)
+        {
+            if(answer != nullptr)
+            {
+                *answer = buffer[3];
+            }
+
+            return buffer[2];
+        }
+    }
+}
+
+/*---------------------------------------------------------*\
+| Hand-back for a keyboard whose dial stays dead after the  |
+|   single unchecked command: repeat it until hardware mode |
+|   reads back in two tries in a row.  The mode is read     |
+|   after a pause, so one that does not hold is caught.     |
+|   The first command goes out whatever happened before it, |
+|   and no write starts past the limit after that.  Logged  |
+|   as warnings because Nexus runs the daemon at that level.|
+\*---------------------------------------------------------*/
+void CorsairPeripheralV2Controller::HandBackChecked()
+{
+    std::lock_guard<std::recursive_mutex>   lock(cmd_mutex);
+    std::chrono::steady_clock::time_point   start       = std::chrono::steady_clock::now();
+    std::chrono::steady_clock::time_point   deadline    = start + std::chrono::milliseconds(hand_back_limit);
+    uint8_t                                 mode        = 0;
+    int                                     mode_reply  = -1;
+    int                                     held        = 0;
+    int                                     tries       = 0;
+
+#ifdef _WIN32
+    hid_winapi_set_write_timeout(dev, CORSAIR_V2_HAND_BACK_WRITE);
+#endif
+
+    mode_reply  = HandBackExchange(CORSAIR_V2_CMD_GET, 0, &mode, deadline);
+
+    LOG_WARNING("[%s] Hand-back: mode before %d (reply %d)", device_name.c_str(), mode, mode_reply);
+
+    while(held < 2 && tries < CORSAIR_V2_HAND_BACK_TRIES && (tries == 0 || std::chrono::steady_clock::now() < deadline))
+    {
+        tries++;
+        mode            = 0;
+        mode_reply      = -1;
+
+        int set_reply   = HandBackExchange(CORSAIR_V2_CMD_SET, CORSAIR_V2_MODE_HW, nullptr, deadline);
+
+        std::this_thread::sleep_for(std::chrono::milliseconds(CORSAIR_V2_HAND_BACK_PAUSE));
+
+        if(std::chrono::steady_clock::now() < deadline)
+        {
+            mode_reply  = HandBackExchange(CORSAIR_V2_CMD_GET, 0, &mode, deadline);
+        }
+
+        held            = (mode_reply == 0 && mode == CORSAIR_V2_MODE_HW) ? held + 1 : 0;
+
+        LOG_WARNING("[%s] Hand-back try %d: command reply %d, mode %d (reply %d)", device_name.c_str(), tries, set_reply, mode, mode_reply);
+    }
+
+    LOG_WARNING("[%s] Hand-back %s after %d tries in %d ms, final mode %d", device_name.c_str(),
+                (held >= 2) ? "confirmed" : "NOT confirmed", tries,
+                (int)std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - start).count(), mode);
 }
 
 const corsair_v2_device* CorsairPeripheralV2Controller::GetDeviceData()
@@ -291,6 +419,18 @@ const corsair_v2_device* CorsairPeripheralV2Controller::GetDeviceData()
 bool CorsairPeripheralV2Controller::IsDeviceSupported()
 {
     return device_index < CORSAIR_V2_DEVICE_COUNT;
+}
+
+/*---------------------------------------------------------*\
+| Devices whose own inputs stay dead in software mode after |
+|   the daemon exits: mouse buttons and DPI, and the volume |
+|   dial of the K70 Core SE RGB                             |
+\*---------------------------------------------------------*/
+bool CorsairPeripheralV2Controller::ReleaseOnDrainExit()
+{
+    const corsair_v2_device* data = GetDeviceData();
+
+    return(data != nullptr && (data->type == DEVICE_TYPE_MOUSE || data->pid == CORSAIR_K70_CORE_SE_RGB_PID));
 }
 
 std::string CorsairPeripheralV2Controller::GetDeviceLocation()

@@ -18,7 +18,7 @@
     @save :white_check_mark:
     @direct :white_check_mark:
     @effects :white_check_mark:
-    @detectors DetectSteelSeriesRival3,DetectSteelSeriesAerox3,DetectSteelSeriesAerox5,DetectSteelSeriesAerox9
+    @detectors DetectSteelSeriesRival3,DetectSteelSeriesAerox3,DetectSteelSeriesAerox5,DetectSteelSeriesAerox9,DetectSteelSeriesRival3Gen2
     @comment
 \*-------------------------------------------------------------------*/
 
@@ -142,6 +142,12 @@ void RGBController_SteelSeriesRival3::SetupZones()
 
 void RGBController_SteelSeriesRival3::DeviceUpdateLEDs()
 {
+    if(controller->GetMouseType() == RIVAL_3_GEN2)
+    {
+        static_cast<SteelSeriesAerox3Controller*>(controller)->SetAllColors(colors, modes[active_mode].brightness);
+        return;
+    }
+
     for(unsigned int i = 0; i < zones.size(); i++)
     {
         DeviceUpdateZoneLEDs(i);
@@ -156,6 +162,12 @@ void RGBController_SteelSeriesRival3::DeviceUpdateZoneLEDs(int zone)
 
 void RGBController_SteelSeriesRival3::DeviceUpdateSingleLED(int led)
 {
+    if(controller->GetMouseType() == RIVAL_3_GEN2)
+    {
+        DeviceUpdateLEDs();
+        return;
+    }
+
     unsigned char red = RGBGetRValue(colors[led]);
     unsigned char grn = RGBGetGValue(colors[led]);
     unsigned char blu = RGBGetBValue(colors[led]);

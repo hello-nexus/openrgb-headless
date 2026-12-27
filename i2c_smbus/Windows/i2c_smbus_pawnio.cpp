@@ -16,6 +16,7 @@
 #include "PawnIOLib.h"
 #include "ResourceManager.h"
 #include "SettingsManager.h"
+#include "SMBusExitGate.h"
 #include "wmi.h"
 
 std::unordered_map<std::string, int> i2c_smbus_pawnio::using_handle;
@@ -54,8 +55,7 @@ s32 piix4_port_sel(HANDLE pawnio_handle, s32 port)
     {
         return -EIO;
     }
-    DWORD wait_status = WaitForSingleObject(access_handle, INFINITE);
-    if(wait_status != WAIT_OBJECT_0 && wait_status != WAIT_ABANDONED)
+    if(!SMBusMutexLock(access_handle))
     {
         CloseHandle(access_handle);
         return -EIO;
@@ -63,7 +63,7 @@ s32 piix4_port_sel(HANDLE pawnio_handle, s32 port)
 
     status = pawnio_execute(pawnio_handle, "ioctl_piix4_port_sel", in, in_size, out, 1, &return_size);
 
-    ReleaseMutex(access_handle);
+    SMBusMutexUnlock(access_handle);
     CloseHandle(access_handle);
 
     return(status ? -EIO : 0);
@@ -198,9 +198,9 @@ s32 i2c_smbus_pawnio::i2c_smbus_xfer(u8 addr, char read_write, u8 command, int s
     /*-----------------------------------------------------*\
     | Lock SMBus mutex                                      |
     \*-----------------------------------------------------*/
-    if(global_smbus_access_handle != NULL)
+    if(global_smbus_access_handle != NULL && !SMBusMutexLock(global_smbus_access_handle))
     {
-        WaitForSingleObject(global_smbus_access_handle, INFINITE);
+        return(-1);
     }
 
     /*-----------------------------------------------------*\
@@ -241,7 +241,7 @@ s32 i2c_smbus_pawnio::i2c_smbus_xfer(u8 addr, char read_write, u8 command, int s
     \*-----------------------------------------------------*/
     if(global_smbus_access_handle != NULL)
     {
-        ReleaseMutex(global_smbus_access_handle);
+        SMBusMutexUnlock(global_smbus_access_handle);
     }
 
     /*-----------------------------------------------------*\

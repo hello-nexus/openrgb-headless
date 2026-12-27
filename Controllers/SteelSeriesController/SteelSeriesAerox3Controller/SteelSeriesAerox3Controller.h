@@ -11,8 +11,10 @@
 
 #pragma once
 
+#include <chrono>
 #include <cstring>
 #include <string>
+#include <vector>
 #include <hidapi.h>
 #include "RGBController.h"
 #include "SteelSeriesDevices.h"
@@ -21,6 +23,8 @@
 #define STEELSERIES_AEORX3_NAME                     "SteelSeries Aerox 3"
 #define STEELSERIES_AEORX3_PACKET_SIZE              65
 #define STEELSERIES_AEORX3_TIMEOUT                  250
+#define STEELSERIES_RIVAL_3_GEN2_MAX_READS          8
+#define STEELSERIES_RIVAL_3_GEN2_BRIGHTNESS_INTERVAL std::chrono::seconds(1)
 
 static const steelseries_mouse aerox_3 =
 {
@@ -51,8 +55,14 @@ public:
                             unsigned char   blue,
                             unsigned char   brightness
                             ) override;
+
+    /*-----------------------------------------------------------------*\
+    | One report for all three zones, Rival 3 Gen 2 only                |
+    \*-----------------------------------------------------------------*/
+    void                SetAllColors(const std::vector<RGBColor>& colors, unsigned char brightness);
 private:
     void                SendInit();
     void                SetBrightness(uint8_t brightness);
     uint8_t             current_brightness;
+    std::chrono::steady_clock::time_point brightness_time;
 };
