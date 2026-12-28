@@ -9,8 +9,10 @@
 \*---------------------------------------------------------*/
 
 #include <cstring>
-#include <fstream>
+#include <fcntl.h>
+#include <unistd.h>
 #include "SPD5118Accessor_Linux.h"
+#include "SysfsEepromRead_Linux.h"
 #include "filesystem.h"
 
 const char *SPD5118Accessor::SPD_SPD5118_PATH = "/sys/bus/i2c/drivers/spd5118/%u-%04x/eeprom";
@@ -63,11 +65,11 @@ void SPD5118Accessor::readEEPROM()
     char *filename = new char[size+1];
     snprintf(filename, size+1, SPD_SPD5118_PATH, bus->info.bus_id, address);
 
-    std::ifstream eeprom_file(filename, std::ios::in | std::ios::binary);
-    if(eeprom_file)
+    int fd = open(filename, O_RDONLY | O_CLOEXEC);
+    if(fd >= 0)
     {
-        eeprom_file.read((char*)dump, sizeof(dump));
-        eeprom_file.close();
+        ReadSysfsEepromThenSelectPage0(fd, dump, sizeof(dump));
+        close(fd);
     }
     delete[] filename;
 }

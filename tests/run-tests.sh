@@ -216,6 +216,12 @@ run_test IroncladV3KeyboardTest \
     "$REPO_ROOT/RGBController/RGBControllerKeyNames.cpp" \
     "$REPO_ROOT/StringUtils.cpp"
 
+# 16. SysfsEepromPage0Test (standalone, Linux only: SPD page 0 after a sysfs EEPROM read)
+run_test SysfsEepromPage0Test \
+    "$CXX" -std=c++17 -Wall -Wextra \
+    -I "$REPO_ROOT/SPDAccessor" \
+    "$REPO_ROOT/tests/SysfsEepromPage0Test.cpp"
+
 # Ensure every tests/*.cpp file is either run above or explicitly listed in EXCLUDED_TESTS.
 for test_src in "$REPO_ROOT"/tests/*.cpp; do
     [ -f "$test_src" ] || continue

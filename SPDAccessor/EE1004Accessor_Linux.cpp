@@ -8,8 +8,10 @@
 \*---------------------------------------------------------*/
 
 #include <cstring>
-#include <fstream>
+#include <fcntl.h>
+#include <unistd.h>
 #include "EE1004Accessor_Linux.h"
+#include "SysfsEepromRead_Linux.h"
 #include "filesystem.h"
 
 const char *EE1004Accessor::SPD_EE1004_PATH = "/sys/bus/i2c/drivers/ee1004/%u-%04x/eeprom";
@@ -62,11 +64,11 @@ void EE1004Accessor::readEEPROM()
     char *filename = new char[size+1];
     snprintf(filename, size+1, SPD_EE1004_PATH, bus->info.bus_id, address);
 
-    std::ifstream eeprom_file(filename, std::ios::in | std::ios::binary);
-    if(eeprom_file)
+    int fd = open(filename, O_RDONLY | O_CLOEXEC);
+    if(fd >= 0)
     {
-        eeprom_file.read((char*)dump, sizeof(dump));
-        eeprom_file.close();
+        ReadSysfsEepromThenSelectPage0(fd, dump, sizeof(dump));
+        close(fd);
     }
     delete[] filename;
 }
