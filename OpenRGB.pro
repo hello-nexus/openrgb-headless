@@ -448,6 +448,7 @@ contains(QMAKE_PLATFORM, linux) {
     i2c_smbus/Linux/i2c_smbus_linux.h                                                           \
     SPDAccessor/EE1004Accessor_Linux.h                                                          \
     SPDAccessor/SPD5118Accessor_Linux.h                                                         \
+    SPDAccessor/SysfsEepromRead_Linux.h                                                         \
     super_io/super_io.h                                                                         \
 
     #-------------------------------------------------------------------------------------------#

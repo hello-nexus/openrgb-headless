@@ -370,6 +370,27 @@ add its `kind` and ID field names to `KIND_ID_FIELDS` in both
 
 **Upstream PR candidate:** Maybe.
 
+### SPDAccessor/EE1004Accessor_Linux.cpp / SPD5118Accessor_Linux.cpp - leave the DIMM on SPD page 0
+
+**What we changed:** both `readEEPROM()` read the sysfs `eeprom` file through
+`ReadSysfsEepromThenSelectPage0()` (`SPDAccessor/SysfsEepromRead_Linux.h`):
+`pread` of the whole EEPROM, then a lone unbuffered 1-byte `pread` at offset 0
+on every path, failed or short reads included.
+
+**Why:** the kernel ee1004 and spd5118 drivers keep the page of the last read
+selected. The full read for the JEDEC ID (byte 0x140, page 1 on DDR4) left the
+DIMMs on page 1 after every DRAM detection, and a reboot from Linux handed the
+BIOS the wrong SPD page (measured on a Z690 DDR4 board under Bazzite). A
+buffered `ifstream` read of byte 0 would refill its buffer from offset 0 to the
+end of the file and finish on the last page again. Windows uses
+`DDR4DirectAccessor`, whose destructor already selects page 0.
+
+**Conflict resolution:** keep any upstream change to how these accessors read
+the file going through the helper, and keep `tests/SysfsEepromPage0Test.cpp`
+wired into `tests/run-tests.sh`.
+
+**Upstream PR candidate:** Yes.
+
 ## Held upstream changes
 
 Upstream changes this fork deliberately does not carry yet. Each entry names the commit on our branch that holds it out. Reverting that commit takes the upstream change when ready, except where the entry says otherwise.
