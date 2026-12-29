@@ -51,7 +51,6 @@ public:
             {
                 LOG_WARNING("[SPDMutex] Failed to open global SMBus mutex; proceeding without outer lock");
             }
-            // Match i2c_smbus_pawnio: proceed without the outer lock if the mutex handle cannot be opened.
             acquired = true;
             return;
         }
