@@ -222,6 +222,22 @@ run_test SysfsEepromPage0Test \
     -I "$REPO_ROOT/SPDAccessor" \
     "$REPO_ROOT/tests/SysfsEepromPage0Test.cpp"
 
+# 17. ColorfulMBoardStreamTest (standalone with fake hidapi, detection manager and log manager)
+# shellcheck disable=SC2086
+run_test ColorfulMBoardStreamTest \
+    "$CXX" -std=c++17 -pthread $INCPATH \
+    "$REPO_ROOT/tests/ColorfulMBoardStreamTest.cpp" \
+    "$REPO_ROOT/Controllers/ColorfulMBoardController/ColorfulMBoardControllerDetect.cpp" \
+    "$REPO_ROOT/Controllers/ColorfulMBoardController/ColorfulMBoardOwner.cpp" \
+    "$REPO_ROOT/Controllers/ColorfulMBoardController/ColorfulMBoardStreamController.cpp" \
+    "$REPO_ROOT/Controllers/ColorfulMBoardController/RGBController_ColorfulMBoardStream.cpp" \
+    "$REPO_ROOT/Controllers/HIDLampArrayController/HIDLampArrayController.cpp" \
+    "$REPO_ROOT/Controllers/HIDLampArrayController/HIDLampArrayControllerDetect.cpp" \
+    "$REPO_ROOT/Controllers/HIDLampArrayController/RGBController_HIDLampArray.cpp" \
+    "$REPO_ROOT/RGBController/RGBController.cpp" \
+    "$REPO_ROOT/RGBController/RGBControllerKeyNames.cpp" \
+    "$REPO_ROOT/StringUtils.cpp"
+
 # Ensure every tests/*.cpp file is either run above or explicitly listed in EXCLUDED_TESTS.
 for test_src in "$REPO_ROOT"/tests/*.cpp; do
     [ -f "$test_src" ] || continue

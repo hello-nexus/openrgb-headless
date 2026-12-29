@@ -306,6 +306,22 @@ keep only one registration, or both drivers open the same interface.
 
 **Upstream PR candidate:** Yes.
 
+### Controllers/ColorfulMBoardController - fork-only controller
+
+**What we added:** a driver of its own for the ARGB headers of the Colorful
+MBoard (2F4C:1013, interface 1). It replays the board's vendor color stream as
+recorded (314 LEDs in 16 packets and an FF commit, one frame about every 63 ms)
+and nothing else, with one resizable zone per header (ARGB 1-3 at stream
+offsets 0, 60 and 120). After a failed write or any input from the board it
+writes nothing more until the OpenRGB process restarts. On Windows it pauses
+after a whole frame before the system sleeps. The board's LampArray interface
+gets no detector of its own.
+
+**Conflict resolution:** none expected; the folder is picked up by the
+`Controllers/*` globs. If upstream adds 2F4C:1013, keep only one registration.
+
+**Upstream PR candidate:** Yes.
+
 ### NetworkServer.cpp - no LED echo to the writing client
 
 **What we changed:** `ProcessRequest_RGBController_UpdateLEDs`,
