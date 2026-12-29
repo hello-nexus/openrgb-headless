@@ -519,7 +519,7 @@ static void test_windows_concurrent_transfer_does_not_deadlock()
 static const DWORD TEST_MUTEX_WAIT_MS         = 5000;
 static const DWORD TEST_MUTEX_BUSY_TIMEOUT_MS = 50;
 
-// A busy mutex stops the whole probe before any transfer.
+// A busy mutex stops the whole probe before any transfer, and an accessor waits for it once.
 static void test_windows_busy_mutex_writes_nothing()
 {
     HANDLE h           = CreateMutexA(NULL, FALSE, SPD_SMBUS_MUTEX_NAME);
@@ -540,6 +540,16 @@ static void test_windows_busy_mutex_writes_nothing()
         FakeDdr4Bus bus;
         SPDDetector det(&bus, 0x50, SPD_RESERVED);
         CHECK(!det.is_valid());
+        CHECK(bus.transfers == 0);
+    }
+
+    {
+        FakeDdr4Bus bus;
+        DDR4DirectAccessor acc(&bus, 0x50);
+        CHECK(acc.at(0x140) == 0xFF);
+        auto start = std::chrono::steady_clock::now();
+        CHECK(acc.at(0x141) == 0xFF);
+        CHECK(std::chrono::steady_clock::now() - start < std::chrono::milliseconds(SPD_SMBUS_MUTEX_TIMEOUT_MS / 2));
         CHECK(bus.transfers == 0);
     }
 

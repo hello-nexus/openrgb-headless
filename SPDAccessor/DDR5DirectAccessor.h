@@ -24,6 +24,7 @@ class DDR5DirectAccessor : public DDR5Accessor
 
   private:
     uint8_t                 current_page                = 0xFF;
+    bool                    smbus_busy                  = false;
     static const uint16_t   SPD_DDR5_EEPROM_LENGTH      = 2048;
     static const uint8_t    SPD_DDR5_EEPROM_PAGE_SHIFT  = 7;
     static const uint8_t    SPD_DDR5_EEPROM_PAGE_MASK   = 0x7F;

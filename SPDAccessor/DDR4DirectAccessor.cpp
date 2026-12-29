@@ -65,10 +65,20 @@ uint8_t DDR4DirectAccessor::at(uint16_t addr)
         return 0xFF;
     }
 
+    /*-----------------------------------------------------*\
+    | After one refused wait every later byte fails at once |
+    | so a busy mutex costs one timeout, not one per byte   |
+    \*-----------------------------------------------------*/
+    if(smbus_busy)
+    {
+        return 0xFF;
+    }
+
     ScopedTransferLock transfer_lock(bus);
     ScopedSmbusMutex guard;
     if(!guard.is_acquired())
     {
+        smbus_busy = true;
         return 0xFF;
     }
 
