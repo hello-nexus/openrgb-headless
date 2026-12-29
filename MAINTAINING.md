@@ -394,14 +394,18 @@ wired into `tests/run-tests.sh`.
 
 ### SPDAccessor/DDR4DirectAccessor.cpp / DDR5DirectAccessor.cpp / SPDMutex.h - SPD reads under the global SMBus mutex, back on page 0
 
-**What we changed:** `isAvailable()` and `at()` hold the bus
-(`ScopedTransferLock`, `i2c_smbus/i2c_smbus.h`) and then the global SMBus
-mutex (`ScopedSmbusMutex`, `SPDAccessor/SPDMutex.h`, skipped when
+**What we changed:** `SPDDetector::detect_memory_type()`, `isAvailable()` and
+`at()` hold the bus (`ScopedTransferLock`, `i2c_smbus/i2c_smbus.h`,
+re-entrant on the owning thread) and then the global SMBus mutex
+(`ScopedSmbusMutex`, `SPDAccessor/SPDMutex.h`, skipped when
 `shared_smbus_access` is off) across the page select, the read and the page 0
 restore. The mutex wait is bounded to 1.5 s and a timeout skips the access
-without writing. `at()` restores page 0 with retries whenever the page moved;
-a page write that is not acknowledged or is rejected still reads the byte
-unless the module shows another page. `SMBusMutexLock()`
+without writing: the detector stops before any transfer, so a busy mutex never
+sends a DDR4 module into the DDR5 probe's MR11 write, and an accessor fails
+every later byte at once. `at()` restores page 0 with retries whenever the page
+moved. A DDR4 page write that is not acknowledged still reads the byte unless
+byte 0 shows the module on page 0; DDR5 retries a failed page write once and
+reads the byte either way. `SMBusMutexLock()`
 (`i2c_smbus/Windows/SMBusExitGate.cpp`) is re-entrant on the owning thread, so
 the transfers inside an SPD read take the mutex again without touching the exit
 gate's shared lock, and the exit waits for the outer SPD lock.
