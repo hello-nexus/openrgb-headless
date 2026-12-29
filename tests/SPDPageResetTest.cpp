@@ -14,6 +14,7 @@
 |       SPDAccessor/SPDAccessor.cpp                         |
 |       SPDAccessor/DDR5DirectAccessor.cpp                  |
 |       SPDAccessor/DDR4DirectAccessor.cpp                  |
+|       SPDAccessor/SPDDetector.cpp                         |
 |       i2c_smbus/i2c_smbus.cpp                             |
 |       -lpthread -o spd_page_reset_test                    |
 |     On Linux, also add                                    |
@@ -29,6 +30,7 @@
 |       SPDAccessor/SPDAccessor.cpp                         |
 |       SPDAccessor/DDR5DirectAccessor.cpp                  |
 |       SPDAccessor/DDR4DirectAccessor.cpp                  |
+|       SPDAccessor/SPDDetector.cpp                         |
 |       i2c_smbus/i2c_smbus.cpp                             |
 |       i2c_smbus/Windows/SMBusExitGate.cpp                 |
 |       /Fe:spd_page_reset_test.exe                         |
@@ -46,6 +48,7 @@
 #include "DDR4DirectAccessor.h"
 #include "DDR5DirectAccessor.h"
 #include "LogManager.h"
+#include "SPDDetector.h"
 #include "SPDMutex.h"
 
 LogManager* LogManager::instance = nullptr;
@@ -434,6 +437,34 @@ static void test_ddr5_failed_page_write()
     }
 }
 
+// The detector holds the bus lock while the accessors take it again.
+static void test_detector_holds_lock_across_probe()
+{
+    {
+        FakeDdr4Bus bus;
+        SPDDetector det(&bus, 0x50, SPD_RESERVED);
+        CHECK(det.is_valid());
+        CHECK(det.memory_type() == SPD_DDR4_SDRAM);
+        CHECK(bus.current_page == 0);
+    }
+
+    {
+        FakeDdr5Bus bus;
+        SPDDetector det(&bus, 0x50, SPD_RESERVED);
+        CHECK(det.is_valid());
+        CHECK(det.memory_type() == SPD_DDR5_SDRAM);
+        CHECK(bus.current_page == 0);
+    }
+
+    {
+        FakeDdr4Bus bus;
+        DDR4DirectAccessor acc(&bus, 0x50);
+        ScopedTransferLock held(&bus);
+        CHECK(acc.at(0x140) == 0x02);
+        CHECK(bus.current_page == 0);
+    }
+}
+
 #ifdef _WIN32
 // Takes the SMBus mutex inside each transfer, as i2c_smbus_pawnio does.
 class LockingDdr4Bus : public FakeDdr4Bus
@@ -487,6 +518,37 @@ static void test_windows_concurrent_transfer_does_not_deadlock()
 
 static const DWORD TEST_MUTEX_WAIT_MS         = 5000;
 static const DWORD TEST_MUTEX_BUSY_TIMEOUT_MS = 50;
+
+// A busy mutex stops the whole probe before any transfer.
+static void test_windows_busy_mutex_writes_nothing()
+{
+    HANDLE h           = CreateMutexA(NULL, FALSE, SPD_SMBUS_MUTEX_NAME);
+    HANDLE held_evt    = CreateEventA(NULL, TRUE, FALSE, NULL);
+    HANDLE release_evt = CreateEventA(NULL, TRUE, FALSE, NULL);
+    std::thread holder([&]() {
+        DWORD st = WaitForSingleObject(h, TEST_MUTEX_WAIT_MS);
+        SetEvent(held_evt);
+        WaitForSingleObject(release_evt, INFINITE);
+        if(st == WAIT_OBJECT_0 || st == WAIT_ABANDONED)
+        {
+            ReleaseMutex(h);
+        }
+    });
+    WaitForSingleObject(held_evt, TEST_MUTEX_WAIT_MS);
+
+    {
+        FakeDdr4Bus bus;
+        SPDDetector det(&bus, 0x50, SPD_RESERVED);
+        CHECK(!det.is_valid());
+        CHECK(bus.transfers == 0);
+    }
+
+    SetEvent(release_evt);
+    holder.join();
+    CloseHandle(held_evt);
+    CloseHandle(release_evt);
+    CloseHandle(h);
+}
 
 static void test_windows_smbus_mutex_blocks_recovers_and_respects_setting()
 {
@@ -574,7 +636,9 @@ int main()
     test_ddr4_unreadable_page_still_reads();
     test_ddr4_other_device_acks_page0();
     test_ddr4_failed_restore_keeps_byte();
+    test_detector_holds_lock_across_probe();
 #ifdef _WIN32
+    test_windows_busy_mutex_writes_nothing();
     test_windows_concurrent_transfer_does_not_deadlock();
     test_windows_smbus_mutex_blocks_recovers_and_respects_setting();
 #endif

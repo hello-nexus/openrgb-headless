@@ -156,12 +156,24 @@ s32 i2c_smbus_interface::i2c_smbus_write_i2c_block_data(u8 addr, u8 command, u8 
 
 void i2c_smbus_interface::lock_transfers()
 {
+    if(transfer_owner.load() == std::this_thread::get_id())
+    {
+        transfer_depth++;
+        return;
+    }
+
     i2c_smbus_xfer_mutex.lock();
     transfer_owner = std::this_thread::get_id();
+    transfer_depth = 1;
 }
 
 void i2c_smbus_interface::unlock_transfers()
 {
+    if(--transfer_depth > 0)
+    {
+        return;
+    }
+
     transfer_owner = std::thread::id();
     i2c_smbus_xfer_mutex.unlock();
 }

@@ -11,6 +11,7 @@
 #include "DDR5DirectAccessor.h"
 #include "LogManager.h"
 #include "SPDDetector.h"
+#include "SPDMutex.h"
 
 #ifdef __linux__
 #include "EE1004Accessor_Linux.h"
@@ -43,6 +44,21 @@ SPDMemoryType SPDDetector::memory_type() const
 void SPDDetector::detect_memory_type()
 {
     SPDAccessor *accessor;
+
+    /*---------------------------------------------------------*\
+    | Hold the bus and the global SMBus mutex for the whole     |
+    | probe. A DDR4 probe refused on a busy mutex would fall    |
+    | through to the DDR5 probe, whose page reset writes the    |
+    | MR11 offset, an EEPROM byte on a DDR4 module              |
+    \*---------------------------------------------------------*/
+    ScopedTransferLock  transfer_lock(bus);
+    ScopedSmbusMutex    guard;
+    if(!guard.is_acquired())
+    {
+        LOG_DEBUG("[SPDDetector] SMBus busy, not probing bus %d, address 0x%02x", bus->info.bus_id, address);
+        valid = false;
+        return;
+    }
 
     /*---------------------------------------------------------*\
     | On Linux, attempt to use the ee1004 or spd5118 drivers to |

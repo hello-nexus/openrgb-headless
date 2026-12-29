@@ -116,7 +116,7 @@ public:
     s32 i2c_smbus_xfer_call(u8 addr, char read_write, u8 command, int size, i2c_smbus_data* data);
     s32 i2c_xfer_call(u8 addr, char read_write, int* size, u8 *data);
 
-    //Keep other threads off the bus across several transfers, not re-entrant
+    //Keep other threads off the bus across several transfers, re-entrant on the owning thread
     void lock_transfers();
     void unlock_transfers();
 
@@ -126,6 +126,7 @@ public:
 private:
     fair_mutex                      i2c_smbus_xfer_mutex;
     std::atomic<std::thread::id>    transfer_owner{std::thread::id()};
+    unsigned int                    transfer_depth  = 0;
 
 };
 
