@@ -29,9 +29,13 @@ class SPDWrapper
 
   private:
     SPDAccessor *accessor = nullptr;
+    i2c_smbus_interface *bus = nullptr;
+    bool unreadable = false;
     uint8_t addr;
     uint16_t jedec_id_val;
     SPDMemoryType mem_type;
+
+    uint16_t read_jedec_id();
 };
 
 /*-------------------------------------------------------------------------*\

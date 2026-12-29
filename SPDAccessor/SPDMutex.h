@@ -111,6 +111,57 @@ private:
     bool    owns_mutex  = false;
     bool    acquired    = false;
 };
+#elif defined(SPD_MUTEX_STANDALONE_TEST)
+/*---------------------------------------------------------*\
+| Test stand-in for the Windows guard: a nested guard on    |
+| the owning thread always succeeds, and grants_left()      |
+| outermost guards succeed before the rest are refused      |
+\*---------------------------------------------------------*/
+class ScopedSmbusMutex
+{
+public:
+    ScopedSmbusMutex()
+    {
+        if(depth() == 0 && grants_left() == 0)
+        {
+            return;
+        }
+        if(depth() == 0 && grants_left() > 0)
+        {
+            grants_left()--;
+        }
+        acquired = true;
+        depth()++;
+    }
+
+    ~ScopedSmbusMutex()
+    {
+        if(acquired)
+        {
+            depth()--;
+        }
+    }
+
+    ScopedSmbusMutex(const ScopedSmbusMutex&) = delete;
+    ScopedSmbusMutex& operator=(const ScopedSmbusMutex&) = delete;
+
+    bool is_acquired() const { return acquired; }
+
+    static int& grants_left()
+    {
+        static int grants = -1;
+        return grants;
+    }
+
+private:
+    static int& depth()
+    {
+        static thread_local int nesting = 0;
+        return nesting;
+    }
+
+    bool acquired = false;
+};
 #else
 class ScopedSmbusMutex
 {

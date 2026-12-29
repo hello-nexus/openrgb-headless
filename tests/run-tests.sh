@@ -240,6 +240,7 @@ run_test SPDPageResetTest \
     "$REPO_ROOT/SPDAccessor/DDR5DirectAccessor.cpp" \
     "$REPO_ROOT/SPDAccessor/DDR4DirectAccessor.cpp" \
     "$REPO_ROOT/SPDAccessor/SPDDetector.cpp" \
+    "$REPO_ROOT/SPDAccessor/SPDWrapper.cpp" \
     "$REPO_ROOT/i2c_smbus/i2c_smbus.cpp" \
     $SPD_LINUX_SRCS
 

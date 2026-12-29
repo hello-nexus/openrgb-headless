@@ -402,7 +402,10 @@ re-entrant on the owning thread) and then the global SMBus mutex
 restore. The mutex wait is bounded to 1.5 s and a timeout skips the access
 without writing: the detector stops before any transfer, so a busy mutex never
 sends a DDR4 module into the DDR5 probe's MR11 write, and an accessor fails
-every later byte at once. `at()` restores page 0 with retries whenever the page
+every later byte at once. `SPDWrapper` holds both locks across each JEDEC ID,
+part number and manufacturer byte read, so a refused wait fails the whole read
+before any byte and leaves the module unreadable (JEDEC ID 0, empty part
+number, manufacturer bytes 0xFF), never a partial ID. `at()` restores page 0 with retries whenever the page
 moved. A DDR4 page write that is not acknowledged still reads the byte unless
 byte 0 shows the module on page 0; DDR5 retries a failed page write once and
 reads the byte either way. `SMBusMutexLock()`

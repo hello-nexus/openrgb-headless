@@ -15,6 +15,7 @@
 |       SPDAccessor/DDR5DirectAccessor.cpp                  |
 |       SPDAccessor/DDR4DirectAccessor.cpp                  |
 |       SPDAccessor/SPDDetector.cpp                         |
+|       SPDAccessor/SPDWrapper.cpp                          |
 |       i2c_smbus/i2c_smbus.cpp                             |
 |       -lpthread -o spd_page_reset_test                    |
 |     On Linux, also add                                    |
@@ -31,6 +32,7 @@
 |       SPDAccessor/DDR5DirectAccessor.cpp                  |
 |       SPDAccessor/DDR4DirectAccessor.cpp                  |
 |       SPDAccessor/SPDDetector.cpp                         |
+|       SPDAccessor/SPDWrapper.cpp                          |
 |       i2c_smbus/i2c_smbus.cpp                             |
 |       i2c_smbus/Windows/SMBusExitGate.cpp                 |
 |       /Fe:spd_page_reset_test.exe                         |
@@ -50,6 +52,7 @@
 #include "LogManager.h"
 #include "SPDDetector.h"
 #include "SPDMutex.h"
+#include "SPDWrapper.h"
 
 LogManager* LogManager::instance = nullptr;
 LogManager* LogManager::get()
@@ -465,6 +468,52 @@ static void test_detector_holds_lock_across_probe()
     }
 }
 
+#ifndef _WIN32
+// A refused wait fails a JEDEC ID or part number read before any byte, never halfway.
+static void test_wrapper_reads_whole_id_or_nothing()
+{
+    const char part[] = "NEXUS-TEST-PART";
+
+    FakeDdr4Bus bus;
+    for(int i = 0; i < 20; i++)
+    {
+        bus.eeprom[0x149 + i] = (i < (int)strlen(part)) ? part[i] : ' ';
+    }
+    SPDDetector det(&bus, 0x50, SPD_RESERVED);
+    CHECK(det.is_valid());
+
+    // One grant: the whole read runs under it.
+    ScopedSmbusMutex::grants_left() = 1;
+    SPDWrapper whole(det);
+    CHECK(whole.jedec_id() == 0x021D);
+
+    ScopedSmbusMutex::grants_left() = 1;
+    std::string full = whole.part_number();
+    CHECK(full.compare(0, strlen(part), part) == 0);
+    CHECK(full.find('\xFF') == std::string::npos);
+
+    // No grant: nothing is read and the module stays unreadable.
+    ScopedSmbusMutex::grants_left() = 0;
+    bus.transfers = 0;
+    SPDWrapper refused(det);
+    CHECK(refused.jedec_id() == 0x0000);
+    CHECK(refused.part_number().empty());
+    CHECK(refused.manufacturer_data(0) == 0xFF);
+    CHECK(bus.transfers == 0);
+
+    ScopedSmbusMutex::grants_left() = 1;
+    CHECK(refused.part_number().empty());
+
+    // A copy keeps the ID already read instead of reading it again.
+    ScopedSmbusMutex::grants_left() = 0;
+    SPDWrapper copy(whole);
+    CHECK(copy.jedec_id() == 0x021D);
+
+    ScopedSmbusMutex::grants_left() = -1;
+    CHECK(bus.current_page == 0);
+}
+#endif
+
 #ifdef _WIN32
 // Takes the SMBus mutex inside each transfer, as i2c_smbus_pawnio does.
 class LockingDdr4Bus : public FakeDdr4Bus
@@ -647,6 +696,9 @@ int main()
     test_ddr4_other_device_acks_page0();
     test_ddr4_failed_restore_keeps_byte();
     test_detector_holds_lock_across_probe();
+#ifndef _WIN32
+    test_wrapper_reads_whole_id_or_nothing();
+#endif
 #ifdef _WIN32
     test_windows_busy_mutex_writes_nothing();
     test_windows_concurrent_transfer_does_not_deadlock();
