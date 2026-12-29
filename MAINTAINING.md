@@ -383,13 +383,40 @@ DIMMs on page 1 after every DRAM detection, and a reboot from Linux handed the
 BIOS the wrong SPD page (measured on a Z690 DDR4 board under Bazzite). A
 buffered `ifstream` read of byte 0 would refill its buffer from offset 0 to the
 end of the file and finish on the last page again. Windows uses
-`DDR4DirectAccessor`, whose destructor already selects page 0.
+`DDR4DirectAccessor` and `DDR5DirectAccessor`, whose `at()` selects page 0
+again before it returns (next entry).
 
 **Conflict resolution:** keep any upstream change to how these accessors read
 the file going through the helper, and keep `tests/SysfsEepromPage0Test.cpp`
 wired into `tests/run-tests.sh`.
 
 **Upstream PR candidate:** Yes.
+
+### SPDAccessor/DDR4DirectAccessor.cpp / DDR5DirectAccessor.cpp / SPDMutex.h - SPD reads under the global SMBus mutex, back on page 0
+
+**What we changed:** `isAvailable()` and `at()` hold the bus
+(`ScopedTransferLock`, `i2c_smbus/i2c_smbus.h`) and then the global SMBus
+mutex (`ScopedSmbusMutex`, `SPDAccessor/SPDMutex.h`, skipped when
+`shared_smbus_access` is off) across the page select, the read and the page 0
+restore. The mutex wait is bounded to 1.5 s and a timeout skips the access
+without writing. `at()` restores page 0 with retries whenever the page moved;
+a page write that is not acknowledged or is rejected still reads the byte
+unless the module shows another page. `SMBusMutexLock()`
+(`i2c_smbus/Windows/SMBusExitGate.cpp`) is re-entrant on the owning thread, so
+the transfers inside an SPD read take the mutex again without touching the exit
+gate's shared lock, and the exit waits for the outer SPD lock.
+
+**Why:** an SPD read switches the page in one transfer and reads in another,
+so iCUE or Libre Hardware Monitor taking the bus in between read the wrong
+page, and a read that stopped midway could leave the DIMMs off page 0. Taking the bus lock before the mutex matches a PawnIO transfer's
+order, so the two cannot deadlock.
+
+**Conflict resolution:** keep both locks in the accessors in that order and
+the page 0 restore before they are released. Keep `ScopedSmbusMutex` going
+through `SMBusMutexLock()`, never a plain wait, or the exit gate cannot see
+it. Keep `tests/SPDPageResetTest.cpp` wired into `tests/run-tests.sh`.
+
+**Upstream PR candidate:** Maybe (the exit gate is fork-only).
 
 ## Held upstream changes
 

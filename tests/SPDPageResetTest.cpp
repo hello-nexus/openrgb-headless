@@ -30,6 +30,7 @@
 |       SPDAccessor/DDR5DirectAccessor.cpp                  |
 |       SPDAccessor/DDR4DirectAccessor.cpp                  |
 |       i2c_smbus/i2c_smbus.cpp                             |
+|       i2c_smbus/Windows/SMBusExitGate.cpp                 |
 |       /Fe:spd_page_reset_test.exe                         |
 |                                                           |
 |   This file is part of the OpenRGB project                |

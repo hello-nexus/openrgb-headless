@@ -13,6 +13,7 @@
 #include <atomic>
 #include "i2c_smbus_pawnio.h"
 #include "LogManager.h"
+#include "SMBusExitGate.h"
 #ifndef SPD_MUTEX_STANDALONE_TEST
 #include "ResourceManager.h"
 #include "SettingsManager.h"
@@ -26,7 +27,8 @@
 | the bus and then this mutex, the reverse order deadlocks. |
 | The wait is bounded: on timeout the caller skips the SPD  |
 | access and writes nothing, so a holder that never lets go |
-| cannot hang detection                                     |
+| cannot hang detection. The exit gate refuses it once the  |
+| process is exiting and waits for it while it is held      |
 \*---------------------------------------------------------*/
 #define SPD_SMBUS_MUTEX_TIMEOUT_MS 1500
 
@@ -54,12 +56,11 @@ public:
             return;
         }
 
-        DWORD status = WaitForSingleObject(handle, timeout_ms);
-        owns_mutex = (status == WAIT_OBJECT_0 || status == WAIT_ABANDONED);
+        owns_mutex = SMBusMutexLock(handle, timeout_ms);
         acquired = owns_mutex;
         if(!acquired)
         {
-            LOG_WARNING("[SPDMutex] Global SMBus mutex busy for %lu ms; skipping SPD access", (unsigned long)timeout_ms);
+            LOG_WARNING("[SPDMutex] Global SMBus mutex not taken within %lu ms or process exiting; skipping SPD access", (unsigned long)timeout_ms);
         }
     }
 
@@ -67,7 +68,7 @@ public:
     {
         if(owns_mutex)
         {
-            ReleaseMutex(handle);
+            SMBusMutexUnlock(handle);
         }
         if(handle != NULL)
         {
