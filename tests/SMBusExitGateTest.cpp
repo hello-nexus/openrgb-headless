@@ -84,10 +84,11 @@ static int Child(const std::string& path, const std::string& name, bool gated)
             \*---------------------------------------------*/
             if(path == "nested")
             {
-                if(lock())
+                if(!lock())
                 {
-                    unlock();
+                    Sleep(INFINITE);
                 }
+                unlock();
             }
 
             unlock();
