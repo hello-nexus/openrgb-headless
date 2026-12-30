@@ -21,6 +21,7 @@
 \*---------------------------------------------------------*/
 
 #include <atomic>
+#include <cstdarg>
 #include <cstdio>
 #include <cstring>
 #include <mutex>
