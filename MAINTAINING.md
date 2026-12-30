@@ -293,6 +293,35 @@ in favor of theirs.
 
 **Upstream PR candidate:** Yes, once confirmed on hardware.
 
+### Controllers/EVisionKeyboardController/IroncladV3KeyboardController - fork-only controller
+
+**What we added:** a driver of its own for the Designed By GG Ironclad V3
+(320F:511E). It sends live colors only (commands 03, 12 and 13) and never
+writes the keyboard's settings or stored colors, which the EVision V2 driver
+does.
+
+**Conflict resolution:** none expected; the folder is picked up by the
+`Controllers/*` globs. If upstream adds 320F:511E to its EVision detectors,
+keep only one registration, or both drivers open the same interface.
+
+**Upstream PR candidate:** Yes.
+
+### Controllers/ColorfulMBoardController - fork-only controller
+
+**What we added:** a driver of its own for the ARGB headers of the Colorful
+MBoard (2F4C:1013, interface 1). It replays the board's vendor color stream as
+recorded (314 LEDs in 16 packets and an FF commit, one frame about every 63 ms)
+and nothing else, with one resizable zone per header (ARGB 1-3 at stream
+offsets 0, 60 and 120). After a failed write or any input from the board it
+writes nothing more until the OpenRGB process restarts. On Windows it pauses
+after a whole frame before the system sleeps. The board's LampArray interface
+gets no detector of its own.
+
+**Conflict resolution:** none expected; the folder is picked up by the
+`Controllers/*` globs. If upstream adds 2F4C:1013, keep only one registration.
+
+**Upstream PR candidate:** Yes.
+
 ### NetworkServer.cpp - no LED echo to the writing client
 
 **What we changed:** `ProcessRequest_RGBController_UpdateLEDs`,
@@ -356,6 +385,61 @@ add its `kind` and ID field names to `KIND_ID_FIELDS` in both
 `scripts/sync/check-protected-detectors.py` and `scripts/sync/detector-diff.py`.
 
 **Upstream PR candidate:** Maybe.
+
+### SPDAccessor/EE1004Accessor_Linux.cpp / SPD5118Accessor_Linux.cpp - leave the DIMM on SPD page 0
+
+**What we changed:** both `readEEPROM()` read the sysfs `eeprom` file through
+`ReadSysfsEepromThenSelectPage0()` (`SPDAccessor/SysfsEepromRead_Linux.h`):
+`pread` of the whole EEPROM, then a lone unbuffered 1-byte `pread` at offset 0
+on every path, failed or short reads included.
+
+**Why:** the kernel ee1004 and spd5118 drivers keep the page of the last read
+selected. The full read for the JEDEC ID (byte 0x140, page 1 on DDR4) left the
+DIMMs on page 1 after every DRAM detection, and a reboot from Linux handed the
+BIOS the wrong SPD page (measured on a Z690 DDR4 board under Bazzite). A
+buffered `ifstream` read of byte 0 would refill its buffer from offset 0 to the
+end of the file and finish on the last page again. Windows uses
+`DDR4DirectAccessor` and `DDR5DirectAccessor`, whose `at()` selects page 0
+again before it returns (next entry).
+
+**Conflict resolution:** keep any upstream change to how these accessors read
+the file going through the helper, and keep `tests/SysfsEepromPage0Test.cpp`
+wired into `tests/run-tests.sh`.
+
+**Upstream PR candidate:** Yes.
+
+### SPDAccessor/DDR4DirectAccessor.cpp / DDR5DirectAccessor.cpp / SPDMutex.h - SPD reads under the global SMBus mutex, back on page 0
+
+**What we changed:** `SPDDetector::detect_memory_type()`, `isAvailable()` and
+`at()` hold the bus (`ScopedTransferLock`, `i2c_smbus/i2c_smbus.h`,
+re-entrant on the owning thread) and then the global SMBus mutex
+(`ScopedSmbusMutex`, `SPDAccessor/SPDMutex.h`, skipped when
+`shared_smbus_access` is off) across the page select, the read and the page 0
+restore. The mutex wait is bounded to 1.5 s and a timeout skips the access
+without writing: the detector stops before any transfer, so a busy mutex never
+sends a DDR4 module into the DDR5 probe's MR11 write, and an accessor fails
+every later byte at once. `SPDWrapper` holds both locks across each JEDEC ID,
+part number and manufacturer byte read, so a refused wait fails the whole read
+before any byte and leaves the module unreadable (JEDEC ID 0, empty part
+number, manufacturer bytes 0xFF), never a partial ID. `at()` restores page 0 with retries whenever the page
+moved. A DDR4 page write that is not acknowledged still reads the byte unless
+byte 0 shows the module on page 0; DDR5 retries a failed page write once and
+reads the byte either way. `SMBusMutexLock()`
+(`i2c_smbus/Windows/SMBusExitGate.cpp`) is re-entrant on the owning thread, so
+the transfers inside an SPD read take the mutex again without touching the exit
+gate's shared lock, and the exit waits for the outer SPD lock.
+
+**Why:** an SPD read switches the page in one transfer and reads in another,
+so iCUE or Libre Hardware Monitor taking the bus in between read the wrong
+page, and a read that stopped midway could leave the DIMMs off page 0. Taking the bus lock before the mutex matches a PawnIO transfer's
+order, so the two cannot deadlock.
+
+**Conflict resolution:** keep both locks in the accessors in that order and
+the page 0 restore before they are released. Keep `ScopedSmbusMutex` going
+through `SMBusMutexLock()`, never a plain wait, or the exit gate cannot see
+it. Keep `tests/SPDPageResetTest.cpp` wired into `tests/run-tests.sh`.
+
+**Upstream PR candidate:** Maybe (the exit gate is fork-only).
 
 ## Held upstream changes
 

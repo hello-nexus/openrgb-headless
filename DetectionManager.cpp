@@ -2221,7 +2221,7 @@ std::shared_ptr<ControllerReleaseProgress> DetectionManager::ReleaseControllersF
     | Set release_all before releasing_for_exit: from here  |
     | a late controller is deleted on registration only     |
     | when full release is active or the controller         |
-    | requires drain-exit hand-back (Corsair V2 mice).      |
+    | requires drain-exit hand-back.                        |
     \*-----------------------------------------------------*/
     releasing_all_for_exit = release_all;
     releasing_for_exit = true;

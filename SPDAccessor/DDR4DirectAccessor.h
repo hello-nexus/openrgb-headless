@@ -24,9 +24,15 @@ class DDR4DirectAccessor : public DDR4Accessor
 
   private:
     uint8_t                 current_page                = 0xFF;
+    bool                    smbus_busy                  = false;
     static const uint16_t   SPD_DDR4_EEPROM_LENGTH      = 512;
     static const uint8_t    SPD_DDR4_EEPROM_PAGE_SHIFT  = 8;
     static const uint8_t    SPD_DDR4_EEPROM_PAGE_MASK   = 0xFF;
+    static const uint8_t    SPD_DDR4_PAGE0_MAGIC        = 0x23;
+    static const int        SPD_DDR4_PAGE_MAX_ATTEMPTS  = 2;
+    static const int        SPD_DDR4_RESET_MAX_ATTEMPTS = 3;
 
-    void set_page(uint8_t page);
+    bool set_page(uint8_t page);
+    bool acks_page0();
+    void restore_page0();
 };

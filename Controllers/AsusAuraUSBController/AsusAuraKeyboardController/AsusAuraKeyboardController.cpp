@@ -9,6 +9,8 @@
 |   SPDX-License-Identifier: GPL-2.0-or-later               |
 \*---------------------------------------------------------*/
 
+#include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <cstring>
 #include <math.h>
@@ -17,11 +19,12 @@
 #include <string.h>
 #include <vector>
 #include "AsusAuraKeyboardController.h"
+#include "LogManager.h"
 #include "StringUtils.h"
 
 #define HID_MAX_STR 128
 
-AuraKeyboardController::AuraKeyboardController(hid_device* dev_handle, const char* path, uint16_t pid, unsigned short version, std::string dev_name)
+AuraKeyboardController::AuraKeyboardController(hid_device* dev_handle, const char* path, uint16_t pid, unsigned short version, std::string dev_name, bool omni_receiver)
 {
     dev         = dev_handle;
     location    = path;
@@ -29,6 +32,7 @@ AuraKeyboardController::AuraKeyboardController(hid_device* dev_handle, const cha
     device_pid  = pid;
     rev_version = version;
 
+    is_omni_receiver    = omni_receiver;
     is_per_led_keyboard = (pid != AURA_TUF_K1_GAMING_PID && pid != AURA_TUF_K5_GAMING_PID);
 }
 
@@ -72,6 +76,14 @@ std::string AuraKeyboardController::GetSerialString()
             break;
     }
 
+    /*-------------------------------------------------------------------------*\
+    | The receiver's serial has the same trailing garbage after 12 characters   |
+    \*-------------------------------------------------------------------------*/
+    if(is_omni_receiver)
+    {
+        serial_string[12] = L'\0';
+    }
+
     return(StringUtils::wstring_to_string(serial_string));
 }
 
@@ -88,12 +100,23 @@ std::string AuraKeyboardController::GetVersion()
 
         ClearResponses();
 
-        hid_write(dev, usb_buf, 65);
-
         unsigned char usb_buf_out[65];
-        hid_read(dev, usb_buf_out, 65);
+
+        if(!QueryCommand(usb_buf, usb_buf_out))
+        {
+            return("");
+        }
 
         char version[9];
+
+        if(is_omni_receiver)
+        {
+            /*---------------------------------------------*\
+            | Bytes 4 to 6 are the receiver's own version   |
+            \*---------------------------------------------*/
+            snprintf(version, 9, "%02X.%02X.%02X", usb_buf_out[13], usb_buf_out[12], usb_buf_out[11]);
+            return(std::string(version));
+        }
 
         switch(device_pid)
         {
@@ -164,10 +187,13 @@ int AuraKeyboardController::GetLayout()
         usb_buf[0x02]   = 0x12;
 
         ClearResponses();
-        hid_write(dev, usb_buf, 65);
-
         unsigned char usb_buf_out[65];
-        hid_read(dev, usb_buf_out, 65);
+
+        if(!QueryCommand(usb_buf, usb_buf_out))
+        {
+            LOG_WARNING("[%s] No layout reply, the keyboard may be off or asleep. Using the ANSI layout until the next rescan", name.c_str());
+            return(0);
+        }
 
         return(usb_buf_out[4] * 100 + usb_buf_out[5]);
     }
@@ -212,6 +238,12 @@ int AuraKeyboardController::GetNumpadLocation()
 
 void AuraKeyboardController::SaveMode()
 {
+    if(is_omni_receiver && !omni_mode_written)
+    {
+        LOG_WARNING("[%s] Not saving, the keyboard did not acknowledge the mode", name.c_str());
+        return;
+    }
+
     unsigned char usb_save_buf[65];
     memset(usb_save_buf, 0x00, sizeof(usb_save_buf));
 
@@ -220,7 +252,7 @@ void AuraKeyboardController::SaveMode()
     usb_save_buf[0x02]   = 0x55;
 
     ClearResponses();
-    hid_write(dev, usb_save_buf, 65);
+    WriteCommand(usb_save_buf, ASUS_OMNI_SAVE_TIMEOUT_MS);
     AwaitResponse(60);
 }
 
@@ -270,7 +302,7 @@ void AuraKeyboardController::UpdateSingleLed
     usb_buf[8] = blue;
 
     ClearResponses();
-    hid_write(dev, usb_buf, 65);
+    WriteCommand(usb_buf);
     AwaitResponse(20);
 }
 
@@ -279,16 +311,20 @@ void AuraKeyboardController::UpdateLeds
     std::vector<led_color>    colors
     )
 {
-    int packets = (int)ceil((float)colors.size() / 15.0f);
+    /*-----------------------------------------------------*\
+    | The receiver's report ID takes the room of one LED    |
+    \*-----------------------------------------------------*/
+    const int leds_per_packet   = is_omni_receiver ? 14 : 15;
+    int       packets           = (int)ceil((float)colors.size() / (float)leds_per_packet);
 
     for(int i = 0; i < packets; i++)
     {
         unsigned char usb_buf[65];
         memset(usb_buf, 0x00, sizeof(usb_buf));
 
-        int remaining = (int)colors.size() - i * 15;
+        int remaining = (int)colors.size() - i * leds_per_packet;
 
-        int leds = (remaining > 0x0F) ? 0x0F : remaining;
+        int leds = (remaining > leds_per_packet) ? leds_per_packet : remaining;
 
         usb_buf[0] = 0x00;
         usb_buf[1] = 0xC0;
@@ -298,14 +334,22 @@ void AuraKeyboardController::UpdateLeds
 
         for(int j = 0; j < leds; j++)
         {
-            usb_buf[j * 4 + 5] = (is_per_led_keyboard) ? colors[i * 15 + j].value : 0x00;
-            usb_buf[j * 4 + 6] = RGBGetRValue(colors[i * 15 + j].color);
-            usb_buf[j * 4 + 7] = RGBGetGValue(colors[i * 15 + j].color);
-            usb_buf[j * 4 + 8] = RGBGetBValue(colors[i * 15 + j].color);
+            usb_buf[j * 4 + 5] = (is_per_led_keyboard) ? colors[i * leds_per_packet + j].value : 0x00;
+            usb_buf[j * 4 + 6] = RGBGetRValue(colors[i * leds_per_packet + j].color);
+            usb_buf[j * 4 + 7] = RGBGetGValue(colors[i * leds_per_packet + j].color);
+            usb_buf[j * 4 + 8] = RGBGetBValue(colors[i * leds_per_packet + j].color);
         }
 
         ClearResponses();
-        hid_write(dev, usb_buf, 65);
+
+        /*-------------------------------------------------*\
+        | Refused or failed: drop the rest of this frame    |
+        \*-------------------------------------------------*/
+        if(!WriteCommand(usb_buf))
+        {
+            return;
+        }
+
         AwaitResponse(20);
     }
 }
@@ -395,7 +439,7 @@ void AuraKeyboardController::UpdateScopeIIRainbowRipple
     }
 
     ClearResponses();
-    hid_write(dev, usb_buf, 65);
+    WriteCommand(usb_buf);
     AwaitResponse(20);
 
     memset(usb_buf + 4, 0x00, sizeof(usb_buf) - 4);
@@ -415,7 +459,7 @@ void AuraKeyboardController::UpdateScopeIIRainbowRipple
     }
 
     ClearResponses();
-    hid_write(dev, usb_buf, 65);
+    WriteCommand(usb_buf);
     AwaitResponse(20);
 
     memset(usb_buf + 4, 0x00, sizeof(usb_buf) - 4);
@@ -436,7 +480,7 @@ void AuraKeyboardController::UpdateScopeIIRainbowRipple
     }
 
     ClearResponses();
-    hid_write(dev, usb_buf, 65);
+    WriteCommand(usb_buf);
     AwaitResponse(20);
 }
 
@@ -472,7 +516,7 @@ void AuraKeyboardController::UpdateScopeIIQuicksand
     }
 
     ClearResponses();
-    hid_write(dev, usb_buf, 65);
+    WriteCommand(usb_buf);
     AwaitResponse(20);
 
     memset(usb_buf + 4, 0x00, sizeof(usb_buf) - 4);
@@ -487,7 +531,7 @@ void AuraKeyboardController::UpdateScopeIIQuicksand
     }
 
     ClearResponses();
-    hid_write(dev, usb_buf, 65);
+    WriteCommand(usb_buf);
     AwaitResponse(20);
 }
 
@@ -501,6 +545,8 @@ void AuraKeyboardController::UpdateDevice
     unsigned char           brightness
     )
 {
+    omni_mode_written = true;
+
     if(device_pid == AURA_TUF_K1_GAMING_PID && mode == AURA_KEYBOARD_MODE_WAVE)
     {
         return UpdateK1Wave(colors, direction, speed, brightness);
@@ -661,7 +707,7 @@ void AuraKeyboardController::UpdateDevice
     }
 
     ClearResponses();
-    hid_write(dev, usb_buf, 65);
+    WriteCommand(usb_buf);
     AwaitResponse(20);
 }
 
@@ -715,14 +761,145 @@ void AuraKeyboardController::UpdateMode(unsigned char mode)
     AwaitResponse(20);
 }
 
+bool AuraKeyboardController::WriteCommand(const unsigned char* usb_buf, int omni_timeout_ms)
+{
+    if(!is_omni_receiver)
+    {
+        hid_write(dev, usb_buf, 65);
+        return(true);
+    }
+
+    unsigned char report[ASUS_OMNI_REPORT_SIZE];
+    unsigned char reply[ASUS_OMNI_REPORT_SIZE];
+
+    memcpy(report, usb_buf, sizeof(report));
+    report[0] = ASUS_OMNI_REPORT_ID_KEYBOARD;
+
+    if(report[1] != 0xC0)
+    {
+        int result = AsusOmniTransfer(dev, report, reply, omni_timeout_ms);
+
+        omni_mode_written &= (result == ASUS_OMNI_RESULT_OK);
+        LogOmniResult(result, report, reply);
+
+        return(result == ASUS_OMNI_RESULT_OK);
+    }
+
+    int result = AsusOmniTransfer(dev, report, reply, omni_paced ? ASUS_OMNI_FIXED_PACE_MS : omni_timeout_ms);
+
+    if(result == ASUS_OMNI_RESULT_TIMEOUT)
+    {
+        omni_timeout_score  = std::min(omni_timeout_score + ASUS_OMNI_TIMEOUT_WEIGHT, ASUS_OMNI_MAX_SCORE);
+        omni_paced         |= (omni_timeout_score > ASUS_OMNI_PACED_SCORE);
+
+        LogOmniResult(omni_paced ? ASUS_OMNI_RESULT_PACED : result, report, reply);
+
+        return(true);
+    }
+
+    if(result == ASUS_OMNI_RESULT_OK)
+    {
+        omni_timeout_score  = std::max(omni_timeout_score - 1, 0);
+
+        if(omni_timeout_score > 0)
+        {
+            return(true);
+        }
+
+        omni_paced          = false;
+    }
+
+    LogOmniResult(result, report, reply);
+
+    return(result == ASUS_OMNI_RESULT_OK);
+}
+
+void AuraKeyboardController::LogOmniResult(int result, const unsigned char* report, const unsigned char* reply)
+{
+    static const char* reasons[ASUS_OMNI_RESULT_COUNT] = { "", "timeout", "refused (FF AA)", "write error", "read error", "timeout, now sending at a fixed pace" };
+
+    bool direct = (report[1] == 0xC0);
+
+    if(result == omni_logged[direct])
+    {
+        return;
+    }
+
+    if(result == ASUS_OMNI_RESULT_OK)
+    {
+        LOG_WARNING("[%s] Command %02X %02X acknowledged again", name.c_str(), report[1], report[2]);
+        omni_logged[direct] = result;
+        return;
+    }
+
+    /*-----------------------------------------------------*\
+    | A link that keeps failing and recovering would log    |
+    | every time: once a minute per reason                  |
+    \*-----------------------------------------------------*/
+    std::chrono::steady_clock::time_point   now     = std::chrono::steady_clock::now();
+    std::chrono::steady_clock::time_point&  logged  = omni_log_times[direct][result];
+
+    if(logged != std::chrono::steady_clock::time_point() && (now - logged) < std::chrono::minutes(1))
+    {
+        return;
+    }
+
+    logged              = now;
+    omni_logged[direct] = result;
+
+    LOG_WARNING("[%s] Command %02X %02X not acknowledged: %s, last report %02X %02X %02X %02X %02X",
+                name.c_str(), report[1], report[2], reasons[result], reply[0], reply[1], reply[2], reply[3], reply[4]);
+}
+
+bool AuraKeyboardController::QueryCommand(const unsigned char* usb_buf, unsigned char* usb_buf_out)
+{
+    if(!is_omni_receiver)
+    {
+        hid_write(dev, usb_buf, 65);
+        hid_read(dev, usb_buf_out, 65);
+        return(true);
+    }
+
+    unsigned char report[ASUS_OMNI_REPORT_SIZE];
+    unsigned char reply[ASUS_OMNI_REPORT_SIZE];
+
+    memcpy(report, usb_buf, sizeof(report));
+    report[0] = ASUS_OMNI_REPORT_ID_KEYBOARD;
+
+    if(AsusOmniTransfer(dev, report, reply, ASUS_OMNI_QUERY_TIMEOUT_MS) != ASUS_OMNI_RESULT_OK)
+    {
+        return(false);
+    }
+
+    /*-----------------------------------------------------*\
+    | Without the report ID the reply has the wired offsets |
+    \*-----------------------------------------------------*/
+    memcpy(usb_buf_out, reply + 1, sizeof(reply) - 1);
+
+    return(true);
+}
+
 void AuraKeyboardController::AwaitResponse(int ms)
 {
+    /*-----------------------------------------------------*\
+    | WriteCommand has already waited for the reply         |
+    \*-----------------------------------------------------*/
+    if(is_omni_receiver)
+    {
+        return;
+    }
+
     unsigned char usb_buf_out[65];
     hid_read_timeout(dev, usb_buf_out, 65, ms);
 }
 
 void AuraKeyboardController::ClearResponses()
 {
+    if(is_omni_receiver)
+    {
+        return;
+    }
+
     int result = 1;
     unsigned char usb_buf_flush[65];
     while(result > 0)

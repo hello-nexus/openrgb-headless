@@ -11,11 +11,13 @@
 
 #pragma once
 
+#include <chrono>
 #include <string>
 #include <vector>
 #include <hidapi.h>
 #include "RGBController.h"
 #include "AsusAuraKeyboardLayouts.h"
+#include "AsusOmniReceiver.h"
 
 enum
 {
@@ -74,7 +76,7 @@ struct led_color
 class AuraKeyboardController
 {
 public:
-    AuraKeyboardController(hid_device* dev_handle, const char* path, uint16_t pid, unsigned short version, std::string dev_name);
+    AuraKeyboardController(hid_device* dev_handle, const char* path, uint16_t pid, unsigned short version, std::string dev_name, bool omni_receiver = false);
     ~AuraKeyboardController();
 
     std::string GetDeviceLocation();
@@ -144,11 +146,30 @@ public:
 
     uint16_t    device_pid;
     bool        is_per_led_keyboard;
+    bool        is_omni_receiver;
 
 private:
+    bool        WriteCommand(const unsigned char* usb_buf, int omni_timeout_ms = ASUS_OMNI_WRITE_TIMEOUT_MS);
+    void        LogOmniResult(int result, const unsigned char* report, const unsigned char* reply);
+    bool        QueryCommand(const unsigned char* usb_buf, unsigned char* usb_buf_out);
+
     hid_device*     dev;
     std::string     location;
     std::string     name;
     unsigned short  rev_version;
+
+    /*-----------------------------------------------------*\
+    | ROG Omni Receiver link state                          |
+    \*-----------------------------------------------------*/
+    bool            omni_paced          = false;
+    bool            omni_mode_written   = false;
+    int             omni_timeout_score  = 0;
+
+    /*-----------------------------------------------------*\
+    | Log state, [1] for Direct and [0] for other commands: |
+    | the failure logged last, OK after a recovery          |
+    \*-----------------------------------------------------*/
+    int             omni_logged[2]      = { ASUS_OMNI_RESULT_OK, ASUS_OMNI_RESULT_OK };
+    std::chrono::steady_clock::time_point omni_log_times[2][ASUS_OMNI_RESULT_COUNT];
 };
 

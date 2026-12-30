@@ -35,7 +35,8 @@ PASS_COUNT=0
 FAIL_COUNT=0
 RAN_TESTS=""
 # Space-separated basenames of tests/*.cpp intentionally left out (add a one-line reason per entry).
-EXCLUDED_TESTS=""
+# SMBusExitGateTest.cpp: Windows only, build line in the file.
+EXCLUDED_TESTS="SMBusExitGateTest.cpp"
 
 # Collect all headless build object files except the one holding main().
 HEADLESS_OBJS=""
@@ -185,6 +186,79 @@ run_test NetworkServerAuthTest \
     "$CXX" -std=c++17 -pthread $INCPATH \
     "$REPO_ROOT/tests/NetworkServerAuthTest.cpp" \
     $HEADLESS_OBJS $LIBS
+
+# 13. AsusAuraKeyboardOmniTest (headless build objects minus main, hid_* stubbed in the test)
+# shellcheck disable=SC2086
+run_test AsusAuraKeyboardOmniTest \
+    "$CXX" -std=c++17 -pthread $INCPATH \
+    "$REPO_ROOT/tests/AsusAuraKeyboardOmniTest.cpp" \
+    $HEADLESS_OBJS $LIBS
+
+# 14. CorsairPeripheralV2HandBackTest (headless build objects minus main, hid_* stubbed in the test)
+# shellcheck disable=SC2086
+run_test CorsairPeripheralV2HandBackTest \
+    "$CXX" -std=c++17 -pthread $INCPATH \
+    "$REPO_ROOT/tests/CorsairPeripheralV2HandBackTest.cpp" \
+    $HEADLESS_OBJS $LIBS
+
+# 15. IroncladV3KeyboardTest (standalone with fake hidapi and log manager)
+# shellcheck disable=SC2086
+run_test IroncladV3KeyboardTest \
+    "$CXX" -std=c++17 -pthread \
+    -I "$REPO_ROOT/tests" \
+    -I "$REPO_ROOT/Controllers/EVisionKeyboardController/IroncladV3KeyboardController" \
+    $INCPATH \
+    "$REPO_ROOT/tests/IroncladV3KeyboardTest.cpp" \
+    "$REPO_ROOT/Controllers/EVisionKeyboardController/IroncladV3KeyboardController/IroncladV3KeyboardController.cpp" \
+    "$REPO_ROOT/Controllers/EVisionKeyboardController/IroncladV3KeyboardController/IroncladV3KeyboardControllerDetect.cpp" \
+    "$REPO_ROOT/Controllers/EVisionKeyboardController/IroncladV3KeyboardController/RGBController_IroncladV3Keyboard.cpp" \
+    "$REPO_ROOT/RGBController/RGBController.cpp" \
+    "$REPO_ROOT/RGBController/RGBControllerKeyNames.cpp" \
+    "$REPO_ROOT/StringUtils.cpp"
+
+# 16. SysfsEepromPage0Test (standalone, Linux only: SPD page 0 after a sysfs EEPROM read)
+run_test SysfsEepromPage0Test \
+    "$CXX" -std=c++17 -Wall -Wextra \
+    -I "$REPO_ROOT/SPDAccessor" \
+    "$REPO_ROOT/tests/SysfsEepromPage0Test.cpp"
+
+# 17. ColorfulMBoardStreamTest (standalone with fake hidapi, detection manager and log manager)
+# shellcheck disable=SC2086
+run_test ColorfulMBoardStreamTest \
+    "$CXX" -std=c++17 -pthread $INCPATH \
+    "$REPO_ROOT/tests/ColorfulMBoardStreamTest.cpp" \
+    "$REPO_ROOT/Controllers/ColorfulMBoardController/ColorfulMBoardControllerDetect.cpp" \
+    "$REPO_ROOT/Controllers/ColorfulMBoardController/ColorfulMBoardOwner.cpp" \
+    "$REPO_ROOT/Controllers/ColorfulMBoardController/ColorfulMBoardStreamController.cpp" \
+    "$REPO_ROOT/Controllers/ColorfulMBoardController/RGBController_ColorfulMBoardStream.cpp" \
+    "$REPO_ROOT/Controllers/HIDLampArrayController/HIDLampArrayController.cpp" \
+    "$REPO_ROOT/Controllers/HIDLampArrayController/HIDLampArrayControllerDetect.cpp" \
+    "$REPO_ROOT/Controllers/HIDLampArrayController/RGBController_HIDLampArray.cpp" \
+    "$REPO_ROOT/RGBController/RGBController.cpp" \
+    "$REPO_ROOT/RGBController/RGBControllerKeyNames.cpp" \
+    "$REPO_ROOT/StringUtils.cpp"
+
+# 18. SPDPageResetTest (standalone with fake SMBus)
+SPD_LINUX_SRCS=""
+if [ "$(uname)" = "Linux" ]; then
+    SPD_LINUX_SRCS="$REPO_ROOT/SPDAccessor/EE1004Accessor_Linux.cpp $REPO_ROOT/SPDAccessor/SPD5118Accessor_Linux.cpp"
+fi
+# shellcheck disable=SC2086
+run_test SPDPageResetTest \
+    "$CXX" -std=c++17 -pthread -DSPD_MUTEX_STANDALONE_TEST \
+    -I "$REPO_ROOT" \
+    -I "$REPO_ROOT/SPDAccessor" \
+    -I "$REPO_ROOT/i2c_smbus" \
+    -I "$REPO_ROOT/RGBController" \
+    -I "$REPO_ROOT/dependencies/json" \
+    "$REPO_ROOT/tests/SPDPageResetTest.cpp" \
+    "$REPO_ROOT/SPDAccessor/SPDAccessor.cpp" \
+    "$REPO_ROOT/SPDAccessor/DDR5DirectAccessor.cpp" \
+    "$REPO_ROOT/SPDAccessor/DDR4DirectAccessor.cpp" \
+    "$REPO_ROOT/SPDAccessor/SPDDetector.cpp" \
+    "$REPO_ROOT/SPDAccessor/SPDWrapper.cpp" \
+    "$REPO_ROOT/i2c_smbus/i2c_smbus.cpp" \
+    $SPD_LINUX_SRCS
 
 # Ensure every tests/*.cpp file is either run above or explicitly listed in EXCLUDED_TESTS.
 for test_src in "$REPO_ROOT"/tests/*.cpp; do
