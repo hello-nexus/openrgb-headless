@@ -5326,5 +5326,20 @@
     "evidence": [
       "confirmed"
     ]
+  },
+  {
+    "device": "Colorful iGame X870 Senna V14 (Colorful MBoard ARGB headers)",
+    "detector": "Colorful ARGB",
+    "kind": "hid",
+    "vid": 12108,
+    "pid": 4115,
+    "interface": 1,
+    "usage_page": 65281,
+    "usage": 1,
+    "bus": -1,
+    "controller": "ColorfulMBoardController",
+    "evidence": [
+      "confirmed"
+    ]
   }
 ]
