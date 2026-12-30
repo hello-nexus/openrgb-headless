@@ -42,11 +42,34 @@ static int Child(const std::string& path, const std::string& name, bool gated)
         SMBusInstallExitHooks();
     }
 
+    auto lock = [=]
+    {
+        return(gated ? SMBusMutexLock(mutex) : (WaitForSingleObject(mutex, INFINITE) == WAIT_OBJECT_0));
+    };
+
+    auto unlock = [=]
+    {
+        if(gated)
+        {
+            SMBusMutexUnlock(mutex);
+        }
+        else
+        {
+            ReleaseMutex(mutex);
+        }
+    };
+
     std::thread([=]
     {
-        while(gated ? SMBusMutexLock(mutex) : (WaitForSingleObject(mutex, INFINITE) == WAIT_OBJECT_0))
+        while(lock())
         {
             SetEvent(owned);
+
+            if(path == "ownnest")
+            {
+                lock();
+                Crash();
+            }
 
             if(path == "own")
             {
@@ -55,14 +78,20 @@ static int Child(const std::string& path, const std::string& name, bool gated)
 
             Sleep(stuck ? INFINITE : HOLD_MS);
 
-            if(gated)
+            /*---------------------------------------------*\
+            | Taken again after the exit started, as an SPD |
+            | page restore does inside its outer lock       |
+            \*---------------------------------------------*/
+            if(path == "nested")
             {
-                SMBusMutexUnlock(mutex);
+                if(!lock())
+                {
+                    Sleep(INFINITE);
+                }
+                unlock();
             }
-            else
-            {
-                ReleaseMutex(mutex);
-            }
+
+            unlock();
         }
     }).detach();
 
@@ -79,7 +108,7 @@ static int Child(const std::string& path, const std::string& name, bool gated)
     {
         std::thread(Crash).join();
     }
-    if(path == "own")
+    if(path == "own" || path == "ownnest")
     {
         Sleep(INFINITE);
     }
@@ -117,8 +146,10 @@ static int Child(const std::string& path, const std::string& name, bool gated)
 | Runs one child. True when it ended as expected: mutex     |
 | free after a gated exit, abandoned otherwise, and a stuck |
 | transfer keeps a gated child alive until it is killed.    |
-| "own" crashes the owning thread itself; in "wait" the     |
-| child's thread is still waiting for this process.         |
+| "own" crashes the owning thread itself, "ownnest" while   |
+| it holds the mutex twice, and "nested" takes it again     |
+| after the exit started; in "wait" the child's thread is   |
+| still waiting for this process.                           |
 \*---------------------------------------------------------*/
 static bool Run(const char* self, const char* path, bool gated)
 {
@@ -176,7 +207,7 @@ int main(int argc, char* argv[])
 
     int failures = 0;
 
-    for(const char* path : { "_Exit", "return", "exit", "abort", "throw", "crash", "own", "break", "wait", "stuck" })
+    for(const char* path : { "_Exit", "return", "exit", "abort", "throw", "crash", "own", "ownnest", "nested", "break", "wait", "stuck" })
     {
         failures += !Run(self, path, false);
         failures += !Run(self, path, true);
