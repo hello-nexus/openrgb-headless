@@ -16,9 +16,12 @@
 
 /*---------------------------------------------------------*\
 | Takes the mutex. False means it was not taken, which is   |
-| always the case once the process is exiting.              |
+| always the case once the process is exiting. A thread     |
+| that owns it takes it again at once, even while exiting,  |
+| so a multi-transfer sequence such as an SPD page restore  |
+| can finish; every caller names the same mutex.            |
 \*---------------------------------------------------------*/
-bool SMBusMutexLock(HANDLE mutex);
+bool SMBusMutexLock(HANDLE mutex, DWORD timeout_ms = INFINITE);
 void SMBusMutexUnlock(HANDLE mutex);
 
 /*---------------------------------------------------------*\
