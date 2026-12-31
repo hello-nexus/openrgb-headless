@@ -357,6 +357,58 @@ static void TestBoundedTimingLogsAndUnsupportedHeaderOmission()
     CHECK(CountWarningsContaining("[MSI761] timing:") == 7);
 }
 
+/*---------------------------------------------------------*\
+| The slow-write budget follows the reports one Update()    |
+| sent, with one report's worth as the floor                |
+\*---------------------------------------------------------*/
+static void TestSlowUpdateBudgetFollowsReportsSent()
+{
+    hid_device_ dev;
+    dev.setup_readback = MakeMs7E56Readback();
+    captured_logs.clear();
+
+    MSIMotherboard761Controller ctrl(&dev, "/dev/mock", "MSI PRO B850-VC EVO WIFI6E (MS-7E56)");
+    ctrl.SetClockForTesting(&FakeClock);
+
+    CHECK(ctrl.GetSlowUpdateBudgetMs() == 150);
+
+    /* All three headers */
+    dev.sent_reports.clear();
+    CHECK(ctrl.Update(false));
+    CHECK(dev.sent_reports.size() == 3);
+    CHECK(ctrl.GetSlowUpdateBudgetMs() == 450);
+
+    /* One changed header */
+    dev.sent_reports.clear();
+    ctrl.SetLedColor(MSI_ZONE_JARGB_3, 0, 0x01, 0x02, 0x03);
+    CHECK(ctrl.Update(false));
+    CHECK(dev.sent_reports.size() == 1);
+    CHECK(ctrl.GetSlowUpdateBudgetMs() == 150);
+
+    /* Nothing to send still keeps a one-report floor */
+    dev.sent_reports.clear();
+    CHECK(ctrl.Update(false));
+    CHECK(dev.sent_reports.empty());
+    CHECK(ctrl.GetSlowUpdateBudgetMs() == 150);
+
+    /* A failed write took its time too, so it counts */
+    dev.fail_writes = true;
+    ctrl.SetLedColor(MSI_ZONE_JARGB_1, 0, 0x04, 0x05, 0x06);
+    ctrl.SetLedColor(MSI_ZONE_JARGB_2, 0, 0x04, 0x05, 0x06);
+    CHECK(!ctrl.Update(false));
+    CHECK(ctrl.GetSlowUpdateBudgetMs() == 300);
+    dev.fail_writes = false;
+
+    /* A board with JAF writes four headers */
+    hid_device_ dev4;
+    MSIMotherboard761Controller ctrl4(&dev4, "/dev/mock", "MSI MAG X870 TOMAHAWK WIFI (MS-7E51)");
+    ctrl4.SetClockForTesting(&FakeClock);
+    dev4.sent_reports.clear();
+    CHECK(ctrl4.Update(false));
+    CHECK(dev4.sent_reports.size() == 4);
+    CHECK(ctrl4.GetSlowUpdateBudgetMs() == 600);
+}
+
 static uint64_t HashReports(const std::vector<std::vector<unsigned char>>& reports, size_t& total_bytes)
 {
     uint64_t h = 14695981039346656037ULL;
@@ -585,6 +637,7 @@ int main()
     TestMs7E56NoJaf("MSI B850 GAMING PLUS WIFI (MS-7E56)");
     TestMs7E56NoJaf("MSI PRO B850-VC EVO WIFI6E (MS-7E56)");
     TestBoundedTimingLogsAndUnsupportedHeaderOmission();
+    TestSlowUpdateBudgetFollowsReportsSent();
     TestAllNonMs7E56BoardsMatchOriginHeadlessGolden();
     TestAllNonMs7E56BoardsKeepJafAndUnsizedKeepalive();
 

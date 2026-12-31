@@ -147,6 +147,13 @@ run_test GracefulExitDrainTest \
     "$REPO_ROOT/tests/GracefulExitDrainTest.cpp" \
     $HEADLESS_OBJS $LIBS
 
+# 7b. SlowDeviceUpdateLogTest (headless build objects minus main)
+# shellcheck disable=SC2086
+run_test SlowDeviceUpdateLogTest \
+    "$CXX" -std=c++17 -pthread $INCPATH \
+    "$REPO_ROOT/tests/SlowDeviceUpdateLogTest.cpp" \
+    $HEADLESS_OBJS $LIBS
+
 # 8. PalitGPUv2DirectTest (headless build objects minus main)
 # shellcheck disable=SC2086
 run_test PalitGPUv2DirectTest \

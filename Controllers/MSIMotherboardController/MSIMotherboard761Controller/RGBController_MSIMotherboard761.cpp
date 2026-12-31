@@ -338,6 +338,11 @@ void RGBController_MSIMotherboard761::DeviceSaveMode()
     controller->Update(true);
 }
 
+unsigned int RGBController_MSIMotherboard761::GetSlowUpdateThresholdMs()
+{
+    return(controller->GetSlowUpdateBudgetMs());
+}
+
 void RGBController_MSIMotherboard761::SetupModes()
 {
     if(controller->GetSupportedDirectMode() != MSIMotherboard761Controller::DIRECT_MODE_DISABLED)

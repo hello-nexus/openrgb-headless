@@ -37,6 +37,13 @@ static const unsigned int kInitialTimingWindows = 3;
 static const unsigned int kMaxAnomalyBackoff    = 64;
 static const double kAnomalyUpdateMs            = 500.0;
 
+/*---------------------------------------------------------*\
+| The board takes about 93 ms to accept each report, so an  |
+| update writing three headers takes about 280 ms. A report |
+| is slow for this controller past this budget.             |
+\*---------------------------------------------------------*/
+static const unsigned int kSlowReportMs         = 150;
+
 static std::chrono::steady_clock::time_point DefaultSteadyClock()
 {
     return(std::chrono::steady_clock::now());
@@ -443,6 +450,8 @@ MSIMotherboard761Controller::MSIMotherboard761Controller(hid_device* handle, con
     timing_anomaly_stride                           = 1;
     timing_anomaly_skipped                          = 0;
     timing_window_start                             = Now();
+    update_reports                                  = 0;
+    slow_update_budget_ms                           = kSlowReportMs;
 
     const mystic_light_761_config * board_config    = nullptr;
     for(std::size_t i = 0; i < NUM_CONFS; i++)
@@ -729,6 +738,8 @@ bool MSIMotherboard761Controller::Update
         timing_window_start = now;
     }
 
+    update_reports = 0;
+
     SendConfiguration();
     SendBoardRows(now);
 
@@ -777,6 +788,7 @@ bool MSIMotherboard761Controller::Update
         std::chrono::steady_clock::time_point send_start = Now();
         int res = hid_send_feature_report(dev, GET_CHAR_PTR_REF(packet->packet), sizeof(FeaturePacket_PerLED_761));
         timing_header[i].Add(ElapsedMs(send_start, Now()));
+        update_reports++;
 
         if(is_keepalive)
         {
@@ -797,9 +809,15 @@ bool MSIMotherboard761Controller::Update
     }
 
     timing_update.Add(ElapsedMs(now, Now()));
+    slow_update_budget_ms = ((update_reports > 0) ? update_reports : 1) * kSlowReportMs;
     LogWriteTiming();
 
     return flag;
+}
+
+unsigned int MSIMotherboard761Controller::GetSlowUpdateBudgetMs()
+{
+    return(slow_update_budget_ms.load());
 }
 
 /*---------------------------------------------------------*\
@@ -1153,6 +1171,8 @@ void MSIMotherboard761Controller::SendConfiguration()
     /*-----------------------------------------------------*\
     | Stays dirty on failure so the next update tries again |
     \*-----------------------------------------------------*/
+    update_reports++;
+
     if(hid_send_feature_report(dev, setup_data, SETUP_ARRAY_SIZE) < 0)
     {
         LOG_ERROR("[%s]: failed to send configuration", name.c_str());
@@ -1286,6 +1306,8 @@ void MSIMotherboard761Controller::SendBoardRows
     /*-----------------------------------------------------*\
     | Stays dirty on failure so a later update tries again  |
     \*-----------------------------------------------------*/
+    update_reports++;
+
     if(hid_send_feature_report(dev, setup_data, SETUP_ARRAY_SIZE) < 0)
     {
         LOG_ERROR("[%s]: failed to send board rows", name.c_str());

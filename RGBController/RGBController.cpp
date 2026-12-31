@@ -22,9 +22,11 @@
 #define DEVICE_UPDATE_WAIT_TIMEOUT_MS   60000
 
 /*---------------------------------------------------------*\
-| A device thread write slower than this is logged, at most |
-| once per interval per controller. It tells a device that  |
-| is slow itself apart from one whose frames arrive late    |
+| A device thread write slower than this (or the            |
+| controller's own GetSlowUpdateThresholdMs()) is logged,   |
+| at most once per interval per controller. It tells a      |
+| device that is slow itself apart from one whose frames    |
+| arrive late                                               |
 \*---------------------------------------------------------*/
 #define SLOW_DEVICE_UPDATE_MS           250
 #define SLOW_DEVICE_UPDATE_LOG_INTERVAL std::chrono::seconds(10)
@@ -2093,7 +2095,7 @@ void RGBController::LogSlowDeviceUpdate(const char* call, std::chrono::steady_cl
 
     last_update_ms = (unsigned int)elapsed_ms;
 
-    if(elapsed_ms <= SLOW_DEVICE_UPDATE_MS)
+    if(elapsed_ms <= (long long)GetSlowUpdateThresholdMs())
     {
         return;
     }
@@ -2679,6 +2681,11 @@ void RGBController::DeviceUpdateDeviceSpecificZoneConfiguration(int /*zone*/)
     /*-----------------------------------------------------*\
     | If not implemented by controller, does nothing        |
     \*-----------------------------------------------------*/
+}
+
+unsigned int RGBController::GetSlowUpdateThresholdMs()
+{
+    return(SLOW_DEVICE_UPDATE_MS);
 }
 
 /*---------------------------------------------------------*\
