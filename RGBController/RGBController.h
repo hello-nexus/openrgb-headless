@@ -340,6 +340,13 @@ protected:
     virtual void            DeviceUpdateDeviceSpecificConfiguration();
     virtual void            DeviceUpdateDeviceSpecificZoneConfiguration(int zone);
 
+    /*-----------------------------------------------------*\
+    | How long the last device write may take before it is  |
+    | logged as slow. Read on the device thread after the   |
+    | write; a controller slow by design overrides it.      |
+    \*-----------------------------------------------------*/
+    virtual unsigned int    GetSlowUpdateThresholdMs();
+
 private:
     /*-----------------------------------------------------*\
     | Device thread variables                               |

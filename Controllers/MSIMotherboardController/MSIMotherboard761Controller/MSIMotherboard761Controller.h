@@ -15,6 +15,7 @@
 
 #pragma once
 
+#include <atomic>
 #include <chrono>
 #include <cstring>
 #include <hidapi.h>
@@ -148,6 +149,12 @@ public:
 
     bool        IsDirectModeActive();
 
+    /*-----------------------------------------------------*\
+    | Time the last Update() may take before it is slow for |
+    | this controller: a budget per report it sent          |
+    \*-----------------------------------------------------*/
+    unsigned int    GetSlowUpdateBudgetMs();
+
     size_t      GetMaxDirectLeds
                     (
                     MSI_ZONE zone
@@ -216,6 +223,8 @@ private:
     unsigned int                                            timing_anomaly_stride;
     unsigned int                                            timing_anomaly_skipped;
     std::chrono::steady_clock::time_point                   timing_window_start;
+    unsigned int                                            update_reports;
+    std::atomic<unsigned int>                               slow_update_budget_ms;
 
     std::chrono::steady_clock::time_point Now() const;
     void            LogWriteTiming();

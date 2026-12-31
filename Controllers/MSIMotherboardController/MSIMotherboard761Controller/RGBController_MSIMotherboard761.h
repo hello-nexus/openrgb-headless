@@ -31,6 +31,8 @@ public:
     void        DeviceUpdateMode();
     void        DeviceSaveMode();
 
+    unsigned int    GetSlowUpdateThresholdMs();
+
 private:
     void        SetupModes();
     void        UpdateLed

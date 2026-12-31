@@ -352,6 +352,15 @@ HRESULT i2c_smbus_pawnio::start_pawnio(std::string filename, PHANDLE phandle)
         {
             LOG_INFO("PawnIO module initialization aborted (unsupported)");
         }
+        /*-------------------------------------------------*\
+        | A module that reads the PCI config space of a     |
+        | chip this PC does not have gets STATUS_NOT_FOUND  |
+        | (Intel Skylake IMC on an AMD board): a probe miss |
+        \*-------------------------------------------------*/
+        else if (status == HRESULT_FROM_WIN32(ERROR_NOT_FOUND))
+        {
+            LOG_INFO("PawnIO module %s initialization aborted (not found)", filename.c_str());
+        }
         else
         {
             LOG_ERROR("PawnIO module initialization aborted (code=%ld)", status);
