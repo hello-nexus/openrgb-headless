@@ -793,13 +793,7 @@ void MSIMotherboard761Controller::SetMode
         return;
     }
 
-    unsigned char leds = 0x1E;
-    if((idx < 4) && led_count_configured_[idx] && (configured_led_count_[idx] > 0))
-    {
-        leds = configured_led_count_[idx];
-    }
-
-    if(encode_hw_row(&setup_data[ARRAY_ROW_RAW(idx, 1)], mode, speed, brightness, rainbow_color, direction, colors, false, leds))
+    if(encode_hw_row(&setup_data[ARRAY_ROW_RAW(idx, 1)], mode, speed, brightness, rainbow_color, direction, colors, false, GetHardwareLedCount(idx)))
     {
         setup_dirty = true;
     }
@@ -820,8 +814,8 @@ void MSIMotherboard761Controller::SetBoardMode
         return;
     }
 
-    /* Unbacked rows match Direct for this board and readback; backed rows and select-all carry the hardware effect. */
-    ApplyDirectModeRows();
+    /* Unbacked rows match Direct, except readback Direct rows stay off; backed rows and select-all carry the hardware effect. */
+    ApplyDirectModeRows(true);
 
     for(int r = 0; r < 17; r++)
     {
@@ -831,7 +825,7 @@ void MSIMotherboard761Controller::SetBoardMode
         }
         else if(IsRowBackedForHardwareMode(r))
         {
-            encode_hw_row(&setup_data[ARRAY_ROW_RAW(r, 1)], mode, speed, brightness, rainbow_color, direction, colors, true, 0x1E);
+            encode_hw_row(&setup_data[ARRAY_ROW_RAW(r, 1)], mode, speed, brightness, rainbow_color, direction, colors, true, GetHardwareLedCount(r));
         }
     }
 
@@ -1330,6 +1324,25 @@ int MSIMotherboard761Controller::GetEffectiveRowIndex
     return idx;
 }
 
+unsigned char MSIMotherboard761Controller::GetHardwareLedCount
+    (
+    int row
+    ) const
+{
+    if((row >= 0) && (row < 4) && led_count_configured_[row] && (configured_led_count_[row] > 0))
+    {
+        return configured_led_count_[row];
+    }
+
+    /* Without a resize the row keeps the count the board reported before init */
+    if((row >= 0) && (row < 17) && (pre_init_setup_.size() == SETUP_ARRAY_SIZE) && (pre_init_setup_[ARRAY_ROW_RAW(row, 16)] > 0))
+    {
+        return pre_init_setup_[ARRAY_ROW_RAW(row, 16)];
+    }
+
+    return 0x1E;
+}
+
 MSI_761_MODE MSIMotherboard761Controller::GetMode()
 {
     if(!setup_data || !supported_zones || supported_zones->empty())
@@ -1615,7 +1628,10 @@ void MSIMotherboard761Controller::SendBoardRows
     last_board_sent = now;
 }
 
-void MSIMotherboard761Controller::ApplyDirectModeRows()
+void MSIMotherboard761Controller::ApplyDirectModeRows
+    (
+    bool for_hardware_mode
+    )
 {
     if(!setup_data || !supported_zones)
     {
@@ -1684,6 +1700,12 @@ void MSIMotherboard761Controller::ApplyDirectModeRows()
                 continue;
             }
 
+            /* CommitSetup(true) refuses any Direct row, so a hardware-mode write leaves this row off */
+            if(for_hardware_mode && (mode == MSI_761_MODE_DIRECT))
+            {
+                continue;
+            }
+
             memcpy(&setup_data[ARRAY_ROW_RAW(i, 1)], &pre_init_setup_[ARRAY_ROW_RAW(i, 1)], 16);
 
             if((pre_init_setup_[ARRAY_ROW_RAW(i, 15)] & 0x80) != 0)
@@ -1727,7 +1749,7 @@ void MSIMotherboard761Controller::SetDirectMode
 
         if(needs_direct_rows)
         {
-            ApplyDirectModeRows();
+            ApplyDirectModeRows(false);
             setup_data[SETUP_ARRAY_SIZE - 1] = 0x00;
             setup_dirty = true;
             SendConfiguration();

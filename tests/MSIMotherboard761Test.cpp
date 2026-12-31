@@ -444,7 +444,7 @@ static void TestHardwareModeRowEncoding()
     MSIMotherboard761Controller ctrl(&dev, "/dev/mock", "MSI PRO B850-VC EVO WIFI6E (MS-7E56)");
     CHECK(dev.sent_reports.empty());
 
-    /* Off mode: exposed rows independent, backed JRGB1 and select-all carry effect, unbacked match Direct */
+    /* Off mode: exposed rows independent, backed JRGB1 and select-all carry effect, unbacked match Direct; LED counts from readback */
     ctrl.SetBoardMode(MSI_761_MODE_OFF, 1, 5, false, false, {});
     CHECK(ctrl.CommitSetup(false));
     CHECK(dev.sent_reports.size() == 1);
@@ -459,7 +459,7 @@ static void TestHardwareModeRowEncoding()
             CHECK(r[row * 16 + 14] == 0x00);
             CHECK(r[row * 16 + 15] == 0x35);
             CHECK((r[row * 16 + 15] & 0x80) == 0);
-            CHECK(r[row * 16 + 16] == 0x1E);
+            CHECK(r[row * 16 + 16] == 0x3C);
         }
         /* Unsupported JAF row stays zeroed; unbacked rows stay off; backed JRGB1 and select-all carry Off */
         for(int col = 1; col <= 16; col++)
@@ -477,7 +477,7 @@ static void TestHardwareModeRowEncoding()
         CHECK(r[9 * 16 + 1] == 0x00);
         CHECK(r[9 * 16 + 14] == 0x00);
         CHECK(r[9 * 16 + 15] == 0xB5);
-        CHECK(r[9 * 16 + 16] == 0x1E);
+        CHECK(r[9 * 16 + 16] == 0x3C);
         for(int row = 10; row < 17; row++)
         {
             for(int col = 1; col <= 15; col++)
@@ -492,7 +492,7 @@ static void TestHardwareModeRowEncoding()
         CHECK(r[17 * 16 + 16] == 0xFF);
     }
 
-    /* Wave: rainbow preset, speed, brightness, and configured LED count override */
+    /* Wave: rainbow preset, speed, brightness; a resized row takes its count, the rest keep the readback count */
     ctrl.SetZoneLEDCount(MSI_ZONE_JARGB_1, 45);
     ctrl.SetBoardMode(MSI_761_MODE_WAVE, 0, 5, true, false, {});
     CHECK(ctrl.CommitSetup(false));
@@ -507,8 +507,8 @@ static void TestHardwareModeRowEncoding()
         CHECK(r[0 * 16 + 14] == 0x03);
         CHECK(r[0 * 16 + 15] == 0x14);
         CHECK(r[0 * 16 + 16] == 45);
-        CHECK(r[1 * 16 + 16] == 0x1E);
-        CHECK(r[2 * 16 + 16] == 0x1E);
+        CHECK(r[1 * 16 + 16] == 0x3C);
+        CHECK(r[2 * 16 + 16] == 0x3C);
         for(int col = 1; col <= 16; col++)
         {
             CHECK(r[3 * 16 + col] == 0x00);
@@ -710,7 +710,7 @@ static void TestNonClobberingInitAndSilentDestructor()
             for(int row = 0; row < 3; row++)
             {
                 CHECK(r[row * 16 + 1] == MSI_761_MODE_FLAME);
-                CHECK(r[row * 16 + 16] == 0x1E);
+                CHECK(r[row * 16 + 16] == 0x78);
             }
             for(int col = 1; col <= 16; col++)
             {
@@ -1486,6 +1486,122 @@ static void TestAllBoardsHardwareModeAndSaveMatchDirectOnUnbackedRows()
     }
 }
 
+static void TestHardwareModeKeepsReadbackLedCount()
+{
+    hid_device_ dev;
+    dev.setup_readback = MakeOnboardOffLinkedWaveReadback();
+    dev.setup_readback[0 * 16 + 16] = 0x64;
+    dev.setup_readback[1 * 16 + 16] = 0x64;
+    dev.setup_readback[2 * 16 + 16] = 0x64;
+    dev.setup_readback[3 * 16 + 16] = 0x00;
+    dev.setup_readback[9 * 16 + 1]  = MSI_761_MODE_WAVE;
+    dev.setup_readback[9 * 16 + 16] = 0x0C;
+
+    MSIMotherboard761Controller ctrl(&dev, "/dev/mock", "MSI MAG X870 TOMAHAWK WIFI (MS-7E51)");
+    ctrl.SetZoneLEDCount(MSI_ZONE_JARGB_2, 45);
+
+    /* Unresized rows keep the readback count, a resized row takes its count, a zero readback count falls back to 30 */
+    ctrl.SetBoardMode(MSI_761_MODE_STEADY, 1, 5, false, false, { { 0x12, 0x34, 0x56 } });
+    CHECK(ctrl.CommitSetup(false));
+    CHECK(dev.sent_reports.size() == 1);
+    {
+        const auto& r = dev.sent_reports.back();
+        CHECK(r[0 * 16 + 1] == MSI_761_MODE_STEADY);
+        CHECK(r[0 * 16 + 16] == 0x64);
+        CHECK(r[1 * 16 + 16] == 45);
+        CHECK(r[2 * 16 + 16] == 0x64);
+        CHECK(r[3 * 16 + 1] == MSI_761_MODE_STEADY);
+        CHECK(r[3 * 16 + 16] == 0x1E);
+        CHECK(r[9 * 16 + 1] == MSI_761_MODE_STEADY);
+        CHECK(r[9 * 16 + 16] == 0x0C);
+        CHECK(r[17 * 16 + 16] == 0xFF);
+    }
+
+    /* Direct keeps its own counts */
+    dev.sent_reports.clear();
+    ctrl.SetDirectMode(true);
+    CHECK(dev.sent_reports.size() == 1);
+    {
+        const auto& r = dev.sent_reports[0];
+        CHECK(r[0 * 16 + 1] == MSI_761_MODE_DIRECT);
+        CHECK(r[0 * 16 + 16] == 0x78);
+        CHECK(r[1 * 16 + 16] == 45);
+        CHECK(r[2 * 16 + 16] == 0x78);
+        CHECK(r[3 * 16 + 16] == 0x78);
+    }
+}
+
+static void TestHardwareModeNeverCarriesReadbackDirectRows()
+{
+    /* Headers in Wave, every other row left in Direct by another writer, JPIPE2 in Steady */
+    std::vector<unsigned char> readback(290, 0x00);
+    readback[0] = 0x50;
+    for(int r = 0; r < 18; r++)
+    {
+        readback[r * 16 + 1]  = (r < 4) ? MSI_761_MODE_WAVE : MSI_761_MODE_DIRECT;
+        readback[r * 16 + 2]  = 0xFF;
+        readback[r * 16 + 14] = 0x03;
+        readback[r * 16 + 15] = (r < 4) ? 0x15 : 0x95;
+        readback[r * 16 + 16] = 0x1E;
+    }
+    readback[5 * 16 + 1]  = MSI_761_MODE_STEADY;
+    readback[5 * 16 + 14] = 0x00;
+    readback[5 * 16 + 15] = 0x35;
+
+    hid_device_ dev;
+    dev.setup_readback = readback;
+    MSIMotherboard761Controller ctrl(&dev, "/dev/mock", "MSI MAG X870 TOMAHAWK WIFI (MS-7E51)");
+    CHECK(!ctrl.IsDirectModeActive());
+
+    /* Direct writes still carry the readback's Direct rows */
+    ctrl.SetDirectMode(true);
+    CHECK(dev.sent_reports.size() == 1);
+    {
+        const auto& r = dev.sent_reports[0];
+        for(int row = 4; row < 17; row++)
+        {
+            if(row == 5)
+            {
+                CHECK(r[row * 16 + 1] == MSI_761_MODE_STEADY);
+            }
+            else
+            {
+                CHECK(memcmp(&r[row * 16 + 1], &readback[row * 16 + 1], 16) == 0);
+            }
+        }
+    }
+
+    /* A hardware write leaves those rows off, keeps the Steady row, and the flash save goes through */
+    ctrl.SetDirectMode(false);
+    dev.sent_reports.clear();
+    ctrl.SetBoardMode(MSI_761_MODE_FLAME, 2, 4, false, false, { { 0xFF, 0x00, 0x00 }, { 0xFF, 0x64, 0x00 } });
+    CHECK(ctrl.CommitSetup(false));
+    CHECK(ctrl.CommitSetup(true));
+    CHECK(dev.sent_reports.size() == 2);
+    for(std::size_t pass = 0; pass < dev.sent_reports.size(); pass++)
+    {
+        const auto& r = dev.sent_reports[pass];
+        CHECK(r[289] == ((pass == 1) ? 0x01 : 0x00));
+        for(int row = 0; row < 18; row++)
+        {
+            CHECK(r[row * 16 + 1] != MSI_761_MODE_DIRECT);
+        }
+        CHECK(memcmp(&r[5 * 16 + 1], &readback[5 * 16 + 1], 16) == 0);
+        CHECK(r[9 * 16 + 1] == MSI_761_MODE_FLAME);
+        for(int row = 4; row < 17; row++)
+        {
+            if((row == 5) || (row == 9))
+            {
+                continue;
+            }
+            for(int col = 1; col <= 15; col++)
+            {
+                CHECK(r[row * 16 + col] == 0x00);
+            }
+        }
+    }
+}
+
 int main()
 {
     TestMs7E56NoJaf("MSI PRO B850-P WIFI (MS-7E56)");
@@ -1501,6 +1617,8 @@ int main()
     TestAllNonMs7E56BoardsMatchOriginHeadlessGolden();
     TestAllNonMs7E56BoardsKeepJafAndUnsizedKeepalive();
     TestAllBoardsHardwareModeAndSaveMatchDirectOnUnbackedRows();
+    TestHardwareModeKeepsReadbackLedCount();
+    TestHardwareModeNeverCarriesReadbackDirectRows();
 
     if(failures == 0)
     {

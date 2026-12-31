@@ -285,5 +285,6 @@ private:
     bool            IsZoneExposed(MSI_ZONE zone) const;
     bool            IsRowBackedForHardwareMode(int row) const;
     int             GetEffectiveRowIndex(MSI_ZONE zone) const;
-    void            ApplyDirectModeRows();
+    unsigned char   GetHardwareLedCount(int row) const;
+    void            ApplyDirectModeRows(bool for_hardware_mode);
 };

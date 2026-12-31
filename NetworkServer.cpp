@@ -4095,11 +4095,14 @@ NetPacketStatus NetworkServer::ProcessRequest_RGBController_UpdateSaveMode(Netwo
     /*-----------------------------------------------------*\
     | Set mode values and active mode                       |
     \*-----------------------------------------------------*/
+    bool mode_accepted = false;
+
     if((mode_idx >= 0) && ((std::size_t)mode_idx < controller->modes.size()))
     {
         if(RGBController::SetModeValuesFromMode(controller->modes[mode_idx], temp_mode))
         {
             controller->active_mode = mode_idx;
+            mode_accepted           = true;
         }
     }
 
@@ -4119,6 +4122,14 @@ NetPacketStatus NetworkServer::ProcessRequest_RGBController_UpdateSaveMode(Netwo
     \*-----------------------------------------------------*/
     if(save_mode)
     {
+        /*-------------------------------------------------*\
+        | A rejected mode would save the old active mode    |
+        \*-------------------------------------------------*/
+        if(!mode_accepted)
+        {
+            return(NET_PACKET_STATUS_ERROR_INVALID_DATA);
+        }
+
         if(!controller->SaveModeChecked())
         {
             return(NET_PACKET_STATUS_ERROR_GENERIC);
