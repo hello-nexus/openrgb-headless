@@ -24,6 +24,17 @@
 
 inline constexpr const char * BOARD_UNSUPPORTED_ERROR =  "No Config Found For Board";
 
+enum MSI_761_MODE
+{
+    MSI_761_MODE_OFF       = 0x00,
+    MSI_761_MODE_WAVE      = 0x01,
+    MSI_761_MODE_STEADY    = 0x02,
+    MSI_761_MODE_FLAME     = 0x03,
+    MSI_761_MODE_LIGHTNING = 0x06,
+    MSI_761_MODE_METEOR    = 0x08,
+    MSI_761_MODE_DIRECT    = 0x09,
+};
+
 /*---------------------------------------------------------*\
 | Min/avg/max of HID write durations over one log window    |
 \*---------------------------------------------------------*/
@@ -68,23 +79,41 @@ public:
 
     void        SetMode
                     (
-                    MSI_ZONE        zone,
-                    MSI_MODE        mode,
-                    MSI_SPEED       speed,
-                    MSI_BRIGHTNESS  brightness,
-                    bool            rainbow_color
+                    MSI_ZONE                    zone,
+                    MSI_761_MODE                mode,
+                    unsigned char               speed,
+                    unsigned char               brightness,
+                    bool                        rainbow_color,
+                    bool                        direction,
+                    const std::vector<Color>&   colors
                     );
 
-    MSI_MODE    GetMode();
+    void        SetBoardMode
+                    (
+                    MSI_761_MODE                mode,
+                    unsigned char               speed,
+                    unsigned char               brightness,
+                    bool                        rainbow_color,
+                    bool                        direction,
+                    const std::vector<Color>&   colors
+                    );
+
+    bool        CommitSetup
+                    (
+                    bool                        save_to_flash
+                    );
+
+    MSI_761_MODE GetMode();
 
     void        GetMode
                     (
-                    MSI_ZONE        zone,
-                    MSI_MODE        &mode,
-                    MSI_SPEED       &speed,
-                    MSI_BRIGHTNESS  &brightness,
-                    bool            &rainbow_color,
-                    unsigned int    &color
+                    MSI_ZONE                    zone,
+                    MSI_761_MODE&               mode,
+                    unsigned char&              speed,
+                    unsigned char&              brightness,
+                    bool&                       rainbow_color,
+                    bool&                       direction,
+                    std::vector<RGBColor>&      colors
                     );
 
     void        SetZoneColor
@@ -198,7 +227,13 @@ private:
     FeaturePacket_761* data;
     unsigned char*                                          setup_data;
     bool                                                    setup_dirty;
+    bool                                                    direct_mode_active_;
+    std::vector<unsigned char>                              pre_init_setup_;
+    unsigned char                                           configured_led_count_[4];
+    bool                                                    led_count_configured_[4];
     int                                                     numof_pipe1_leds;
+    int                                                     numof_jrgbs_;
+    int                                                     numof_onboard_leds_;
     std::chrono::steady_clock::time_point                   last_sent[5];
     std::vector<MSI_ZONE>                                   board_zones;
     unsigned char                                           board_colors[3][3];
@@ -247,4 +282,8 @@ private:
     void            SelectPerLedProtocol();
     void            MarkAllDirty();
     bool            IsZoneSupported(MSI_ZONE zone) const;
+    bool            IsZoneExposed(MSI_ZONE zone) const;
+    bool            IsRowBackedForHardwareMode(int row) const;
+    int             GetEffectiveRowIndex(MSI_ZONE zone) const;
+    void            ApplyDirectModeRows();
 };

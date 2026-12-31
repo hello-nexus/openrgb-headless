@@ -23,8 +23,8 @@
 #define COLOR_BLACK {0, 0, 0}
 #define IS_JARGB(X) (X == MSI_ZONE_JARGB_1 || X == MSI_ZONE_JARGB_2 || X == MSI_ZONE_JARGB_3)
 #define GET_CHAR_PTR_REF(X) (unsigned char *) &(X)
-#define ARRAY_ROW(X, Y) get_zone_setup_index(X)*16 + Y
-#define ARRAY_ROW_RAW(X, Y) X*16 + Y
+#define ARRAY_ROW(X, Y) (get_zone_setup_index(X) * 16 + (Y))
+#define ARRAY_ROW_RAW(X, Y) ((X) * 16 + (Y))
 #define SETUP_ARRAY_SIZE 290
 
 /*---------------------------------------------------------*\
@@ -320,34 +320,14 @@ unsigned char * initializer_array()
     return arr;
 }
 
-/*---------------------------------------------------------*\
-| The setup report switches areas on and off. Areas this    |
-| driver does not expose (the board's own LEDs among them)  |
-| must keep what the board already has, so read the current |
-| setup back and copy those rows over the zeroed ones. Only |
-| the report id and size are checked for the whole read.    |
-| A row is copied only when its mode byte is a real mode    |
-| (not off) and its byte 14 is in range; a board            |
-| with no software runs a firmware effect there. Boards     |
-| with a JPIPE1 zone are left exactly as before, since      |
-| earlier fixes switch some of their areas off on purpose.  |
-| Rows that follow the select-all row need that row kept    |
-| as well. Returns false when the read is unusable, and     |
-| the rows stay zeroed.                                     |
-\*---------------------------------------------------------*/
-static bool preserve_unexposed_rows
+static bool read_current_setup
     (
-    hid_device *                    dev,
-    unsigned char *                 conf_arr,
-    const std::vector<MSI_ZONE> *   supported_zones,
-    int                             pipe1_leds,
-    const std::string &             name
+    hid_device *            dev,
+    unsigned char *         out_setup,
+    const std::string &     name
     )
 {
-    /*-----------------------------------------------------*\
-    | The buffer must hold the device's largest feature     |
-    | report or the read fails                              |
-    \*-----------------------------------------------------*/
+    /* The buffer must hold the device's largest feature report or the read fails. */
     unsigned char current[1024];
     memset(current, 0, sizeof(current));
     current[0] = initial_setup_array[0];
@@ -356,12 +336,11 @@ static bool preserve_unexposed_rows
 
     if((res < SETUP_ARRAY_SIZE) || (current[0] != initial_setup_array[0]))
     {
-        LOG_WARNING("[%s] setup readback unusable (%i bytes), unexposed areas are switched off", name.c_str(), res);
+        LOG_WARNING("[%s] setup readback unusable (%i bytes)", name.c_str(), res);
         return false;
     }
 
     std::string headers;
-    std::string kept;
     char        hex[16];
 
     for(int i = 0; i < 18; i++)
@@ -370,48 +349,10 @@ static bool preserve_unexposed_rows
         headers.append(hex);
     }
 
-    bool follows_select_all = false;
-
-    if(pipe1_leds == 0)
-    {
-        for(int i = 4; i < 17; i++)
-        {
-            unsigned char mode = current[ARRAY_ROW_RAW(i, 1)];
-
-            if(std::find(supported_zones->begin(), supported_zones->end(), setup_map[i]) != supported_zones->end())
-            {
-                continue;
-            }
-
-            if((mode == 0) || (mode > 0x09) || (current[ARRAY_ROW_RAW(i, 14)] > 3))
-            {
-                continue;
-            }
-
-            memcpy(&conf_arr[ARRAY_ROW_RAW(i, 1)], &current[ARRAY_ROW_RAW(i, 1)], 16);
-
-            snprintf(hex, sizeof(hex), " %i:%02X", i, mode);
-            kept.append(hex);
-
-            if(current[ARRAY_ROW_RAW(i, 15)] & 0x80)
-            {
-                follows_select_all = true;
-            }
-        }
-
-        /*-------------------------------------------------*\
-        | Copied rows that follow select-all take its       |
-        | settings, so keep the board's select-all row too  |
-        \*-------------------------------------------------*/
-        if(follows_select_all && (current[ARRAY_ROW_RAW(17, 1)] >= 1) && (current[ARRAY_ROW_RAW(17, 1)] <= 0x09))
-        {
-            memcpy(&conf_arr[ARRAY_ROW_RAW(17, 1)], &current[ARRAY_ROW_RAW(17, 1)], 16);
-            kept.append(" select-all");
-        }
-    }
+    memcpy(out_setup, current, SETUP_ARRAY_SIZE);
+    out_setup[SETUP_ARRAY_SIZE - 1] = 0x00;
 
     LOG_WARNING("[%s] setup readback %i bytes, row headers:%s", name.c_str(), res, headers.c_str());
-    LOG_WARNING("[%s] kept board setup for unexposed areas, rows (index:mode):%s", name.c_str(), kept.empty() ? " none" : kept.c_str());
     return true;
 }
 
@@ -435,6 +376,16 @@ MSIMotherboard761Controller::MSIMotherboard761Controller(hid_device* handle, con
     dev                                             = handle;
     location                                        = path;
     name                                            = dev_name;
+
+    data                                            = nullptr;
+    setup_data                                      = nullptr;
+    setup_dirty                                     = false;
+    direct_mode_active_                             = false;
+    memset(configured_led_count_, 0, sizeof(configured_led_count_));
+    memset(led_count_configured_, 0, sizeof(led_count_configured_));
+    numof_pipe1_leds                                = 0;
+    numof_jrgbs_                                    = 0;
+    numof_onboard_leds_                             = 0;
 
     board_dirty                                     = false;
     last_board_sent                                 = std::chrono::steady_clock::time_point();
@@ -468,6 +419,8 @@ MSIMotherboard761Controller::MSIMotherboard761Controller(hid_device* handle, con
         board_name          = *(board_config->name);
         supported_zones     = (std::vector<MSI_ZONE>*) board_config->supported_zones;
         numof_pipe1_leds    = board_config->numof_pipe1_leds;
+        numof_jrgbs_        = board_config->numof_JRGBs;
+        numof_onboard_leds_ = board_config->numof_onboard_leds;
 
         /*-------------------------------------------------*\
         | The CARBON has lit areas on rows no header or     |
@@ -554,19 +507,15 @@ MSIMotherboard761Controller::MSIMotherboard761Controller(hid_device* handle, con
             ReadFwVersion();
             ReadSettings();
 
-            /*---------------------------------------------*\
-            | Do not switch off areas this driver does not  |
-            | expose, such as the onboard LEDs              |
-            \*---------------------------------------------*/
-            preserve_unexposed_rows(dev, conf_arr, supported_zones, numof_pipe1_leds, name);
-
-            /*---------------------------------------------*\
-            | Push config so setting colors works           |
-            \*---------------------------------------------*/
-            std::chrono::steady_clock::time_point setup_start = Now();
-            int res = hid_send_feature_report(dev, conf_arr, SETUP_ARRAY_SIZE);
-            double setup_ms = ElapsedMs(setup_start, Now());
-            LOG_INFO("Sending configuration resulted in %i\n", res);
+            /* Keep the board's current setup rows untouched until a mode is selected. */
+            unsigned char readback[SETUP_ARRAY_SIZE];
+            if(read_current_setup(dev, readback, name))
+            {
+                pre_init_setup_.assign(readback, readback + SETUP_ARRAY_SIZE);
+                pre_init_setup_[SETUP_ARRAY_SIZE - 1] = 0x00;
+                memcpy(conf_arr, readback, SETUP_ARRAY_SIZE);
+                conf_arr[SETUP_ARRAY_SIZE - 1] = 0x00;
+            }
 
             std::string zone_list;
             for(std::size_t i = 0; i < supported_zones->size(); i++)
@@ -577,14 +526,6 @@ MSIMotherboard761Controller::MSIMotherboard761Controller(hid_device* handle, con
                 }
                 zone_list.append(msi_zone_label((*supported_zones)[i]));
             }
-
-            LOG_WARNING("[MSI761] init: board=%s zones(%u)=[%s] jpipe1_leds=%d setup_ms=%.1f res=%i",
-                        board_name.c_str(),
-                        (unsigned int)supported_zones->size(),
-                        zone_list.c_str(),
-                        numof_pipe1_leds,
-                        setup_ms,
-                        res);
 
             data                        = new FeaturePacket_761;
 
@@ -616,11 +557,30 @@ MSIMotherboard761Controller::MSIMotherboard761Controller(hid_device* handle, con
             {
                 data->jaf.dirty = false;
             }
+
+            setup_data = conf_arr;
+
+            if(!pre_init_setup_.empty())
+            {
+                for(std::size_t i = 0; i < supported_zones->size(); i++)
+                {
+                    int row = GetEffectiveRowIndex((*supported_zones)[i]);
+                    if((row >= 0) && (setup_data[ARRAY_ROW_RAW(row, 1)] == MSI_761_MODE_DIRECT))
+                    {
+                        direct_mode_active_ = true;
+                        break;
+                    }
+                }
+            }
+
+            LOG_WARNING("[MSI761] init: board=%s zones(%u)=[%s] jpipe1_leds=%d direct=%d",
+                        board_name.c_str(),
+                        (unsigned int)supported_zones->size(),
+                        zone_list.c_str(),
+                        numof_pipe1_leds,
+                        direct_mode_active_ ? 1 : 0);
         }
 
-        /*-------------------------------------------------*\
-        | Sent again when a zone is resized                 |
-        \*-------------------------------------------------*/
         setup_data  = conf_arr;
         setup_dirty = false;
 
@@ -663,16 +623,279 @@ MSIMotherboard761Controller::~MSIMotherboard761Controller()
     zone_configs.clear();
 }
 
-void MSIMotherboard761Controller::SetMode
+static bool encode_hw_row
     (
-    MSI_ZONE        /*zone*/,
-    MSI_MODE        /*mode*/,
-    MSI_SPEED       /*speed*/,
-    MSI_BRIGHTNESS  /*brightness*/,
-    bool            /*rainbow_color*/
+    unsigned char*              row_bytes,
+    MSI_761_MODE                mode,
+    unsigned char               speed,
+    unsigned char               brightness,
+    bool                        rainbow_color,
+    bool                        direction,
+    const std::vector<Color>&   colors,
+    bool                        follow_select_all,
+    unsigned char               led_count
     )
 {
-    return; // Only supporting direct for now
+    unsigned char clamped_spd = (speed > 2) ? 2 : speed;
+    unsigned char clamped_bri = brightness;
+    if(clamped_bri < 1)
+    {
+        clamped_bri = 1;
+    }
+    else if(clamped_bri > 5)
+    {
+        clamped_bri = 5;
+    }
+
+    static const unsigned char kPresetPalette[4][3] =
+    {
+        { 0xFF, 0x00, 0x00 },
+        { 0x00, 0xFF, 0x00 },
+        { 0x00, 0x00, 0xFF },
+        { 0xFF, 0xFF, 0xFF },
+    };
+
+    unsigned char row_colors[4][3];
+    memset(row_colors, 0, sizeof(row_colors));
+
+    unsigned char cc  = 0x00;
+    unsigned char opt = 0x00;
+
+    switch(mode)
+    {
+        case MSI_761_MODE_OFF:
+            cc  = 0x00;
+            opt = 0x35;
+            break;
+
+        case MSI_761_MODE_WAVE:
+            memcpy(row_colors, kPresetPalette, sizeof(row_colors));
+            cc  = 0x03;
+            opt = (unsigned char)(((clamped_bri & 0x07) << 2) | (clamped_spd & 0x03));
+            break;
+
+        case MSI_761_MODE_STEADY:
+            if(!colors.empty())
+            {
+                row_colors[0][0] = colors[0].R;
+                row_colors[0][1] = colors[0].G;
+                row_colors[0][2] = colors[0].B;
+            }
+            cc  = 0x00;
+            opt = (unsigned char)(0x20 | ((clamped_bri & 0x07) << 2) | 0x01);
+            break;
+
+        case MSI_761_MODE_FLAME:
+            if(!colors.empty())
+            {
+                row_colors[0][0] = colors[0].R;
+                row_colors[0][1] = colors[0].G;
+                row_colors[0][2] = colors[0].B;
+                const Color& c2  = (colors.size() > 1) ? colors[1] : colors[0];
+                row_colors[1][0] = c2.R;
+                row_colors[1][1] = c2.G;
+                row_colors[1][2] = c2.B;
+            }
+            cc  = 0x01;
+            opt = (unsigned char)(0x20 | ((clamped_bri & 0x07) << 2) | (clamped_spd & 0x03));
+            break;
+
+        case MSI_761_MODE_LIGHTNING:
+            if(!colors.empty())
+            {
+                row_colors[0][0] = colors[0].R;
+                row_colors[0][1] = colors[0].G;
+                row_colors[0][2] = colors[0].B;
+            }
+            cc  = 0x00;
+            opt = (unsigned char)(0x20 | ((clamped_bri & 0x07) << 2) | (clamped_spd & 0x03));
+            break;
+
+        case MSI_761_MODE_METEOR:
+            cc = 0x03;
+            if(rainbow_color)
+            {
+                memcpy(row_colors, kPresetPalette, sizeof(row_colors));
+            }
+            else if(!colors.empty())
+            {
+                for(int c = 0; c < 4; c++)
+                {
+                    row_colors[c][0] = colors[0].R;
+                    row_colors[c][1] = colors[0].G;
+                    row_colors[c][2] = colors[0].B;
+                }
+            }
+            opt = (unsigned char)((direction ? 0x40 : 0x00)
+                                | (rainbow_color ? 0x00 : 0x20)
+                                | ((clamped_bri & 0x07) << 2)
+                                | (clamped_spd & 0x03));
+            break;
+
+        default:
+            return false;
+    }
+
+    if(follow_select_all)
+    {
+        opt |= 0x80;
+    }
+
+    row_bytes[0] = (unsigned char)mode;
+    for(int c = 0; c < 4; c++)
+    {
+        row_bytes[1 + c * 3 + 0] = row_colors[c][0];
+        row_bytes[1 + c * 3 + 1] = row_colors[c][1];
+        row_bytes[1 + c * 3 + 2] = row_colors[c][2];
+    }
+    row_bytes[13] = cc;
+    row_bytes[14] = opt;
+    row_bytes[15] = led_count;
+    return true;
+}
+
+void MSIMotherboard761Controller::SetMode
+    (
+    MSI_ZONE                    zone,
+    MSI_761_MODE                mode,
+    unsigned char               speed,
+    unsigned char               brightness,
+    bool                        rainbow_color,
+    bool                        direction,
+    const std::vector<Color>&   colors
+    )
+{
+    int idx = get_zone_setup_index(zone);
+    if((idx < 0) || !setup_data)
+    {
+        return;
+    }
+
+    if(mode == MSI_761_MODE_DIRECT)
+    {
+        static const unsigned char kDirectPalette[4][3] =
+        {
+            { 0xFF, 0x00, 0x00 },
+            { 0x00, 0xFF, 0x00 },
+            { 0x00, 0x00, 0xFF },
+            { 0xFF, 0xFF, 0xFF },
+        };
+        setup_data[ARRAY_ROW_RAW(idx, 1)] = MSI_761_MODE_DIRECT;
+        for(int c = 0; c < 4; c++)
+        {
+            setup_data[ARRAY_ROW_RAW(idx, 2 + c * 3 + 0)] = kDirectPalette[c][0];
+            setup_data[ARRAY_ROW_RAW(idx, 2 + c * 3 + 1)] = kDirectPalette[c][1];
+            setup_data[ARRAY_ROW_RAW(idx, 2 + c * 3 + 2)] = kDirectPalette[c][2];
+        }
+        setup_data[ARRAY_ROW_RAW(idx, 14)] = 0x03;
+        setup_data[ARRAY_ROW_RAW(idx, 15)] = (idx <= 3) ? 0x15 : 0x95;
+        setup_dirty = true;
+        return;
+    }
+
+    unsigned char leds = 0x1E;
+    if((idx < 4) && led_count_configured_[idx] && (configured_led_count_[idx] > 0))
+    {
+        leds = configured_led_count_[idx];
+    }
+
+    if(encode_hw_row(&setup_data[ARRAY_ROW_RAW(idx, 1)], mode, speed, brightness, rainbow_color, direction, colors, false, leds))
+    {
+        setup_dirty = true;
+    }
+}
+
+void MSIMotherboard761Controller::SetBoardMode
+    (
+    MSI_761_MODE                mode,
+    unsigned char               speed,
+    unsigned char               brightness,
+    bool                        rainbow_color,
+    bool                        direction,
+    const std::vector<Color>&   colors
+    )
+{
+    if(!setup_data || (mode == MSI_761_MODE_DIRECT))
+    {
+        return;
+    }
+
+    /* Unbacked rows match Direct for this board and readback; backed rows and select-all carry the hardware effect. */
+    ApplyDirectModeRows();
+
+    for(int r = 0; r < 17; r++)
+    {
+        if(IsZoneExposed(setup_map[r]))
+        {
+            SetMode(setup_map[r], mode, speed, brightness, rainbow_color, direction, colors);
+        }
+        else if(IsRowBackedForHardwareMode(r))
+        {
+            encode_hw_row(&setup_data[ARRAY_ROW_RAW(r, 1)], mode, speed, brightness, rainbow_color, direction, colors, true, 0x1E);
+        }
+    }
+
+    encode_hw_row(&setup_data[ARRAY_ROW_RAW(17, 1)], mode, speed, brightness, rainbow_color, direction, colors, true, 0xFF);
+    setup_dirty = true;
+
+    board_dirty = false;
+    memset(board_claimed, 0, sizeof(board_claimed));
+    memset(board_color_set, 0, sizeof(board_color_set));
+    memset(board_colors, 0, sizeof(board_colors));
+}
+
+bool MSIMotherboard761Controller::CommitSetup
+    (
+    bool save_to_flash
+    )
+{
+    if(!dev || !setup_data)
+    {
+        return false;
+    }
+
+    if(save_to_flash)
+    {
+        if(direct_mode_active_)
+        {
+            LOG_WARNING("[MSI761] flash save refused: Direct mode is active");
+            return false;
+        }
+        if(pre_init_setup_.size() != SETUP_ARRAY_SIZE)
+        {
+            LOG_WARNING("[%s] setup readback unavailable, skipping flash save", name.c_str());
+            return false;
+        }
+        for(int r = 0; r < 18; r++)
+        {
+            if(setup_data[ARRAY_ROW_RAW(r, 1)] == MSI_761_MODE_DIRECT)
+            {
+                LOG_WARNING("[MSI761] flash save refused: setup row %d is Direct", r);
+                return false;
+            }
+        }
+    }
+
+    setup_data[SETUP_ARRAY_SIZE - 1] = save_to_flash ? 0x01 : 0x00;
+    int res = hid_send_feature_report(dev, setup_data, SETUP_ARRAY_SIZE);
+    setup_data[SETUP_ARRAY_SIZE - 1] = 0x00;
+    slow_update_budget_ms = kSlowReportMs;
+
+    if(res < 0)
+    {
+        LOG_ERROR("[%s]: failed to commit setup (save=%d)", name.c_str(), save_to_flash ? 1 : 0);
+        return false;
+    }
+
+    if(save_to_flash)
+    {
+        LOG_WARNING("[MSI761] flash save sent: row 17 mode=0x%02X", setup_data[ARRAY_ROW_RAW(17, 1)]);
+    }
+
+    setup_dirty = false;
+    board_last_sent.assign(setup_data, setup_data + SETUP_ARRAY_SIZE);
+
+    return true;
 }
 
 std::string MSIMotherboard761Controller::GetDeviceName()
@@ -726,9 +949,18 @@ std::chrono::steady_clock::time_point MSIMotherboard761Controller::Now() const
 
 bool MSIMotherboard761Controller::Update
     (
-    bool /*save*/
+    bool save
     )
 {
+    if(!direct_mode_active_)
+    {
+        if(save || setup_dirty)
+        {
+            return CommitSetup(false);
+        }
+        return true;
+    }
+
     bool flag = true;
     FeaturePacket_Zone_761* packets[] = { &data->jaf, &data->jargb1, &data->jargb2, &data->jargb3, &data->jpipe1 };
     std::chrono::steady_clock::time_point now = Now();
@@ -1075,43 +1307,96 @@ void MSIMotherboard761Controller::ReadName()
     name.append(" ").append(StringUtils::wstring_to_string(tname));
 }
 
-MSI_MODE MSIMotherboard761Controller::GetMode()
+int MSIMotherboard761Controller::GetEffectiveRowIndex
+    (
+    MSI_ZONE zone
+    ) const
 {
-    return MSI_MODE_DIRECT_DUMMY;
+    int idx = get_zone_setup_index(zone);
+    if((idx < 0) || !setup_data)
+    {
+        return -1;
+    }
+
+    /* Linked rows obey the select-all master row in MSI Center motherboard mode. */
+    if((setup_data[ARRAY_ROW_RAW(idx, 15)] & 0x80) != 0)
+    {
+        if(setup_data[ARRAY_ROW_RAW(17, 1)] <= MSI_761_MODE_DIRECT)
+        {
+            return 17;
+        }
+    }
+
+    return idx;
+}
+
+MSI_761_MODE MSIMotherboard761Controller::GetMode()
+{
+    if(!setup_data || !supported_zones || supported_zones->empty())
+    {
+        return MSI_761_MODE_DIRECT;
+    }
+
+    int row = GetEffectiveRowIndex((*supported_zones)[0]);
+    if(row < 0)
+    {
+        return MSI_761_MODE_DIRECT;
+    }
+
+    return (MSI_761_MODE)setup_data[ARRAY_ROW_RAW(row, 1)];
 }
 
 void MSIMotherboard761Controller::GetMode
     (
-    MSI_ZONE            zone,
-    MSI_MODE &          mode,
-    MSI_SPEED &         speed,
-    MSI_BRIGHTNESS &    brightness,
-    bool &              rainbow_color,
-    unsigned int &      color
+    MSI_ZONE                zone,
+    MSI_761_MODE&           mode,
+    unsigned char&          speed,
+    unsigned char&          brightness,
+    bool&                   rainbow_color,
+    bool&                   direction,
+    std::vector<RGBColor>&  colors
     )
 {
-    /*-----------------------------------------------------*\
-    | Get data for given zone                               |
-    \*-----------------------------------------------------*/
-    ZoneData *zone_data = GetZoneData(*data, zone);
-
-    /*-----------------------------------------------------*\
-    | Return if zone is invalid                             |
-    \*-----------------------------------------------------*/
-    if(!zone_data)
+    int row = GetEffectiveRowIndex(zone);
+    if(row < 0)
     {
         return;
     }
 
-    /*-----------------------------------------------------*\
-    | Update pointers with data                             |
-    \*-----------------------------------------------------*/
-    // Actual support of non direct modes needs to be further investigated
-    mode            = (MSI_MODE)zone_data->effect;
-    speed           = (MSI_SPEED)(zone_data->speedAndBrightnessFlags & 0x03);
-    brightness      = (MSI_BRIGHTNESS)((zone_data->speedAndBrightnessFlags >> 2) & 0x1F);
-    rainbow_color   = (zone_data->colorFlags & 0x80) == 0 ? true : false;
-    color           = ToRGBColor(zone_data->color.R, zone_data->color.G, zone_data->color.B);
+    unsigned char raw_mode = setup_data[ARRAY_ROW_RAW(row, 1)];
+    unsigned char opt      = setup_data[ARRAY_ROW_RAW(row, 15)];
+
+    mode = (MSI_761_MODE)raw_mode;
+
+    unsigned char spd = opt & 0x03;
+    speed = (spd > 2) ? 2 : spd;
+
+    unsigned char bri = (opt >> 2) & 0x07;
+    if(bri < 1)
+    {
+        bri = 1;
+    }
+    else if(bri > 5)
+    {
+        bri = 5;
+    }
+    brightness = bri;
+
+    rainbow_color = (opt & 0x20) == 0;
+    direction     = (opt & 0x40) != 0;
+
+    unsigned char cc = setup_data[ARRAY_ROW_RAW(row, 14)];
+    std::size_t color_count = (cc <= 3) ? (std::size_t)(cc + 1) : 1;
+
+    colors.clear();
+    colors.reserve(color_count);
+    for(std::size_t c = 0; c < color_count; c++)
+    {
+        unsigned char r = setup_data[ARRAY_ROW_RAW(row, 2 + c * 3 + 0)];
+        unsigned char g = setup_data[ARRAY_ROW_RAW(row, 2 + c * 3 + 1)];
+        unsigned char b = setup_data[ARRAY_ROW_RAW(row, 2 + c * 3 + 2)];
+        colors.push_back(ToRGBColor(r, g, b));
+    }
 }
 
 void MSIMotherboard761Controller::SetZoneLEDCount
@@ -1145,10 +1430,14 @@ void MSIMotherboard761Controller::SetZoneLEDCount
             return;
     }
 
-    /*-----------------------------------------------------*\
-    | LED count is the last byte of the zone's config row   |
-    \*-----------------------------------------------------*/
-    if(setup_data[ARRAY_ROW(zone, 16)] != led_num)
+    int idx = get_zone_setup_index(zone);
+    if((idx >= 0) && (idx < 4))
+    {
+        configured_led_count_[idx] = led_num;
+        led_count_configured_[idx] = true;
+    }
+
+    if(direct_mode_active_ && (setup_data[ARRAY_ROW(zone, 16)] != led_num))
     {
         setup_data[ARRAY_ROW(zone, 16)] = led_num;
         setup_dirty                     = true;
@@ -1168,6 +1457,8 @@ void MSIMotherboard761Controller::SendConfiguration()
         return;
     }
 
+    setup_data[SETUP_ARRAY_SIZE - 1] = 0x00;
+
     /*-----------------------------------------------------*\
     | Stays dirty on failure so the next update tries again |
     \*-----------------------------------------------------*/
@@ -1181,7 +1472,10 @@ void MSIMotherboard761Controller::SendConfiguration()
 
     setup_dirty = false;
     board_last_sent.assign(setup_data, setup_data + SETUP_ARRAY_SIZE);
-    MarkAllDirty();
+    if(direct_mode_active_)
+    {
+        MarkAllDirty();
+    }
 }
 
 /*---------------------------------------------------------*\
@@ -1303,6 +1597,8 @@ void MSIMotherboard761Controller::SendBoardRows
         return;
     }
 
+    setup_data[SETUP_ARRAY_SIZE - 1] = 0x00;
+
     /*-----------------------------------------------------*\
     | Stays dirty on failure so a later update tries again  |
     \*-----------------------------------------------------*/
@@ -1319,21 +1615,130 @@ void MSIMotherboard761Controller::SendBoardRows
     last_board_sent = now;
 }
 
+void MSIMotherboard761Controller::ApplyDirectModeRows()
+{
+    if(!setup_data || !supported_zones)
+    {
+        return;
+    }
+
+    /* Rebuild the Direct setup table from the board defaults and preserved unexposed rows. */
+    memcpy(setup_data, initial_setup_array, SETUP_ARRAY_SIZE);
+
+    if(!IsZoneSupported(MSI_ZONE_JAF))
+    {
+        for(int col = 1; col <= 16; col++)
+        {
+            setup_data[ARRAY_ROW(MSI_ZONE_JAF, col)] = 0x00;
+        }
+    }
+
+    for(int i = 4; i < 17; i++)
+    {
+        setup_data[ARRAY_ROW_RAW(i, 1)]  = 0x00;
+        setup_data[ARRAY_ROW_RAW(i, 2)]  = 0x00;
+        setup_data[ARRAY_ROW_RAW(i, 6)]  = 0x00;
+        setup_data[ARRAY_ROW_RAW(i, 10)] = 0x00;
+        setup_data[ARRAY_ROW_RAW(i, 11)] = 0x00;
+        setup_data[ARRAY_ROW_RAW(i, 12)] = 0x00;
+        setup_data[ARRAY_ROW_RAW(i, 13)] = 0x00;
+        setup_data[ARRAY_ROW_RAW(i, 14)] = 0x00;
+        setup_data[ARRAY_ROW_RAW(i, 15)] = 0x00;
+    }
+
+    for(std::size_t i = 0; i < supported_zones->size(); i++)
+    {
+        MSI_ZONE supp_zone = (*supported_zones)[i];
+        int idx = get_zone_setup_index(supp_zone);
+        if(idx > 3)
+        {
+            setup_data[ARRAY_ROW_RAW(idx, 1)]  = MSI_761_MODE_DIRECT;
+            setup_data[ARRAY_ROW_RAW(idx, 2)]  = 0xFF;
+            setup_data[ARRAY_ROW_RAW(idx, 6)]  = 0xFF;
+            setup_data[ARRAY_ROW_RAW(idx, 10)] = 0xFF;
+            setup_data[ARRAY_ROW_RAW(idx, 11)] = 0xFF;
+            setup_data[ARRAY_ROW_RAW(idx, 12)] = 0xFF;
+            setup_data[ARRAY_ROW_RAW(idx, 13)] = 0xFF;
+            setup_data[ARRAY_ROW_RAW(idx, 14)] = 0x03;
+            setup_data[ARRAY_ROW_RAW(idx, 15)] = 0x95;
+        }
+        if((idx >= 0) && (idx < 4) && led_count_configured_[idx])
+        {
+            setup_data[ARRAY_ROW_RAW(idx, 16)] = configured_led_count_[idx];
+        }
+    }
+
+    if((numof_pipe1_leds == 0) && (pre_init_setup_.size() == SETUP_ARRAY_SIZE))
+    {
+        bool follows_select_all = false;
+        for(int i = 4; i < 17; i++)
+        {
+            if(IsZoneSupported(setup_map[i]))
+            {
+                continue;
+            }
+
+            unsigned char mode = pre_init_setup_[ARRAY_ROW_RAW(i, 1)];
+            if((mode == 0) || (mode > MSI_761_MODE_DIRECT) || (pre_init_setup_[ARRAY_ROW_RAW(i, 14)] > 3))
+            {
+                continue;
+            }
+
+            memcpy(&setup_data[ARRAY_ROW_RAW(i, 1)], &pre_init_setup_[ARRAY_ROW_RAW(i, 1)], 16);
+
+            if((pre_init_setup_[ARRAY_ROW_RAW(i, 15)] & 0x80) != 0)
+            {
+                follows_select_all = true;
+            }
+        }
+
+        if(follows_select_all
+        && (pre_init_setup_[ARRAY_ROW_RAW(17, 1)] >= 1)
+        && (pre_init_setup_[ARRAY_ROW_RAW(17, 1)] <= MSI_761_MODE_DIRECT))
+        {
+            memcpy(&setup_data[ARRAY_ROW_RAW(17, 1)], &pre_init_setup_[ARRAY_ROW_RAW(17, 1)], 16);
+        }
+    }
+}
+
 void MSIMotherboard761Controller::SetDirectMode
     (
-    bool /*mode*/
+    bool mode
     )
 {
-    SelectPerLedProtocol();
-    timing_windows_logged  = 0;
-    timing_anomaly_stride  = 1;
-    timing_anomaly_skipped = 0;
+    bool was_direct     = direct_mode_active_;
+    direct_mode_active_ = mode;
 
-    /*-----------------------------------------------------*\
-    | Resend every header on the first update after a mode  |
-    | change                                                |
-    \*-----------------------------------------------------*/
-    MarkAllDirty();
+    if(mode)
+    {
+        bool needs_direct_rows = !was_direct;
+        if(!needs_direct_rows && setup_data && supported_zones)
+        {
+            for(std::size_t i = 0; i < supported_zones->size(); i++)
+            {
+                int idx = get_zone_setup_index((*supported_zones)[i]);
+                if((idx >= 0) && (setup_data[ARRAY_ROW_RAW(idx, 1)] != MSI_761_MODE_DIRECT))
+                {
+                    needs_direct_rows = true;
+                    break;
+                }
+            }
+        }
+
+        if(needs_direct_rows)
+        {
+            ApplyDirectModeRows();
+            setup_data[SETUP_ARRAY_SIZE - 1] = 0x00;
+            setup_dirty = true;
+            SendConfiguration();
+        }
+
+        SelectPerLedProtocol();
+        timing_windows_logged  = 0;
+        timing_anomaly_stride  = 1;
+        timing_anomaly_skipped = 0;
+        MarkAllDirty();
+    }
 }
 
 void MSIMotherboard761Controller::MarkAllDirty()
@@ -1359,9 +1764,51 @@ bool MSIMotherboard761Controller::IsZoneSupported
         && (std::find(supported_zones->begin(), supported_zones->end(), zone) != supported_zones->end());
 }
 
+bool MSIMotherboard761Controller::IsZoneExposed
+    (
+    MSI_ZONE zone
+    ) const
+{
+    return IsZoneSupported(zone)
+        || (std::find(board_zones.begin(), board_zones.end(), zone) != board_zones.end());
+}
+
+bool MSIMotherboard761Controller::IsRowBackedForHardwareMode
+    (
+    int row
+    ) const
+{
+    if((row < 0) || (row >= 17))
+    {
+        return false;
+    }
+
+    if(IsZoneExposed(setup_map[row]))
+    {
+        return true;
+    }
+
+    if((row == 9) && (numof_jrgbs_ >= 1))
+    {
+        return true;
+    }
+
+    if((row == 10) && (numof_jrgbs_ >= 2))
+    {
+        return true;
+    }
+
+    if((row >= 11) && (row <= 16) && (numof_onboard_leds_ > 0))
+    {
+        return true;
+    }
+
+    return false;
+}
+
 bool MSIMotherboard761Controller::IsDirectModeActive()
 {
-    return true;
+    return direct_mode_active_;
 }
 
 size_t MSIMotherboard761Controller::GetMaxDirectLeds

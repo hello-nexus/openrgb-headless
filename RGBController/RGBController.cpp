@@ -2233,16 +2233,27 @@ void RGBController::UpdateZoneMode(int zone)
 
 void RGBController::SaveMode()
 {
+    SaveModeChecked();
+}
+
+bool RGBController::SaveModeChecked()
+{
+    bool saved;
+
     AccessMutex.lock_shared();
     DeviceMutex.lock();
     {
         DeviceCallScope scope(this);
+        save_mode_failed = false;
         DeviceSaveMode();
+        saved = !save_mode_failed;
     }
     DeviceMutex.unlock();
     AccessMutex.unlock_shared();
 
     SignalUpdate(RGBCONTROLLER_UPDATE_REASON_SAVEMODE);
+
+    return(saved);
 }
 
 void RGBController::DeviceCallThreadFunction()

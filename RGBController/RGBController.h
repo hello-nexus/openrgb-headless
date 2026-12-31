@@ -210,6 +210,12 @@ public:
     void                    UpdateZoneMode(int zone);
     void                    SaveMode();
 
+    /*-----------------------------------------------------*\
+    | SaveMode() that returns false when the controller     |
+    | reported the save refused or failed                   |
+    \*-----------------------------------------------------*/
+    bool                    SaveModeChecked();
+
     void                    DeviceCallThreadFunction();
     void                    WakeDeviceCallThread();
 
@@ -346,6 +352,12 @@ protected:
     | write; a controller slow by design overrides it.      |
     \*-----------------------------------------------------*/
     virtual unsigned int    GetSlowUpdateThresholdMs();
+
+    /*-----------------------------------------------------*\
+    | Set by DeviceSaveMode() when the save did not reach   |
+    | the device; cleared before each save, DeviceMutex     |
+    \*-----------------------------------------------------*/
+    bool                    save_mode_failed = false;
 
 private:
     /*-----------------------------------------------------*\

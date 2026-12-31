@@ -4119,7 +4119,10 @@ NetPacketStatus NetworkServer::ProcessRequest_RGBController_UpdateSaveMode(Netwo
     \*-----------------------------------------------------*/
     if(save_mode)
     {
-        controller->SaveMode();
+        if(!controller->SaveModeChecked())
+        {
+            return(NET_PACKET_STATUS_ERROR_GENERIC);
+        }
     }
     else
     {
