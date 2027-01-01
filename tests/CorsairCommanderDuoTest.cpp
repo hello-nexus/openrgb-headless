@@ -27,6 +27,7 @@ struct hid_device_
     unsigned char           endpoint[2]{};
     bool                    populated = false;
     bool                    reject_mode = false;
+    int                     lost_wake_replies = 0;
     bool                    closed = false;
     Bytes                   duty;
 
@@ -64,6 +65,11 @@ extern "C"
         unsigned char handle = data[3];
         Bytes reply(length - 1, 0);
         reply[1] = cmd;
+        if(dev->lost_wake_replies > 0 && cmd == 1 && handle == 3 && data[5] == 2)
+        {
+            dev->lost_wake_replies--;
+            return (int)length;
+        }
         if(dev->reject_mode && cmd == 1 && handle == 3 && data[5] == 2)
         {
             reply[2] = 1;
@@ -224,7 +230,22 @@ static void TestDuoModeRejected()
     CHECK(devices.empty());
     for(auto device : devices) delete device;
     CHECK(dev.closed);
-    CHECK(dev.sent.size() == 2 && Starts(dev.sent[1], {0, 8, 1, 3, 0, 2}));
+    CHECK(dev.sent.size() == 4 && Starts(dev.sent[3], {0, 8, 1, 3, 0, 2}));
+}
+
+static void TestDuoLostWakeReply()
+{
+    hid_device dev;
+    dev.lost_wake_replies = 2;
+    pending_device = &dev;
+    hid_device_info info{};
+    char path[] = "sim";
+    info.path = path;
+    info.product_id = 0x0C56;
+    auto devices = DetectCorsairCommanderCoreControllers(&info, "Corsair Commander Duo");
+    pending_device = nullptr;
+    CHECK(devices.size() == 1);
+    for(auto device : devices) delete device;
 }
 
 static void TestDuoLastStripOff()
@@ -274,6 +295,7 @@ int main()
     CHECK(ParseConnected(flags, sizeof(flags), connected) && connected == std::vector<bool>({false, true}));
     CHECK(ParseConnected(flags, sizeof(flags), connected, DUO_CONNECTED_FLAG) && connected == std::vector<bool>({true, false}));
     TestDuoModeRejected();
+    TestDuoLostWakeReply();
     TestDuoLastStripOff();
     TestDuo(false);
     TestDuo(true);

@@ -114,8 +114,12 @@ void CorsairCommanderCoreController::InitController()
     {
         // The Duo has no AIO or QL fan ports to configure.
         DeviceGuardLock guard = guard_manager_ptr->AwaitExclusiveAccess();
-        DiscardStaleReplies();
-        controller_ready = Exchange(0x01, {0x00, 0x02}, nullptr, true, 0x03);
+        // Detection drops a Duo that is not ready, so a lost wake reply is retried.
+        for(int attempt = 0; attempt < 3 && !controller_ready; attempt++)
+        {
+            DiscardStaleReplies();
+            controller_ready = Exchange(0x01, {0x00, 0x02}, nullptr, true, 0x03);
+        }
         return;
     }
 
