@@ -112,14 +112,17 @@ void RGBController_MSILaptop::SetupZones()
         lightbar_zone.leds_count = model->alc_lightbar_leds;
         zones.push_back(lightbar_zone);
 
-        zone logo_zone;
-        logo_zone.name           = "Logo";
-        logo_zone.type           = ZONE_TYPE_SINGLE;
-        logo_zone.start_idx      = model->alc_lightbar_leds;
-        logo_zone.leds_min       = 1;
-        logo_zone.leds_max       = 1;
-        logo_zone.leds_count     = 1;
-        zones.push_back(logo_zone);
+        if(model->alc_leds_count > model->alc_lightbar_leds)
+        {
+            zone logo_zone;
+            logo_zone.name           = "Logo";
+            logo_zone.type           = ZONE_TYPE_SINGLE;
+            logo_zone.start_idx      = model->alc_lightbar_leds;
+            logo_zone.leds_min       = 1;
+            logo_zone.leds_max       = 1;
+            logo_zone.leds_count     = 1;
+            zones.push_back(logo_zone);
+        }
 
         for(unsigned int led_idx = 0; led_idx < model->alc_leds_count; led_idx++)
         {
