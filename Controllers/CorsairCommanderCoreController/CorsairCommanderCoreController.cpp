@@ -32,7 +32,7 @@ CorsairCommanderCoreController::CorsairCommanderCoreController(hid_device* dev_h
     this->pid               = pid;
     guard_manager_ptr       = new DeviceGuardManager(new CorsairDeviceGuard());
 
-    if(pid == CORSAIR_COMMANDER_CORE2_PID)
+    if(pid == CORSAIR_COMMANDER_CORE2_PID || pid == CORSAIR_COMMANDER_DUO_PID)
     {
         packet_size         = CORSAIR_COMMANDER_CORE_PACKET_SIZE_V3;
         command_res_size    = packet_size - 4;
@@ -54,7 +54,10 @@ CorsairCommanderCoreController::CorsairCommanderCoreController(hid_device* dev_h
     /*-----------------------------------------------------*\
     | Start keepalive thread                                |
     \*-----------------------------------------------------*/
-    keepalive_thread = new std::thread(&CorsairCommanderCoreController::KeepaliveThread, this);
+    if(IsReady())
+    {
+        keepalive_thread = new std::thread(&CorsairCommanderCoreController::KeepaliveThread, this);
+    }
 }
 
 CorsairCommanderCoreController::~CorsairCommanderCoreController()
@@ -66,16 +69,19 @@ CorsairCommanderCoreController::~CorsairCommanderCoreController()
     \*-----------------------------------------------------*/
     StopCoolingThread();
 
-    keepalive_thread_run = 0;
-    keepalive_thread->join();
-    delete keepalive_thread;
+    if(keepalive_thread != nullptr)
+    {
+        keepalive_thread_run = 0;
+        keepalive_thread->join();
+        delete keepalive_thread;
 
-    /*-----------------------------------------------------*\
-    | Hardware mode                                         |
-    \*-----------------------------------------------------*/
-    unsigned char command[2] = {0x01, 0x03};
-    unsigned char cmd_data[2] = {0x00, 0x01};
-    SendCommand(command, cmd_data, 2, NULL);
+        /*-----------------------------------------------------*\
+        | Hardware mode                                         |
+        \*-----------------------------------------------------*/
+        unsigned char command[2] = {0x01, 0x03};
+        unsigned char cmd_data[2] = {0x00, 0x01};
+        SendCommand(command, cmd_data, 2, NULL);
+    }
 
     /*-----------------------------------------------------*\
     | Close HID device                                      |
@@ -104,7 +110,21 @@ void CorsairCommanderCoreController::InitController()
         command_res_size = packet_size - 4;
     }
 
+    if(pid == CORSAIR_COMMANDER_DUO_PID)
+    {
+        // The Duo has no AIO or QL fan ports to configure.
+        DeviceGuardLock guard = guard_manager_ptr->AwaitExclusiveAccess();
+        DiscardStaleReplies();
+        controller_ready = Exchange(0x01, {0x00, 0x02}, nullptr, true, 0x03);
+        return;
+    }
+
     SetFanMode(false);
+}
+
+bool CorsairCommanderCoreController::HasPump() const
+{
+    return(pid != CORSAIR_COMMANDER_CORE_XT_PID && pid != CORSAIR_COMMANDER_DUO_PID);
 }
 
 std::string CorsairCommanderCoreController::GetFirmwareString()
@@ -130,6 +150,24 @@ int CorsairCommanderCoreController::GetPidInt()
 std::vector<unsigned short int> CorsairCommanderCoreController::GetLedCounts()
 {
     std::lock_guard<std::recursive_mutex> lock(controller_mutex);
+
+    if(pid == CORSAIR_COMMANDER_DUO_PID)
+    {
+        std::vector<unsigned char> reply;
+        if(CoolingReadEndpoint(0x20, 0x0F, reply) && reply[1] == 0 && reply[2] == duo_leds.size())
+        {
+            for(size_t i = 0; i < duo_leds.size(); i++)
+            {
+                // OpenLinkHub cduo.getLedDevices: LE16 port state followed by LE16 LED count.
+                const unsigned char* port = &reply[3 + 4 * i];
+                if(port[0] == 2 && port[1] == 0)
+                {
+                    duo_leds[i] = std::min(port[2] | (port[3] << 8), CORSAIR_COMMANDER_DUO_MAX_LEDS_PER_CHANNEL);
+                }
+            }
+        }
+        return(std::vector<unsigned short int>(duo_leds.begin(), duo_leds.end()));
+    }
 
     /*-----------------------------------------------------*\
     | Get the LED count per device. Retry when the reply is |
@@ -177,6 +215,7 @@ void CorsairCommanderCoreController::KeepaliveThread()
     {
         if(controller_ready)
         {
+            std::lock_guard<std::recursive_mutex> lock(controller_mutex);
             if((std::chrono::steady_clock::now() - last_commit_time) > std::chrono::seconds(10))
             {
                 SendCommit();
@@ -216,6 +255,23 @@ void CorsairCommanderCoreController::SendCommit()
 
 void CorsairCommanderCoreController::SendCommand(unsigned char command[2], unsigned char data[], unsigned short int data_len, unsigned char res[], bool dev_read)
 {
+    if(pid == CORSAIR_COMMANDER_DUO_PID)
+    {
+        DeviceGuardLock guard = guard_manager_ptr->AwaitExclusiveAccess();
+        std::vector<unsigned char> payload;
+        std::vector<unsigned char> reply(packet_size, 0);
+        if(data != nullptr)
+        {
+            payload.assign(data, data + data_len);
+        }
+        Exchange(command[0], payload, reply.data(), dev_read, command[1]);
+        if(res != nullptr)
+        {
+            memcpy(res, reply.data() + 3, command_res_size);
+        }
+        return;
+    }
+
     /*---------------------------------------------------------*\
     | Private function to send a command                        |
     | data_len must be <= 93 for V2 or <= 1021 for V1           |
@@ -371,10 +427,18 @@ void CorsairCommanderCoreController::SetDirectColor
 {
     std::lock_guard<std::recursive_mutex> lock(controller_mutex);
 
-    if(controller_ready == 1 && ((std::chrono::steady_clock::now() - last_commit_time) > std::chrono::milliseconds(33)))
+    bool first_duo_frame = pid == CORSAIR_COMMANDER_DUO_PID && lastcolors.empty();
+    if(controller_ready == 1 && (first_duo_frame || (std::chrono::steady_clock::now() - last_commit_time) > 33ms))
     {
         lastcolors              = colors;
         lastzones               = zones;
+        if(pid == CORSAIR_COMMANDER_DUO_PID)
+        {
+            last_commit_time = std::chrono::steady_clock::now();
+            WriteDuoColors(colors, zones);
+            return;
+        }
+
         int packet_offset       = 0;
         int led_idx             = 0;
         int packet_len          = CORSAIR_COMMANDER_CORE_RGB_DATA_LENGTH;
@@ -425,6 +489,136 @@ void CorsairCommanderCoreController::SetDirectColor
         WriteData(endpoint, data_type, usb_buf, packet_offset);
 
         delete[] usb_buf;
+    }
+}
+
+void CorsairCommanderCoreController::ConfigureDuoLeds(const std::vector<zone>& zones)
+{
+    std::lock_guard<std::recursive_mutex> lock(controller_mutex);
+    if(pid != CORSAIR_COMMANDER_DUO_PID || zones.size() != duo_leds.size())
+    {
+        return;
+    }
+
+    lastcolors.clear();
+    std::array<unsigned int, CORSAIR_COMMANDER_DUO_NUM_CHANNELS> counts{};
+    for(size_t i = 0; i < counts.size(); i++)
+    {
+        if(zones[i].leds_count > CORSAIR_COMMANDER_DUO_MAX_LEDS_PER_CHANNEL)
+        {
+            return;
+        }
+        if(zones[i].leds_count != duo_leds[i])
+        {
+            counts[i] = zones[i].leds_count;
+        }
+    }
+    if(std::all_of(zones.begin(), zones.end(), [](const zone& z){ return z.leds_count == 0; }))
+    {
+        // The bridge drops empty buffers. Blank the previous layout before removing it.
+        WriteDuoColors({}, zones);
+    }
+    if(counts == duo_overrides)
+    {
+        return;
+    }
+    duo_overrides = counts;
+    ApplyDuoLayout();
+}
+
+bool CorsairCommanderCoreController::ApplyDuoLayout()
+{
+    // OpenLinkHub cduo.setupCommanderDuo: select overrides, write LE16 counts, reset LED power.
+    std::vector<unsigned char> ports  = {CORSAIR_COMMANDER_DUO_NUM_CHANNELS};
+    std::vector<unsigned char> lengths = {CORSAIR_COMMANDER_DUO_NUM_CHANNELS};
+    for(unsigned int count : duo_overrides)
+    {
+        ports.push_back(1);
+        ports.push_back(count > 0);
+        lengths.push_back((unsigned char)count);
+        lengths.push_back(0);
+    }
+    duo_color_open = false;
+    duo_layout_retry = std::chrono::steady_clock::now() + 5s;
+    if(!CoolingWriteEndpoint(0x1E, 0x0D, ports) || !CoolingWriteEndpoint(0x1D, 0x0C, lengths))
+    {
+        return(false);
+    }
+
+    // LED power dwell from OpenLinkHub's setupCommanderDuo.
+    std::this_thread::sleep_for(100ms);
+    DeviceGuardLock guard = guard_manager_ptr->AwaitExclusiveAccess();
+    if(!Exchange(0x15, {}, nullptr, true))
+    {
+        return(false);
+    }
+    duo_layout_retry = {};
+    return(true);
+}
+
+void CorsairCommanderCoreController::WriteDuoColors(const std::vector<RGBColor>& colors, const std::vector<zone>& zones)
+{
+    if(zones.size() != duo_leds.size())
+    {
+        return;
+    }
+    // Never stream with mismatched channel offsets after an interrupted resize.
+    if(duo_layout_retry != std::chrono::steady_clock::time_point{}
+    && (std::chrono::steady_clock::now() < duo_layout_retry || !ApplyDuoLayout()))
+    {
+        return;
+    }
+
+    // The Duo concatenates its two strips without the Core's fixed QL slots.
+    std::vector<unsigned char> rgb;
+    size_t led_idx = 0;
+    for(size_t i = 0; i < zones.size(); i++)
+    {
+        unsigned int count = zones[i].leds_count;
+        if(count > CORSAIR_COMMANDER_DUO_MAX_LEDS_PER_CHANNEL || led_idx + count > colors.size())
+        {
+            return;
+        }
+        if(count == 0)
+        {
+            // A disabled override leaves the detected strip in the wire layout.
+            unsigned int wire_count = duo_overrides[i] == 0 ? duo_leds[i] : duo_overrides[i];
+            rgb.resize(rgb.size() + wire_count * 3, 0);
+        }
+        for(unsigned int j = 0; j < count; j++)
+        {
+            RGBColor color = colors[led_idx++];
+            rgb.push_back(RGBGetRValue(color));
+            rgb.push_back(RGBGetGValue(color));
+            rgb.push_back(RGBGetBValue(color));
+        }
+    }
+    if(rgb.empty())
+    {
+        return;
+    }
+
+    DeviceGuardLock guard = guard_manager_ptr->AwaitExclusiveAccess();
+    if(!duo_color_open)
+    {
+        Exchange(COMMAND_CLOSE, {0x00}, nullptr, true);
+        duo_color_open = Exchange(COMMAND_OPEN, OpenData(0x22), nullptr, true, 0x00);
+        if(!duo_color_open)
+        {
+            return;
+        }
+    }
+
+    auto frame = BuildWriteData(0x12, rgb);
+    size_t chunk = packet_size - 4;
+    for(size_t pos = 0; pos < frame.size(); pos += chunk)
+    {
+        std::vector<unsigned char> data(frame.begin() + pos, frame.begin() + std::min(pos + chunk, frame.size()));
+        if(!Exchange(pos == 0 ? COMMAND_WRITE : 0x07, data, nullptr, true, 0x00))
+        {
+            duo_color_open = false;
+            return;
+        }
     }
 }
 
@@ -621,7 +815,15 @@ bool CorsairCommanderCoreController::NexusCoolingSetDuties(const unsigned char* 
         return(false);
     }
 
-    ApplyPumpFloor(entries, pid != CORSAIR_COMMANDER_CORE_XT_PID);
+    if(pid == CORSAIR_COMMANDER_DUO_PID && std::any_of(entries.begin(), entries.end(), [](const DutyEntry& entry)
+    {
+        return entry.channel >= CORSAIR_COMMANDER_DUO_NUM_CHANNELS;
+    }))
+    {
+        return(false);
+    }
+
+    ApplyPumpFloor(entries, HasPump());
 
     StartCoolingThread();
 
@@ -722,7 +924,8 @@ void CorsairCommanderCoreController::CoolingPoll(bool read_connected)
     bool                        have_connected = false;
 
     if(!CoolingReadEndpoint(ENDPOINT_SPEEDS, TYPE_SPEEDS, res) || !ParseSpeeds(res.data(), res.size(), rpm)
-    || !CoolingReadEndpoint(ENDPOINT_TEMPERATURES, TYPE_TEMPERATURES, res) || !ParseTemperatures(res.data(), res.size(), temperatures))
+    || !CoolingReadEndpoint(ENDPOINT_TEMPERATURES, TYPE_TEMPERATURES, res) || !ParseTemperatures(res.data(), res.size(), temperatures)
+    || (pid == CORSAIR_COMMANDER_DUO_PID && (rpm.size() != CORSAIR_COMMANDER_DUO_NUM_CHANNELS || temperatures.size() != 2)))
     {
         std::lock_guard<std::mutex> lock(cooling_mutex);
 
@@ -730,7 +933,10 @@ void CorsairCommanderCoreController::CoolingPoll(bool read_connected)
         return;
     }
 
-    if(read_connected && CoolingReadEndpoint(ENDPOINT_CONNECTED, TYPE_CONNECTED, res) && ParseConnected(res.data(), res.size(), connected))
+    unsigned char connected_flag = pid == CORSAIR_COMMANDER_DUO_PID ? DUO_CONNECTED_FLAG : CONNECTED_FLAG;
+    if(read_connected && CoolingReadEndpoint(ENDPOINT_CONNECTED, TYPE_CONNECTED, res)
+    && ParseConnected(res.data(), res.size(), connected, connected_flag)
+    && (pid != CORSAIR_COMMANDER_DUO_PID || connected.size() == rpm.size()))
     {
         have_connected = true;
     }
@@ -757,7 +963,7 @@ void CorsairCommanderCoreController::CoolingPoll(bool read_connected)
 
         for(size_t i = 0; i < rpm.size(); i++)
         {
-            cooling_status.connected[i] = rpm[i] > 0 || (i == 0 && pid != CORSAIR_COMMANDER_CORE_XT_PID);
+            cooling_status.connected[i] = rpm[i] > 0 || (i == 0 && HasPump());
         }
     }
 }
@@ -772,7 +978,7 @@ void CorsairCommanderCoreController::CoolingApplyDuties()
     bool                        release;
     bool                        silent;
     unsigned long               serial;
-    bool                        has_pump = (pid != CORSAIR_COMMANDER_CORE_XT_PID);
+    bool                        has_pump = HasPump();
     auto                        now      = std::chrono::steady_clock::now();
     std::chrono::steady_clock::time_point written_at;
 
@@ -874,14 +1080,14 @@ bool CorsairCommanderCoreController::CoolingWriteTable(const std::vector<DutyEnt
     return(true);
 }
 
-bool CorsairCommanderCoreController::CoolingExchange(unsigned char command, const std::vector<unsigned char>& data, unsigned char* reply, bool reply_required)
+bool CorsairCommanderCoreController::Exchange(unsigned char command, const std::vector<unsigned char>& data, unsigned char* reply, bool reply_required, unsigned char handle)
 {
     if(data.size() > (size_t)(packet_size - 4))
     {
         return(false);
     }
 
-    std::vector<unsigned char> out = BuildCommand(command, data, packet_size);
+    std::vector<unsigned char> out = BuildCommand(command, data, packet_size, handle);
     std::vector<unsigned char> in(packet_size, 0);
 
     if(hid_write(dev, out.data(), packet_size) < 0)
@@ -912,6 +1118,10 @@ bool CorsairCommanderCoreController::CoolingExchange(unsigned char command, cons
         \*-------------------------------------------------*/
         if(bytes_read >= 3 && in[0] == 0x00 && in[1] == command)
         {
+            if(pid == CORSAIR_COMMANDER_DUO_PID && (bytes_read < packet_size - 1 || in[2] != 0))
+            {
+                return(false);
+            }
             if(reply != nullptr)
             {
                 memcpy(reply, in.data(), packet_size);
@@ -938,15 +1148,15 @@ bool CorsairCommanderCoreController::CoolingReadEndpoint(unsigned char endpoint,
     std::vector<unsigned char> reply(packet_size, 0);
     std::vector<unsigned char> none;
 
-    bool ok = CoolingExchange(COMMAND_OPEN, OpenData(endpoint), nullptr, true)
-           && CoolingExchange(COMMAND_INFO, none, nullptr, false)
-           && CoolingExchange(COMMAND_READ, none, reply.data(), true);
+    bool ok = Exchange(COMMAND_OPEN, OpenData(endpoint), nullptr, true)
+           && Exchange(COMMAND_INFO, none, nullptr, false)
+           && Exchange(COMMAND_READ, none, reply.data(), true);
 
     /*-----------------------------------------------------*\
     | Always close, so a failed read does not leave the     |
     | endpoint open for the lighting stream to trip over    |
     \*-----------------------------------------------------*/
-    CoolingExchange(COMMAND_CLOSE, CloseData(), nullptr, true);
+    Exchange(COMMAND_CLOSE, CloseData(), nullptr, true);
     DiscardStaleReplies();
 
     if(!ok || reply[3] != data_type)
@@ -973,11 +1183,11 @@ bool CorsairCommanderCoreController::CoolingWriteEndpoint(unsigned char endpoint
 
     std::vector<unsigned char> none;
 
-    bool ok = CoolingExchange(COMMAND_OPEN, OpenData(endpoint), nullptr, true)
-           && CoolingExchange(COMMAND_INFO, none, nullptr, false)
-           && CoolingExchange(COMMAND_WRITE, BuildWriteData(data_type, data), nullptr, true);
+    bool ok = Exchange(COMMAND_OPEN, OpenData(endpoint), nullptr, true)
+           && Exchange(COMMAND_INFO, none, nullptr, false)
+           && Exchange(COMMAND_WRITE, BuildWriteData(data_type, data), nullptr, true);
 
-    CoolingExchange(COMMAND_CLOSE, CloseData(), nullptr, true);
+    Exchange(COMMAND_CLOSE, CloseData(), nullptr, true);
     DiscardStaleReplies();
 
     return(ok);

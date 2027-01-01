@@ -55,7 +55,7 @@ RGBController_CorsairCommanderCore::RGBController_CorsairCommanderCore(CorsairCo
 
     name                = controller->GetNameString();
     vendor              = "Corsair";
-    description         = "Corsair Commander Core Device";
+    description         = controller->GetPidInt() == CORSAIR_COMMANDER_DUO_PID ? name : "Corsair Commander Core Device";
     version             = controller->GetFirmwareString();
     type                = DEVICE_TYPE_COOLER;
     location            = controller->GetLocationString();
@@ -94,12 +94,20 @@ void RGBController_CorsairCommanderCore::SetupZones()
     \*-----------------------------------------------------*/
     leds.clear();
     colors.clear();
-    zones.resize(7);
+    bool duo = controller->GetPidInt() == CORSAIR_COMMANDER_DUO_PID;
+    zones.resize(duo ? CORSAIR_COMMANDER_DUO_NUM_CHANNELS : CORSAIR_COMMANDER_CORE_NUM_CHANNELS + 1);
 
     /*-----------------------------------------------------*\
     | Set up zones                                          |
     \*-----------------------------------------------------*/
-    if(controller->GetPidInt() == CORSAIR_COMMANDER_CORE_XT_PID)
+    if(duo)
+    {
+        if(first_run)
+        {
+            detected_leds = controller->GetLedCounts();
+        }
+    }
+    else if(controller->GetPidInt() == CORSAIR_COMMANDER_CORE_XT_PID)
     {
         zones[0].leds_min                           = 0;
         zones[0].leds_max                           = 204;
@@ -167,10 +175,10 @@ void RGBController_CorsairCommanderCore::SetupZones()
         }
     }
 
-    for(unsigned int zone_idx = 1; zone_idx < (CORSAIR_COMMANDER_CORE_NUM_CHANNELS + 1); zone_idx++)
+    for(unsigned int zone_idx = duo ? 0 : 1; zone_idx < zones.size(); zone_idx++)
     {
         zones[zone_idx].leds_min                    = 0;
-        zones[zone_idx].leds_max                    = 34;
+        zones[zone_idx].leds_max                    = duo ? CORSAIR_COMMANDER_DUO_MAX_LEDS_PER_CHANNEL : CORSAIR_COMMANDER_CORE_MAX_LEDS_PER_CHANNEL;
 
         if(first_run)
         {
@@ -183,12 +191,17 @@ void RGBController_CorsairCommanderCore::SetupZones()
 
         if(!(zones[zone_idx].flags & ZONE_FLAG_MANUALLY_CONFIGURED_NAME))
         {
-            zones[zone_idx].name                    = "Corsair Fan Header " + std::to_string(zone_idx);
+            zones[zone_idx].name = duo ? "ARGB Channel " + std::to_string(zone_idx + 1)
+                                       : "Corsair Fan Header " + std::to_string(zone_idx);
         }
 
         if(!(zones[zone_idx].flags & ZONE_FLAG_MANUALLY_CONFIGURED_SIZE))
         {
-            zones[zone_idx].leds_count              = 0;
+            zones[zone_idx].leds_count              = duo ? detected_leds[zone_idx] : 0;
+        }
+        else if(duo && zones[zone_idx].leds_count > zones[zone_idx].leds_max)
+        {
+            zones[zone_idx].leds_count              = zones[zone_idx].leds_max;
         }
 
         if(!(zones[zone_idx].flags & ZONE_FLAG_MANUALLY_CONFIGURED_TYPE))
@@ -239,6 +252,10 @@ void RGBController_CorsairCommanderCore::DeviceConfigureZone(int zone_idx)
         }
 
         SetupZones();
+        if(controller->GetPidInt() == CORSAIR_COMMANDER_DUO_PID)
+        {
+            controller->ConfigureDuoLeds(zones);
+        }
     }
 }
 
