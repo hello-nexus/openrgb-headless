@@ -29,6 +29,11 @@ DetectedControllers DetectCorsairCommanderCoreControllers(hid_device_info* info,
     if(dev)
     {
         CorsairCommanderCoreController*     controller     = new CorsairCommanderCoreController(dev, info->path, info->product_id, name);
+        if(!controller->IsReady())
+        {
+            delete controller;
+            return(detected_controllers);
+        }
         RGBController_CorsairCommanderCore* rgb_controller = new RGBController_CorsairCommanderCore(controller);
 
         detected_controllers.push_back(rgb_controller);
@@ -44,3 +49,4 @@ REGISTER_HID_DETECTOR_IPU("Corsair Commander Core", DetectCorsairCommanderCoreCo
 REGISTER_HID_DETECTOR_IPU("Corsair Commander Core", DetectCorsairCommanderCoreControllers, CORSAIR_VID, CORSAIR_COMMANDER_CORE5_PID, 0x00, 0xFF42, 0x01);
 REGISTER_HID_DETECTOR_IPU("Corsair Commander Core", DetectCorsairCommanderCoreControllers, CORSAIR_VID, CORSAIR_COMMANDER_CORE6_PID, 0x00, 0xFF42, 0x01);
 REGISTER_HID_DETECTOR_IPU("Corsair Commander Core XT", DetectCorsairCommanderCoreControllers, CORSAIR_VID, CORSAIR_COMMANDER_CORE_XT_PID, 0x00, 0xFF42, 0x01);
+REGISTER_HID_DETECTOR_IPU("Corsair Commander Duo", DetectCorsairCommanderCoreControllers, CORSAIR_VID, CORSAIR_COMMANDER_DUO_PID, 0x00, 0xFF42, 0x01);

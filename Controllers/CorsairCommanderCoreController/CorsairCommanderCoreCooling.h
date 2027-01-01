@@ -51,6 +51,7 @@ constexpr unsigned int  MAX_CHANNELS                = 8;
 constexpr unsigned int  MAX_TEMPERATURES            = 8;
 
 constexpr unsigned char CONNECTED_FLAG              = 0x07;
+constexpr unsigned char DUO_CONNECTED_FLAG          = 0x03;
 constexpr unsigned char NO_DUTY                     = 0xFF;
 
 /*-----------------------------------------------------*\
@@ -144,7 +145,7 @@ struct CoolingStatus
 | One outgoing report: report id, framing byte, command,|
 | handle, then the data, zero padded to the packet size |
 \*-----------------------------------------------------*/
-inline std::vector<unsigned char> BuildCommand(unsigned char command, const std::vector<unsigned char>& data, size_t packet_size)
+inline std::vector<unsigned char> BuildCommand(unsigned char command, const std::vector<unsigned char>& data, size_t packet_size, unsigned char handle = COOLING_HANDLE)
 {
     std::vector<unsigned char> packet(packet_size, 0x00);
 
@@ -152,7 +153,7 @@ inline std::vector<unsigned char> BuildCommand(unsigned char command, const std:
     {
         packet[1] = 0x08;
         packet[2] = command;
-        packet[3] = COOLING_HANDLE;
+        packet[3] = handle;
 
         for(size_t i = 0; i < data.size(); i++)
         {
@@ -221,7 +222,7 @@ inline bool ParseSpeeds(const unsigned char* res, size_t len, std::vector<uint16
     return(true);
 }
 
-inline bool ParseConnected(const unsigned char* res, size_t len, std::vector<bool>& connected)
+inline bool ParseConnected(const unsigned char* res, size_t len, std::vector<bool>& connected, unsigned char connected_flag = CONNECTED_FLAG)
 {
     if(len < 3 || res[0] != TYPE_CONNECTED || res[1] != 0x00)
     {
@@ -239,7 +240,7 @@ inline bool ParseConnected(const unsigned char* res, size_t len, std::vector<boo
 
     for(size_t i = 0; i < count; i++)
     {
-        connected.push_back(res[3 + i] == CONNECTED_FLAG);
+        connected.push_back(res[3 + i] == connected_flag);
     }
 
     return(true);

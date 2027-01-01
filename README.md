@@ -104,6 +104,17 @@ Everything that's not GUI-bound:
   cached state. The payload layouts are documented in
   `Controllers/CorsairCommanderCoreController/CorsairCommanderCoreCooling.h`;
   `tests/CorsairCommanderCoreCoolingTest.cpp` checks them.
+
+  The standalone **Commander Duo** (`1B1C:0C56`, switch set to ARGB) uses the
+  same SDK packets. A USB capture confirms two temperature probes and two
+  idle speed entries. Fan presence and duty writes follow
+  [FanControl.CorsairLink](https://github.com/EvanMulawski/FanControl.CorsairLink/tree/bfeca4d9e4ea6c8e5942b1a88b9d143c49b474b3/src/devices/commander_core)
+  and the two resizable ARGB channels follow
+  [OpenLinkHub](https://github.com/jurkovic-nikola/OpenLinkHub/blob/4bf0a064de6a4540d3480e85c2b7d1e39951d601/src/devices/cduo/cduo.go).
+  `tests/CorsairCommanderDuoTest.cpp` exercises these paths with simulated HID.
+  Fan and lighting control still need hardware validation. A Duo docked to
+  an iCUE LINK hub stays on the separate LINK path.
+
 - **Bus write health over the SDK**: every SMBus/I2C write made inside a
   controller's update calls (LEDs, zone LEDs, single LED, mode, zone mode,
   save mode) is counted against that controller as a success (`>= 0`) or a

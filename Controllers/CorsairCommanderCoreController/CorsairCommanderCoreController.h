@@ -13,6 +13,7 @@
 #pragma once
 
 #include <atomic>
+#include <array>
 #include <chrono>
 #include <condition_variable>
 #include <mutex>
@@ -45,6 +46,9 @@
 #define CORSAIR_COMMANDER_CORE5_PID                 0x0C3D
 #define CORSAIR_COMMANDER_CORE6_PID                 0x0C3E
 #define CORSAIR_COMMANDER_CORE_XT_PID               0x0C2A
+#define CORSAIR_COMMANDER_DUO_PID                   0x0C56
+#define CORSAIR_COMMANDER_DUO_NUM_CHANNELS          2
+#define CORSAIR_COMMANDER_DUO_MAX_LEDS_PER_CHANNEL  50
 
 enum
 {
@@ -62,6 +66,7 @@ public:
     std::string GetLocationString();
     std::string GetNameString();
     int GetPidInt();
+    bool IsReady() const { return controller_ready.load(); }
 
     void        SetDirectColor
                 (
@@ -72,6 +77,7 @@ public:
     void        KeepaliveThread();
     void        SetFanMode(bool external_rgb_port);
     void        SetLedAmount(int led_amount);
+    void        ConfigureDuoLeds(const std::vector<zone>& zones);
 
     /*-----------------------------------------------------*\
     | Cooling, served to Nexus over the SDK. Both answer    |
@@ -83,7 +89,7 @@ public:
 
 private:
     hid_device*                                         dev;
-    std::thread*                                        keepalive_thread;
+    std::thread*                                        keepalive_thread = nullptr;
     std::atomic<bool>                                   keepalive_thread_run;
     std::atomic<bool>                                   controller_ready;
     std::string                                         location;
@@ -97,6 +103,10 @@ private:
     std::chrono::time_point<std::chrono::steady_clock>  last_commit_time;
     DeviceGuardManager*                                 guard_manager_ptr;
     std::recursive_mutex                                controller_mutex;
+    std::array<unsigned int, CORSAIR_COMMANDER_DUO_NUM_CHANNELS> duo_leds{};
+    std::array<unsigned int, CORSAIR_COMMANDER_DUO_NUM_CHANNELS> duo_overrides{};
+    bool                                                duo_color_open = false;
+    std::chrono::steady_clock::time_point               duo_layout_retry{};
 
     /*-----------------------------------------------------*\
     | Cooling state. cooling_mutex is never held across     |
@@ -129,6 +139,9 @@ private:
 
     void        SendCommit();
     void        InitController();
+    bool        HasPump() const;
+    bool        ApplyDuoLayout();
+    void        WriteDuoColors(const std::vector<RGBColor>& colors, const std::vector<zone>& zones);
 
     void        StartCoolingThread();
     void        StopCoolingThread();
@@ -136,7 +149,7 @@ private:
     void        CoolingPoll(bool read_connected);
     void        CoolingApplyDuties();
     bool        CoolingWriteTable(const std::vector<CorsairCommanderCoreCooling::DutyEntry>& entries, unsigned int epoch);
-    bool        CoolingExchange(unsigned char command, const std::vector<unsigned char>& data, unsigned char* reply, bool reply_required);
+    bool        Exchange(unsigned char command, const std::vector<unsigned char>& data, unsigned char* reply, bool reply_required, unsigned char handle = CorsairCommanderCoreCooling::COOLING_HANDLE);
     void        DiscardStaleReplies();
     bool        CoolingReadEndpoint(unsigned char endpoint, unsigned char data_type, std::vector<unsigned char>& res);
     bool        CoolingWriteEndpoint(unsigned char endpoint, unsigned char data_type, const std::vector<unsigned char>& data);

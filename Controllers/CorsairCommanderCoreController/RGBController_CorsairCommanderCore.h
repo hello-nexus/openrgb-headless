@@ -35,5 +35,5 @@ public:
 
 private:
     CorsairCommanderCoreController*     controller;
-    std::vector<int>                    fanleds{0};
+    std::vector<unsigned short int>     detected_leds;
 };

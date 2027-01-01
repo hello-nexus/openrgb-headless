@@ -133,6 +133,13 @@ run_test CorsairCommanderCoreControllerSim \
     "$REPO_ROOT/interop/DeviceGuardLock.cpp" \
     "$REPO_ROOT/interop/DeviceGuardManager.cpp"
 
+# Standalone Commander Duo with simulated HID and the real SDK zones.
+# shellcheck disable=SC2086
+run_test CorsairCommanderDuoTest \
+    "$CXX" -std=c++17 -pthread $INCPATH \
+    "$REPO_ROOT/tests/CorsairCommanderDuoTest.cpp" \
+    $HEADLESS_OBJS $LIBS
+
 # 6. ASRockGPUDirectTest (headless build objects minus main)
 # shellcheck disable=SC2086
 run_test ASRockGPUDirectTest \
